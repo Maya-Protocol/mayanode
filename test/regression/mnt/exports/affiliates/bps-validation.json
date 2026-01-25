@@ -5,7 +5,7 @@
       "accounts": [
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "8",
+          "account_number": "9",
           "address": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
           "pub_key": {
             "@type": "/cosmos.crypto.secp256k1.PubKey",
@@ -52,8 +52,19 @@
           ]
         },
         {
+          "@type": "/cosmos.auth.v1beta1.ModuleAccount",
+          "base_account": {
+            "account_number": "8",
+            "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
+            "pub_key": null,
+            "sequence": "0"
+          },
+          "name": "maya_auto_buyer",
+          "permissions": []
+        },
+        {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "10",
+          "account_number": "11",
           "address": "tmaya1xkz88t875m7ms7wa6220estwwdlc86pqs0x06t",
           "pub_key": null,
           "sequence": "0"
@@ -71,21 +82,21 @@
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "17",
+          "account_number": "18",
           "address": "tmaya1f4l5dlqhaujgkxxqmug4stfvmvt58vx2t8l2rc",
           "pub_key": null,
           "sequence": "0"
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "14",
+          "account_number": "15",
           "address": "tmaya12yvzh8lnzz2ns2v2vv6cm4l8z64hw47fvzpg7d",
           "pub_key": null,
           "sequence": "0"
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "9",
+          "account_number": "10",
           "address": "tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp",
           "pub_key": {
             "@type": "/cosmos.crypto.secp256k1.PubKey",
@@ -95,7 +106,7 @@
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "16",
+          "account_number": "17",
           "address": "tmaya1tqn0l6spm9fukjv6az9nhffm40k0003rmhsylw",
           "pub_key": null,
           "sequence": "0"
@@ -124,7 +135,7 @@
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
           "base_account": {
-            "account_number": "18",
+            "account_number": "19",
             "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
             "pub_key": null,
             "sequence": "0"
@@ -134,14 +145,14 @@
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "13",
+          "account_number": "14",
           "address": "tmaya143gxxhrxn9p7zec7240m7ry6sct8ad82jq83ph",
           "pub_key": null,
           "sequence": "0"
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "11",
+          "account_number": "12",
           "address": "tmaya1csl8dvpyrcpr2r0qrz5pzx85r9akr2yfjxl2yh",
           "pub_key": null,
           "sequence": "0"
@@ -158,7 +169,7 @@
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "12",
+          "account_number": "13",
           "address": "tmaya17xpyg3033swl7y6wvplpapqhwrm9g2scu33ymp",
           "pub_key": null,
           "sequence": "0"
@@ -166,7 +177,7 @@
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
           "base_account": {
-            "account_number": "15",
+            "account_number": "16",
             "address": "tmaya17xpfvakm2amg962yls6f84z3kell8c5lj7483h",
             "pub_key": null,
             "sequence": "0"
@@ -209,12 +220,21 @@
           "address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "coins": [
             {
-              "amount": "499993999999998",
+              "amount": "499996000000000",
               "denom": "cacao"
             },
             {
               "amount": "100000000000",
               "denom": "maya.mimir"
+            }
+          ]
+        },
+        {
+          "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
+          "coins": [
+            {
+              "amount": "340000000",
+              "denom": "cacao"
             }
           ]
         },
@@ -231,7 +251,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "19998000000000",
+              "amount": "20000000000000",
               "denom": "cacao"
             }
           ]
@@ -276,7 +296,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500474600000024",
+              "amount": "3500470260000008",
               "denom": "cacao"
             }
           ]
@@ -321,7 +341,7 @@
           "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
           "coins": [
             {
-              "amount": "2499865999999978",
+              "amount": "2499865999999992",
               "denom": "cacao"
             }
           ]
@@ -559,7 +579,7 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         }
       ],
@@ -581,6 +601,8 @@
       ],
       "observed_tx_in_voters": null,
       "observed_tx_out_voters": null,
+      "outbound_fee_spent_cacao": [],
+      "outbound_fee_withheld_cacao": [],
       "pools": [
         {
           "LP_units": "10000000000000",

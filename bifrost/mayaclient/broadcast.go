@@ -2,7 +2,6 @@ package mayaclient
 
 import (
 	"fmt"
-	"sync/atomic"
 	"time"
 
 	clienttx "github.com/cosmos/cosmos-sdk/client/tx"
@@ -95,12 +94,12 @@ func (b *mayachainBridge) Broadcast(msgs ...stypes.Msg) (common.TxID, error) {
 		if commit.Code != 6 {
 			return txHash, fmt.Errorf("fail to broadcast to BASEChain,code:%d, log:%s", commit.Code, commit.RawLog)
 		}
+	} else {
+		b.seqNumber++
 	}
+
 	b.m.GetCounter(metrics.TxToMayachain).Inc()
 	b.logger.Info().Msgf("Received a TxHash of %v from the mayachain", commit.TxHash)
-
-	// increment seqNum
-	atomic.AddUint64(&b.seqNumber, 1)
 
 	return txHash, nil
 }

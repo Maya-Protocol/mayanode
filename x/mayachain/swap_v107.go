@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/armon/go-metrics"
+	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -19,8 +20,8 @@ func newSwapperV107() *SwapperV107 {
 }
 
 // validateMessage is trying to validate the legitimacy of the incoming message and decide whether THORNode can handle it
-func (s *SwapperV107) validateMessage(tx common.Tx, target common.Asset, destination common.Address) error {
-	if err := tx.Valid(); err != nil {
+func (s *SwapperV107) validateMessage(tx common.Tx, target common.Asset, destination common.Address, version semver.Version) error {
+	if err := tx.Valid(version); err != nil {
 		return err
 	}
 	if target.IsEmpty() {
@@ -47,7 +48,7 @@ func (s *SwapperV107) Swap(ctx cosmos.Context,
 ) (cosmos.Uint, []*EventSwap, error) {
 	var swapEvents []*EventSwap
 
-	if err := s.validateMessage(tx, target, destination); err != nil {
+	if err := s.validateMessage(tx, target, destination, keeper.GetVersion()); err != nil {
 		return cosmos.ZeroUint(), swapEvents, err
 	}
 	source := tx.Coins[0].Asset

@@ -73,7 +73,7 @@ func (pm *PoolMgr) GetValue(source, target common.Asset, amount cosmos.Uint) (co
 	runeValue := sourcePool.AssetValueInRune(amount)
 	destPool := pm.getPool(target)
 	if destPool.IsEmpty() {
-		return cosmos.ZeroUint(), fmt.Errorf("pool:%s doesn't exist", destPool)
+		return cosmos.ZeroUint(), fmt.Errorf("pool:%s doesn't exist", target)
 	}
 	return destPool.RuneValueInAsset(runeValue), nil
 }

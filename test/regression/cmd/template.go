@@ -59,6 +59,9 @@ var funcMap = template.FuncMap{
 	"addr_module_maya_fund": func() string {
 		return ModuleAddrMayaFund
 	},
+	"addr_module_maya_auto_buyer": func() string {
+		return ModuleAddrMayaAutoBuyer
+	},
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////

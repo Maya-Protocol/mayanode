@@ -18,3 +18,16 @@ geth --ws \
   --http.corsdomain "*" \
   -nodiscover \
   --http.vhosts="*"
+GETH_PID=$!
+
+# wait until RPC is ready
+until curl -s http://localhost:8545 >/dev/null 2>&1; do sleep 1; done
+
+while true; do
+  current_block=$(geth attach http://localhost:8545 --exec 'eth.blockNumber' 2>/dev/null)
+  echo "------------------------------ BLOCK: $current_block ------------------------------"
+  geth attach http://localhost:8545 --exec 'miner.start(1); admin.sleepBlocks(1); miner.stop();' >/dev/null 2>&1
+  sleep "$ETH_BLOCK_TIME"
+done &
+
+wait $GETH_PID

@@ -1,11 +1,13 @@
 package types
 
 import (
+	"errors"
 	"fmt"
 
 	//	zectxscript "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/txscript"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 // //////////////////////////////////////////////////////////////////////////////////////
@@ -41,4 +43,33 @@ func (exk *ExKeys) DeriveZecAccountFromMnemonic(mnemonic string) error {
 
 func (exk *ExKeys) GetZecAccount() *zec.ZecAccount {
 	return exk.ZecAccount
+}
+
+func (exk *ExKeys) GetZECAddress(zecAddressKind zec.AddressKind) (common.Address, error) {
+	if exk == nil || exk.ZecAccount == nil {
+		return common.NoAddress, errors.New("ZEC account not initialized")
+	} else {
+		switch zecAddressKind {
+		case zec.Transparent:
+			return common.NewAddress(exk.ZecAccount.Transparent, common.LatestVersion)
+		case zec.TEX:
+			return common.NewAddress(exk.ZecAccount.Tex, common.LatestVersion)
+		case zec.Unified:
+			return common.NewAddress(exk.ZecAccount.Unified, common.LatestVersion)
+		case zec.Sapling:
+			return common.NewAddress(exk.ZecAccount.Sapling, common.LatestVersion)
+		case zec.Orchard:
+			return common.NewAddress(exk.ZecAccount.Orchard, common.LatestVersion)
+		}
+	}
+	return common.NoAddress, errors.New("invalid ZEC address type")
+}
+
+func (exk *ExKeys) IsMasterOrValidatorKey() bool {
+	name := exk.GetSignerInfo().GetName()
+	switch name {
+	case "master", "dog", "cat", "fox", "pig":
+		return true
+	}
+	return false
 }

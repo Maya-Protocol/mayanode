@@ -211,7 +211,7 @@ func (s TypeObservedTxSuite) TestVoter(c *C) {
 			Memo:        item.memo,
 		}
 		txIn := NewObservedTx(tx, item.blockHeight, item.observePoolAddr, item.blockHeight)
-		c.Assert(txIn.Valid(), NotNil)
+		c.Assert(txIn.Valid(common.LatestVersion), NotNil)
 	}
 }
 
@@ -257,10 +257,10 @@ func (TypeObservedTxSuite) TestSetTxToComplete(c *C) {
 		GasRate:     1,
 	}
 	voter.Actions = append(voter.Actions, toi)
-	c.Assert(voter.AddOutTx(tx), Equals, true)
+	c.Assert(voter.AddOutTx(tx, common.LatestVersion), Equals, true)
 	// add it again should return true, but without any real action
-	c.Assert(voter.AddOutTx(tx), Equals, true)
-	c.Assert(voter.AddOutTx(GetRandomTx()), Equals, false)
+	c.Assert(voter.AddOutTx(tx, common.LatestVersion), Equals, true)
+	c.Assert(voter.AddOutTx(GetRandomTx(), common.LatestVersion), Equals, false)
 	c.Assert(voter.Tx.Status, Equals, Status_done)
 	c.Assert(voter.Tx.OutHashes[0], Equals, tx.ID.String())
 
@@ -318,10 +318,10 @@ func (TypeObservedTxSuite) TestAddOutTx(c *C) {
 		},
 	}
 	voter.Actions = append(voter.Actions, toi)
-	c.Assert(voter.AddOutTx(tx), Equals, true)
+	c.Assert(voter.AddOutTx(tx, common.LatestVersion), Equals, true)
 	// add it again should return true, but without any real action
-	c.Assert(voter.AddOutTx(tx), Equals, true)
-	c.Assert(voter.AddOutTx(GetRandomTx()), Equals, false)
+	c.Assert(voter.AddOutTx(tx, common.LatestVersion), Equals, true)
+	c.Assert(voter.AddOutTx(GetRandomTx(), common.LatestVersion), Equals, false)
 	if !voter.Tx.IsEmpty() {
 		c.Assert(voter.Tx.Status, Equals, Status_done)
 		c.Assert(voter.Tx.OutHashes[0], Equals, tx.ID.String())
@@ -434,13 +434,13 @@ func (TypeObservedTxSuite) TestObservedTxEquals(c *C) {
 func (TypeObservedTxSuite) TestObservedTxVote(c *C) {
 	tx := GetRandomTx()
 	voter := NewObservedTxVoter("", []ObservedTx{NewObservedTx(tx, 1, GetRandomPubKey(), 1)})
-	c.Check(voter.Valid(), NotNil)
+	c.Check(voter.Valid(common.LatestVersion), NotNil)
 
 	voter1 := NewObservedTxVoter(GetRandomTxHash(), []ObservedTx{NewObservedTx(tx, 0, "", 0)})
-	c.Check(voter1.Valid(), NotNil)
+	c.Check(voter1.Valid(common.LatestVersion), NotNil)
 
 	voter2 := NewObservedTxVoter(GetRandomTxHash(), []ObservedTx{NewObservedTx(tx, 1024, GetRandomPubKey(), 1024)})
-	c.Check(voter2.Valid(), IsNil)
+	c.Check(voter2.Valid(common.LatestVersion), IsNil)
 
 	observedTx := NewObservedTx(GetRandomTx(), 1024, GetRandomPubKey(), 1024)
 	addr := GetRandomBech32Addr()

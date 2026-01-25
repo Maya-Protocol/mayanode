@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -62,8 +63,21 @@ func (m *MsgTssKeysignFail) Route() string { return RouterKey }
 // Type should return the action
 func (m MsgTssKeysignFail) Type() string { return "set_tss_keysign_fail" }
 
-// ValidateBasic runs stateless checks on the message
 func (m *MsgTssKeysignFail) ValidateBasic() error {
+	return m.ValidateBasicVersioned(common.LatestVersion)
+}
+
+func (m *MsgTssKeysignFail) ValidateBasicVersioned(version semver.Version) error {
+	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/guard-out-memo-len
+		return m.ValidateBasicV127(version)
+	default:
+		return m.ValidateBasicV1()
+	}
+}
+
+// ValidateBasic runs stateless checks on the message
+func (m *MsgTssKeysignFail) ValidateBasicV127(_ semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -82,8 +96,8 @@ func (m *MsgTssKeysignFail) ValidateBasic() error {
 	if m.Height <= 0 {
 		return cosmos.ErrUnknownRequest("block height cannot be equal to less than zero")
 	}
-	if len([]byte(m.Memo)) > constants.MaxMemoSize {
-		err := fmt.Errorf("memo must not exceed %d bytes: %d", constants.MaxMemoSize, len([]byte(m.Memo)))
+	if len([]byte(m.Memo)) > constants.MaxMayaMemoSize {
+		err := fmt.Errorf("memo must not exceed %d bytes: %d", constants.MaxMayaMemoSize, len([]byte(m.Memo)))
 		return cosmos.ErrUnknownRequest(err.Error())
 	}
 	if m.PubKey.IsEmpty() {

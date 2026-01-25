@@ -28,6 +28,11 @@ enum BranchId {
     "NU6_1",
 };
 
+enum ShieldedPool {
+    "Sapling",
+    "Orchard",
+};
+
 dictionary UTXO {
     string txid;
     u32 height;
@@ -59,9 +64,18 @@ dictionary ZecAccount {
     bytes public_key;
     u32 index;
     string transparent;
+    string tex;
     string sapling;
     string orchard;
     string unified;
+};
+
+dictionary UnifiedAddressComponents {
+    string unified;
+    string? transparent;
+    string? tex;
+    string? sapling;
+    string? orchard;
 };
 
 dictionary SpendableNote {
@@ -108,6 +122,13 @@ dictionary DecryptedNote {
     boolean zip212;
 };
 
+dictionary DecryptedShieldedOutput {
+    ShieldedPool pool;
+    string address;
+    u64 amount;
+    string memo;
+};
+
 dictionary InboundShieldedInfo {
     string ua;
     string sapling_receiver;
@@ -141,13 +162,22 @@ namespace zec {
     [Throws=ZecError]
     boolean validate_shielded_source(string address, Network network);
 
-    boolean is_transparent_address(string address, Network network);
+    boolean is_transparent_address_v124(string address, Network network);
 
     [Throws=ZecError]
-    boolean is_or_has_transparent(string address, Network network);
+    boolean is_or_has_transparent_v127(string address, Network network);
+
+    [Throws=ZecError]
+    boolean is_or_has_transparent_v125(string address, Network network);
 
     [Throws=ZecError]
     ZecAccount derive_account_from_mnemonic(string mnemonic, Network network);    
+
+    [Throws=ZecError]
+    UnifiedAddressComponents derive_unified_address_components(string unified_address, Network network);
+
+    [Throws=ZecError]
+    string build_unified_address_from_components(UnifiedAddressComponents components, Network network);
 
     [Throws=ZecError]
     InboundShieldedInfo derive_inbound_shielded_info(string mnemonic, Network network);
@@ -160,6 +190,8 @@ namespace zec {
 
     [Throws=ZecError]
     boolean uivk_matches_unified_address(string uivk, string unified_address, Network network);
+
+    boolean shielded_features_enabled();
 
     [Throws=ZecError]
     bytes send_from_sapling_to_transparent(
@@ -205,6 +237,9 @@ namespace zec {
         bytes tx_bytes,
         u32 mined_height
     );
+
+    [Throws=ZecError]
+    void validate_address_v127(string address, Network network); // feat/tex-zec-new
 
     [Throws=ZecError]
     void validate_address_v124(string address, Network network);
@@ -261,6 +296,13 @@ namespace zec {
     );
 
     [Throws=ZecError]
+    sequence<DecryptedShieldedOutput> decrypt_shielded_outputs(
+        bytes tx_bytes,
+        Network network,
+        u32 mined_height
+    );
+
+    [Throws=ZecError]
     OrchardWitnessParts build_orchard_witness_from_blocks(
         string   mnemonic,
         Network  network,
@@ -273,6 +315,9 @@ namespace zec {
         BranchId branch_id_at_anchor,
         bytes? expected_root         // Option<[u8; 32]>
     );
+
+    [Throws=ZecError]
+    string normalize_address_for_outbound(string address, Network network);
 
     [Throws=ZecError]
     string transparent_script(string address, Network network);

@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rs/zerolog/log"
 	"gitlab.com/mayachain/mayanode/common"
 	sdk "gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
+	stypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -68,7 +68,32 @@ func GetBalances(addr common.Address) (common.Coins, error) {
 	return coins, nil
 }
 
-func GetInboundAddress(chain common.Chain) (openapi.InboundAddress, error) {
+func GetInboundAddress(chain common.Chain) (address common.Address, router *common.Address, err error) {
+	url := fmt.Sprintf("%s/mayachain/inbound_addresses", mayanodeURL)
+	var inboundAddresses []openapi.InboundAddress
+	err = Get(url, &inboundAddresses)
+	if err != nil {
+		return "", nil, err
+	}
+
+	// find address for chain
+	for _, inboundAddress := range inboundAddresses {
+		if inboundAddress.Chain != nil && *inboundAddress.Chain == string(chain) {
+			if inboundAddress.Address == nil {
+				return "", nil, fmt.Errorf("inbound address is nil for chain %s", chain)
+			}
+			if inboundAddress.Router != nil {
+				router = new(common.Address)
+				*router = common.Address(*inboundAddress.Router)
+			}
+			return common.Address(*inboundAddress.Address), router, nil
+		}
+	}
+
+	return "", nil, fmt.Errorf("no inbound address found for chain %s", chain)
+}
+
+func GetFullInboundAddress(chain common.Chain) (openapi.InboundAddress, error) {
 	url := fmt.Sprintf("%s/mayachain/inbound_addresses", mayanodeURL)
 	var inboundAddresses []openapi.InboundAddress
 	err := Get(url, &inboundAddresses)
@@ -127,6 +152,20 @@ func GetPool(asset common.Asset) (openapi.Pool, error) {
 	return pool, err
 }
 
+func GetTxDetails(hash string) (openapi.TxDetailsResponse, error) {
+	url := fmt.Sprintf("%s/mayachain/tx/details/%s", mayanodeURL, hash)
+	var details openapi.TxDetailsResponse
+	err := Get(url, &details)
+	return details, err
+}
+
+func GetNodes() ([]openapi.Node, error) {
+	url := fmt.Sprintf("%s/mayachain/nodes", mayanodeURL)
+	var nodes []openapi.Node
+	err := Get(url, &nodes)
+	return nodes, err
+}
+
 func GetSwapQuote(from, to common.Asset, amount sdk.Uint) (openapi.QuoteSwapResponse, error) {
 	baseURL := fmt.Sprintf("%s/mayachain/quote/swap", mayanodeURL)
 	parsedURL, err := url.Parse(baseURL)
@@ -142,7 +181,7 @@ func GetSwapQuote(from, to common.Asset, amount sdk.Uint) (openapi.QuoteSwapResp
 
 	var quote openapi.QuoteSwapResponse
 	err = Get(url, &quote)
-	log.Debug().Str("url", url).Msg("get swap quote")
+	// log.Debug().Str("url", url).Msg("get swap quote")
 	return quote, err
 }
 
@@ -151,6 +190,13 @@ func GetTxStages(txid string) (openapi.TxStagesResponse, error) {
 	var stages openapi.TxStagesResponse
 	err := Get(url, &stages)
 	return stages, err
+}
+
+func GetTxStatus(txid string) (openapi.TxStatusResponse, error) {
+	url := fmt.Sprintf("%s/mayachain/tx/status/%s", mayanodeURL, txid)
+	var status openapi.TxStatusResponse
+	err := Get(url, &status)
+	return status, err
 }
 
 func GetBlock(height int64) (openapi.BlockResponse, error) {
@@ -168,6 +214,39 @@ func GetTradeAccount(address common.Address) ([]openapi.TradeAccountResponse, er
 	var tradeAccount []openapi.TradeAccountResponse
 	err := Get(url, &tradeAccount)
 	return tradeAccount, err
+}
+
+func GetMimir(key string) (int64, error) {
+	url := fmt.Sprintf("%s/mayachain/mimir/key/%s", mayanodeURL, strings.ToUpper(key))
+	var mimir int64
+	err := Get(url, &mimir)
+	return mimir, err
+}
+
+func GetMimirWithRef(template, ref string) (int64, error) {
+	key := fmt.Sprintf(template, ref)
+	return GetMimir(key)
+}
+
+func GetVaults() ([]openapi.Vault, error) {
+	url := fmt.Sprintf("%s/mayachain/vaults/asgard", mayanodeURL)
+	var vaults []openapi.Vault
+	err := Get(url, &vaults)
+	return vaults, err
+}
+
+func GetNetwork() (openapi.NetworkResponse, error) {
+	url := fmt.Sprintf("%s/mayachain/network", mayanodeURL)
+	var network openapi.NetworkResponse
+	err := Get(url, &network)
+	return network, err
+}
+
+func GetAsgards() (stypes.Vaults, error) {
+	url := fmt.Sprintf("%s/mayachain/vaults/asgard", mayanodeURL)
+	var vaults stypes.Vaults
+	err := Get(url, &vaults)
+	return vaults, err
 }
 
 func Get(url string, target interface{}) error {
@@ -198,4 +277,15 @@ func Get(url string, target interface{}) error {
 
 	// decode response
 	return json.Unmarshal(buf, target)
+}
+
+func IsPoolNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	// REST errors are stringy; check for "404" or "not found".
+	if strings.Contains(err.Error(), "HTTP: 404") {
+		return true
+	}
+	return strings.Contains(strings.ToLower(err.Error()), "not found")
 }

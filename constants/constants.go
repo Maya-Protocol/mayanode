@@ -29,12 +29,19 @@ var MayachainBlockTime = 5 * time.Second
 // max basis points
 const MaxBasisPts = uint64(10_000)
 
-// MaxMemoSize Maximum Memo Size
-const MaxMemoSize = 250
+const MaxMayaMemoSizeV1 = 250
+
+// MaxMayaMemoSize Maximum Memo Size
+const MaxMayaMemoSize = 512
 
 // TODO: remove on hard fork.
 // streaming swap math
 const StreamingSwapMinBPFeeMulti = int64(100)
+
+// DollarMulti is a precision multiplier for intermediate calculations, not a blockchain precision constant.
+// It represents a scaling factor to preserve precision when calculating price ratios.
+// Its purpose: To amplify the calculation to avoid rounding errors, then divide it back out.
+const DollarMulti = 1e9
 
 // MaxETHGas define the maximum gas for a single transaction on ETH
 const MaxETHGas = 50000000

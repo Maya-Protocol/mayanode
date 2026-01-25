@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/armon/go-metrics"
+	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -20,8 +21,8 @@ func newSwapperVCUR() *SwapperVCUR {
 }
 
 // validateMessage is trying to validate the legitimacy of the incoming message and decide whether THORNode can handle it
-func (s *SwapperVCUR) validateMessage(tx common.Tx, target common.Asset, destination common.Address) error {
-	if err := tx.Valid(); err != nil {
+func (s *SwapperVCUR) validateMessage(tx common.Tx, target common.Asset, destination common.Address, version semver.Version) error {
+	if err := tx.Valid(version); err != nil {
 		return err
 	}
 	if target.IsEmpty() {
@@ -54,7 +55,7 @@ func (s *SwapperVCUR) Swap(ctx cosmos.Context,
 ) (cosmos.Uint, []*EventSwap, error) {
 	var swapEvents []*EventSwap
 
-	if err := s.validateMessage(tx, target, destination); err != nil {
+	if err := s.validateMessage(tx, target, destination, keeper.GetVersion()); err != nil {
 		return cosmos.ZeroUint(), swapEvents, err
 	}
 	source := tx.Coins[0].Asset
@@ -122,9 +123,6 @@ func (s *SwapperVCUR) Swap(ctx cosmos.Context,
 
 		if err := mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			ctx.Logger().Error("fail to emit swap event", "error", err)
-		}
-		if err := keeper.AddToLiquidityFees(ctx, evt.Pool, evt.LiquidityFeeInCacao); err != nil {
-			return assetAmount, swapEvents, fmt.Errorf("fail to add to liquidity fees: %w", err)
 		}
 		telemetry.IncrCounterWithLabels(
 			[]string{"mayanode", "swap", "count"},
@@ -374,6 +372,41 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 	}
 
 	ctx.Logger().Info("post swap", "pool", pool.Asset, "cacao", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits, "emit asset", emitAssets)
+
+	// Deduct LiquidityFeeInCacao from the pool's CACAO depth and send it to Reserve or MayaAutoBuyer.
+	// (So that the liquidity fee isn't used for later swaps in the same block.)
+	targetModule := ReserveName
+	if pool.Asset.Equals(common.MayaNative) {
+		targetModule = MayaAutoBuyerName
+	}
+
+	ctx.Logger().Info("liquidity fee routing",
+		"pool", pool.Asset,
+		"liquidity_fee_cacao", swapEvt.LiquidityFeeInCacao,
+		"is_zero", swapEvt.LiquidityFeeInCacao.IsZero(),
+		"target_module", targetModule)
+
+	if !swapEvt.LiquidityFeeInCacao.IsZero() {
+		pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, swapEvt.LiquidityFeeInCacao)
+		liqFeeCoin := common.NewCoin(common.BaseNative, swapEvt.LiquidityFeeInCacao)
+
+		if err := mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, targetModule, common.NewCoins(liqFeeCoin)); err != nil {
+			ctx.Logger().Error("fail to move liquidity fee CACAO during swap", "module", targetModule, "error", err)
+			return cosmos.ZeroUint(), evt, err
+		}
+
+		ctx.Logger().Info("liquidity fee sent",
+			"pool", pool.Asset,
+			"amount", swapEvt.LiquidityFeeInCacao,
+			"module", targetModule)
+
+		// Only add to liquidity fees if not MAYA pool
+		if !pool.Asset.Equals(common.MayaNative) {
+			if err := keeper.AddToLiquidityFees(ctx, pool.Asset, swapEvt.LiquidityFeeInCacao); err != nil {
+				return cosmos.ZeroUint(), evt, fmt.Errorf("fail to add to liquidity fees: %w", err)
+			}
+		}
+	}
 
 	if err := keeper.SetPool(ctx, pool); err != nil {
 		return cosmos.ZeroUint(), evt, fmt.Errorf("fail to set pool")

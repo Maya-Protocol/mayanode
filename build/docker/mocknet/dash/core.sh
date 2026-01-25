@@ -8,7 +8,10 @@ MASTER_ADDR="${DASH_MASTER_ADDR:=yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL}"
 dashdpid=""
 configPath="/home/dash/.dashcore/dash.conf"
 
-export initialBlocks=500
+# initialBlocks=1000 ensures the network starts already past the DIP0024 activation point as
+# DIP0024 feature we’re relying on (needed for InstantSend/ChainLocks) only becomes active at height ~900
+# so the InstantSend/ChainLocks path we’re testing is available immediately and deterministically.
+export initialBlocks=1000
 export logPath="/home/dash/.dashcore/dashd.log"
 
 waitforverificationprogresscomplete() {
@@ -166,6 +169,10 @@ regtest=1
   zmqpubrawblock=tcp://0.0.0.0:28332
   zmqpubrawtx=tcp://0.0.0.0:28332
   zmqpubrawtxlock=tcp://0.0.0.0:28332
+  # Dash Core v20+ activates DIP-0024, which uses a dedicated InstantSend LLMQ type.
+  # The legacy 'llmqinstantsend=...' setting is not sufficient once DIP-0024 is active.
+  llmqinstantsenddip0024=llmq_test_dip0024
+  llmqchainlocks=llmq_test
 EOF
 }
 

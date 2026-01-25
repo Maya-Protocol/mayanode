@@ -97,54 +97,53 @@ func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
 	cfg := config.BifrostBlockScannerConfiguration{ChainID: common.KUJIChain}
 	blockScanner := KujiBlockScanner{cfg: cfg}
 
-	kujiToMayachain := int64(100)
-
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit / 2,
-		fee: ctypes.Coins{ctypes.NewCoin("ukuji", ctypes.NewInt(10000))},
+		fee: ctypes.Coins{ctypes.NewCoin("ukuji", ctypes.NewInt(10_000_000))},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 1)
-	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(20000*kujiToMayachain)))
+	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(20_000_000)))
 
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit / 2,
-		fee: ctypes.Coins{ctypes.NewCoin("ukuji", ctypes.NewInt(10000))},
+		fee: ctypes.Coins{ctypes.NewCoin("ukuji", ctypes.NewInt(10_000_000))},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 2)
-	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(20000*kujiToMayachain)))
+	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(20_000_000)))
 
 	// two blocks at half fee should average to 75% of last
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
-		fee: ctypes.Coins{ctypes.NewCoin("ukuji", ctypes.NewInt(10000))},
+		fee: ctypes.Coins{ctypes.NewCoin("ukuji", ctypes.NewInt(10_000_000))},
 	})
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
-		fee: ctypes.Coins{ctypes.NewCoin("ukuji", ctypes.NewInt(10000))},
+		fee: ctypes.Coins{ctypes.NewCoin("ukuji", ctypes.NewInt(10_000_000))},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(15000*kujiToMayachain)))
+	// mean is ~15m native gas units
+	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(15_000_000)))
 
 	// skip transactions with multiple coins
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
 		fee: ctypes.Coins{
-			ctypes.NewCoin("ukuji", ctypes.NewInt(10000)),
-			ctypes.NewCoin("uusd", ctypes.NewInt(10000)),
+			ctypes.NewCoin("ukuji", ctypes.NewInt(10_000_000)),
+			ctypes.NewCoin("uusd", ctypes.NewInt(10_000_000)),
 		},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(15000*kujiToMayachain)))
+	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(15_000_000)))
 
 	// skip transactions with fees not in ukuji
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
 		fee: ctypes.Coins{
-			ctypes.NewCoin("uusd", ctypes.NewInt(10000)),
+			ctypes.NewCoin("uusd", ctypes.NewInt(10_000_000)),
 		},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(15000*kujiToMayachain)))
+	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(15_000_000)))
 
 	// skip transactions with zero fee
 	blockScanner.updateGasCache(&MockFeeTx{
@@ -154,19 +153,20 @@ func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
 		},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(15000*kujiToMayachain)))
+	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(15_000_000)))
 
 	// ensure we only cache the transaction limit number of blocks
 	for i := 0; i < GasCacheTransactions; i++ {
 		blockScanner.updateGasCache(&MockFeeTx{
 			gas: GasLimit,
 			fee: ctypes.Coins{
-				ctypes.NewCoin("ukuji", ctypes.NewInt(10000)),
+				ctypes.NewCoin("ukuji", ctypes.NewInt(10_000_000)),
 			},
 		})
 	}
 	c.Check(len(blockScanner.feeCache), Equals, GasCacheTransactions)
-	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(10000*kujiToMayachain)))
+	// all cached entries will be ~10m native gas units
+	c.Check(blockScanner.averageFee().String(), Equals, fmt.Sprintf("%d", uint64(10_000_000)))
 }
 
 func (s *BlockScannerTestSuite) TestGetBlock(c *C) {

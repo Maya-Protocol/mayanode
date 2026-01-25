@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -398,7 +399,7 @@ func (s WithdrawSuiteV105) TestCalculateUnsake(c *C) {
 }
 
 func (WithdrawSuiteV105) TestWithdraw(c *C) {
-	ctx, mgr := setupManagerForTest(c)
+	ctx, mgr := setupManagerForTestVersion(c, semver.MustParse("1.105.0"))
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	runeAddress := GetRandomBaseAddress()
 	ps := NewWithdrawTestKeeperV105(mgr.Keeper())

@@ -11,6 +11,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 type HandlerWithdrawSuite struct{}
@@ -587,12 +588,12 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 
 	pool, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(924351713466224), Commentf("%d", pool.BalanceCacao.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(924322720087161), Commentf("%d", pool.BalanceCacao.Uint64()))
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(89525872745), Commentf("%d", pool.BalanceAsset.Uint64()))
 
 	pool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(225074076800571), Commentf("%d", pool.BalanceCacao.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(224958388983104), Commentf("%d", pool.BalanceCacao.Uint64()))
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(2189430478930), Commentf("%d", pool.BalanceAsset.Uint64()))
 
 	lp, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, btcAddr)
@@ -617,7 +618,7 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(outbound, HasLen, 1)
 
-	expected := common.NewCoin(common.BTCAsset, cosmos.NewUint(462467571))
+	expected := common.NewCoin(common.BTCAsset, cosmos.NewUint(462246680))
 	c.Check(outbound[0].Coin.Equals(expected), Equals, true, Commentf("%s", outbound[0].Coin))
 }
 
@@ -754,4 +755,96 @@ func (HandlerObservedTxInSuite) TestWithdrawFromDisabledSavers(c *C) {
 	msgWithdraw = NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BaseAsset(), signer)
 	err = withdrawHandler.validate(ctx, *msgWithdraw)
 	c.Assert(err, IsNil)
+}
+
+func (s *MultipleAffiliatesSuite) TestWithdrawFee(c *C) {
+	var err error
+	providerBtc := GetRandomBTCAddress()
+	providerMaya := GetRandomBaseAddress()
+	providerMayaAcc, err := providerMaya.AccAddress()
+	c.Assert(err, IsNil)
+	// prepare funds
+	addFunds := func(acc cosmos.AccAddress, amt uint64) {
+		var funds cosmos.Coin
+		funds, err = common.NewCoin(common.BaseNative, cosmos.NewUint(amt)).Native()
+		c.Assert(err, IsNil)
+		err = s.mgr.Keeper().AddCoins(s.ctx, acc, cosmos.NewCoins(funds))
+		c.Assert(err, IsNil)
+	}
+	addFunds(providerMayaAcc, 50_000_00*common.One)
+
+	// add btc
+	s.tx.Chain = common.BTCChain
+	gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, common.BTCAsset, false)
+	c.Assert(err, IsNil)
+	s.tx.Gas = common.Gas{common.NewCoin(common.BTCAsset, gasFee)}
+	s.tx.FromAddress = providerBtc
+	s.tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(32100000))}
+	s.tx.Memo = fmt.Sprintf("ADD:BTC.BTC:%s", providerMaya)
+	// process the tx
+	c.Assert(s.processTx(), IsNil)
+	// add cacao
+	amt := cosmos.NewUint(3210000000000)
+	coins := common.Coins{common.NewCoin(common.BaseAsset(), amt)}
+	msg := NewMsgDeposit(coins, fmt.Sprintf("ADD:BTC.BTC:%s", providerBtc), providerMayaAcc)
+	c.Assert(s.handleDeposit(msg), IsNil)
+	s.clear() // clear events
+	// withdraw 10% from btc
+	coins = common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(1))}
+	msg = NewMsgDeposit(coins, "WITHDRAW:BTC.BTC:1000", providerMayaAcc) // 10% dual sided withdrawal
+	c.Assert(s.handleDeposit(msg), IsNil)
+
+	checkWithdrawEvent := func() {
+		evCnt := 0
+		for i, e := range s.ctx.EventManager().Events() {
+			s.ctx.Logger().Debug("Event", "event", e.Type, "i", i)
+			if strings.EqualFold(e.Type, types.WithdrawEventType) {
+				evCnt++
+			}
+		}
+		c.Assert(evCnt, Equals, 1)
+	}
+	checkFeeEvents := func(expectedCnt int) {
+		var coinsStr string
+		evCnt := 0
+		events := s.ctx.EventManager().Events()
+		for i, e := range events {
+			if strings.EqualFold(e.Type, types.FeeEventType) {
+				s.ctx.Logger().Debug("Event", "event", e.Type, "i", i)
+				evCnt++
+				for j, a := range e.Attributes {
+					s.ctx.Logger().Debug("Event attribute", "event", e.Type, "i", i, "j", j, "key", string(a.Key), "value", string(a.Value))
+					if string(a.Key) == "coins" {
+						coinsStr = string(a.Value)
+						c.Assert(coinsStr == "2000000000 MAYA.CACAO" || coinsStr == "70000 BTC.BTC", Equals, true)
+					}
+				}
+			}
+		}
+		c.Assert(evCnt, Equals, expectedCnt)
+	}
+	checkScheduledOutboundEvent := func(expectedCnt int) types.EventScheduledOutbound {
+		evCnt := 0
+		var ev types.EventScheduledOutbound
+		for i, e := range s.ctx.EventManager().Events() {
+			if strings.EqualFold(e.Type, types.ScheduledOutboundEventType) {
+				s.ctx.Logger().Debug("Event", "event", e.Type, "i", i)
+				evCnt++
+			}
+		}
+		c.Assert(evCnt, Equals, expectedCnt)
+		return ev
+	}
+
+	checkWithdrawEvent()
+	checkFeeEvents(1)              // BTC fee (no CACAO fee as it's zero)
+	checkScheduledOutboundEvent(1) // BTC outbound
+
+	s.clear()                                                                       // clear events
+	msg = NewMsgDeposit(coins, "WITHDRAW:BTC.BTC:1000:MAYA.CACAO", providerMayaAcc) // 10% cacao sided withdrawal
+	c.Assert(s.handleDeposit(msg), IsNil)
+
+	checkWithdrawEvent()
+	checkFeeEvents(0)              // no CACAO fee
+	checkScheduledOutboundEvent(0) // only CACAO withdrawal, no outbound
 }

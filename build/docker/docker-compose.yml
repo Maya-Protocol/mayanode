@@ -106,7 +106,8 @@ services:
       HARDFORK_BLOCK_HEIGHT: ${HARDFORK_BLOCK_HEIGHT:-}
       NEW_GENESIS_TIME: ${NEW_GENESIS_TIME:-}
       CHURN_MIGRATION_ROUNDS: 2
-      FUND_MIGRATION_INTERVAL: 10
+      FUND_MIGRATION_INTERVAL: 30
+      SIGNING_TRANSACTION_PERIOD: 30
     ports:
       - 26657:26657
       - 26656:26656
@@ -146,7 +147,7 @@ services:
       BNB_DISABLED: true
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
       DASH_HOST: ${DASH_HOST:-dash1:19898}
-      ZCASH_HOST: ${ZCASH_HOST:-zcash:18232}
+      ZCASH_HOST: ${ZCASH_HOST:-zebra:18232}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       ARB_HOST: ${ARB_HOST:-http://arbitrum:8547}
       XRD_HOST: ${XRD_HOST:-http://radix:3333/core}
@@ -162,6 +163,7 @@ services:
       PEER: ${PEER:-}
       BIFROST_METRICS_PPROF_ENABLED: "true"
       BIFROST_SIGNER_BACKUP_KEYSHARES: "true"
+      BIFROST_SIGNER_RESCHEDULE_BUFFER_BLOCKS: "5"
       BIFROST_SIGNER_AUTO_OBSERVE: "false"
       BIFROST_SIGNER_KEYGEN_TIMEOUT: 30s
       BIFROST_SIGNER_KEYSIGN_TIMEOUT: 30s
@@ -170,8 +172,13 @@ services:
       BIFROST_CHAINS_ETH_BLOCK_SCANNER_FIXED_GAS_RATE: 20_000_000_000 # 20 gwei
       BIFROST_CHAINS_ARB_BLOCK_SCANNER_FIXED_GAS_RATE: 100_000_000
       BIFROST_CHAINS_ARB_BLOCK_SCANNER_MAX_GAS_LIMIT: 5_000_000
+      # force frequent solvency checks on mocknet ARB
+      BIFROST_CHAINS_ARB_SOLVENCY_BLOCKS: 2
       # so we can read the asgard noop for btc pool
       BIFROST_CHAINS_BTC_BLOCK_SCANNER_START_BLOCK_HEIGHT: 1
+      # Enable InstantSend
+      BIFROST_CHAINS_DASH_INSTANT_SEND_ENABLED: "true"
+      BIFROST_CHAINS_DASH_INSTANT_SEND_USD_THRESHOLD: 100 # IS threshold $100
     ports:
       - 5040:5040
       - 6040:6040
@@ -224,6 +231,7 @@ services:
 
   mayanode-cat:
     <<: *mayanode
+    container_name: mayanode-cat
     profiles:
       - mayanode-cluster
       - mocknet-cluster
@@ -242,6 +250,7 @@ services:
 
   mayanode-dog:
     <<: *mayanode
+    container_name: mayanode-dog
     profiles:
       - mayanode-cluster
       - mocknet-cluster
@@ -260,6 +269,7 @@ services:
 
   mayanode-fox:
     <<: *mayanode
+    container_name: mayanode-fox
     profiles:
       - mayanode-cluster
       - mocknet-cluster
@@ -278,6 +288,7 @@ services:
 
   mayanode-pig:
     <<: *mayanode
+    container_name: mayanode-pig
     profiles:
       - mayanode-cluster
       - mocknet-cluster
@@ -298,6 +309,7 @@ services:
 
   bifrost-cat:
     <<: *bifrost
+    container_name: bifrost-cat
     profiles:
       - mayanode-cluster
       - mocknet-cluster
@@ -319,6 +331,7 @@ services:
 
   bifrost-dog:
     <<: *bifrost
+    container_name: bifrost-dog
     profiles:
       - mayanode-cluster
       - mocknet-cluster
@@ -340,6 +353,7 @@ services:
 
   bifrost-fox:
     <<: *bifrost
+    container_name: bifrost-fox
     profiles:
       - mayanode-cluster
       - mocknet-cluster
@@ -361,6 +375,7 @@ services:
 
   bifrost-pig:
     <<: *bifrost
+    container_name: bifrost-pig
     profiles:
       - mayanode-cluster
       - mocknet-cluster
@@ -435,6 +450,7 @@ services:
       THOR_COSMOS_GRPC_ENABLE: "true"
       SIGNER_NAME: thorchain
       SIGNER_PASSWD: password
+      SIGNER_SEED_PHRASE: ${THOR_SIGNER_SEED_PHRASE:-}
     ports:
       - 26659:26657
       - 26658:26656
@@ -474,25 +490,26 @@ services:
       - 18444:18444
     entrypoint: /mocknet/btc/start-btc.sh
 
-  # ------------------------------ zcash ------------------------------
+  # ------------------------------ zebra ------------------------------
 
-  zcash:
-    container_name: zcash
+  zebra:
+    container_name: zebra
     user: root
     profiles:
       - mocknet
       - mocknet-cluster
-    image: electriccoinco/zcashd:v6.3.0
+    # image: zfnd/zebra:3.1.0
+    # Replace with zfnd/zebra:x.y.z once OP_RETURN standardness is upstream.
+    image: registry.gitlab.com/mayachain/devops/node-launcher@sha256:90dfd443b5525510feb756b9240ab9b35bbc768d2694e52e7192b1c2c43f5814 # fork with OP_RETURN standardness changes
     restart: unless-stopped
     environment:
       ZCASH_MASTER_ADDR: ${ZCASH_MASTER_ADDR:-tmGn7qKhnpbnwZPsaPt9XXAQz1Q3HAUCrwh}
       BLOCK_TIME: ${BLOCK_TIME:-1}
     volumes:
-      - "./mocknet/zec/zcash.conf:/srv/zcashd/.zcash/zcash.conf"
-      - "./mocknet/zec/start-zcash.sh:/srv/zcashd/start-zcash.sh"
+      - "./mocknet/zec/start-zebra.sh:/home/zebra/start-zebra.sh"
     ports:
       - 18232:18232
-    entrypoint: /srv/zcashd/start-zcash.sh
+    entrypoint: /home/zebra/start-zebra.sh
 
   # ------------------------------ dash ------------------------------
 
@@ -507,7 +524,8 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-genesis.sh"
     ports:
       - "19898:19898"
@@ -524,7 +542,8 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash3:
@@ -538,7 +557,8 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash4:
@@ -552,7 +572,34 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
+    entrypoint: "/mocknet/entrypoint-masternode.sh"
+
+  # Why we run 5 Dash nodes in mocknet:
+  #   - dash1 is a special "genesis/miner" node (see `/mocknet/entrypoint-genesis.sh`):
+  #       * mines the initial blocks and then continuously mines blocks
+  #       * activates sporks and waits for quorums to form
+  #       * funds & registers the masternodes (ProTx) and exposes RPC/ZMQ for Bifrost
+  #         (`DASH_HOST` defaults to `dash1:19898`)
+  #   - dash2..dash5 are the masternodes (see `/mocknet/entrypoint-masternode.sh`)
+  #     and we need 4 of them to form the regtest LLMQ used for InstantSend/ChainLocks
+  #     (e.g. `llmq_test` / `llmq_test_dip0024`).
+  #
+  # So `dash5` is the 4th masternode required for quorum.
+  dash5:
+    container_name: dash-5
+    profiles:
+      - dash
+      - mocknet
+      - mocknet-cluster
+    hostname: dash5
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
+    volumes:
+      - "./mocknet/dash:/mocknet"
+    environment:
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   # ------------------------------ ethereum ------------------------------
@@ -583,7 +630,7 @@ services:
       - mocknet
       - mocknet-cluster
       - arbitrum
-    image: offchainlabs/nitro-node:v3.7.1-926f1ab
+    image: offchainlabs/nitro-node:v3.9.4-7f582c3
     ports:
       - "8547:8547"
     volumes:

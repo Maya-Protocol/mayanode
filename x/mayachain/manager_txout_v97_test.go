@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -18,7 +19,8 @@ func (s TxOutStoreV97Suite) TestAddGasFees(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	tx := GetRandomObservedTx()
 
-	version := GetCurrentVersion()
+	version := semver.MustParse("1.97.0")
+	mgr.currentVersion = version
 	constAccessor := constants.GetConstantValues(version)
 	mgr.gasMgr = newGasMgrV98(constAccessor, mgr.Keeper())
 	err := addGasFees(ctx, mgr, tx)
@@ -27,7 +29,7 @@ func (s TxOutStoreV97Suite) TestAddGasFees(c *C) {
 }
 
 func (s TxOutStoreV97Suite) TestEndBlock(c *C) {
-	w := getHandlerTestWrapper(c, 1, true, true)
+	w := getHandlerTestWrapperWithVersion(c, 1, true, true, semver.MustParse("1.97.0"))
 	txOutStore := newTxOutStorageV97(w.keeper, w.mgr.GetConstants(), w.mgr.EventMgr(), w.mgr.GasMgr())
 
 	item := TxOutItem{
@@ -51,7 +53,7 @@ func (s TxOutStoreV97Suite) TestEndBlock(c *C) {
 }
 
 func (s TxOutStoreV97Suite) TestAddOutTxItem(c *C) {
-	w := getHandlerTestWrapper(c, 1, true, true)
+	w := getHandlerTestWrapperWithVersion(c, 1, true, true, semver.MustParse("1.97.0"))
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
 		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),

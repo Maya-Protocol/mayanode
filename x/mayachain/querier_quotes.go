@@ -45,18 +45,12 @@ const (
 	intervalParam      = "streaming_interval"
 	quantityParam      = "streaming_quantity"
 	refundAddressParam = "refund_address"
+	fromAddressParam   = "from_address"
 
 	quoteWarning         = "Do not cache this response. Do not send funds after the expiry."
 	quoteExpiration      = 15 * time.Minute
 	ethBlockRewardAndFee = 3 * 1e18
 )
-
-// var nullLogger = &log.TendermintLogWrapper{Logger: zerolog.New(io.Discard)}
-
-// debug logger
-// var debug_logger = zerolog.New(zerolog.ConsoleWriter{Out: os.Stdout}).With().Timestamp().Caller().Logger()
-// var debug_tmlogger = &log.TendermintLogWrapper{Logger: debug_logger}
-// use ctx.WithLogger(debug_tmlogger)
 
 // -------------------------------------------------------------------------------------
 // Helpers
@@ -319,11 +313,16 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	finalSwap := swaps[len(swaps)-1]
 
 	// parse outbound fee from event
-	outboundFeeCoin, err := common.ParseCoin(fee["coins"])
-	if err != nil {
-		return nil, sdk.ZeroUint(), sdk.ZeroUint(), fmt.Errorf("unable to parse outbound fee coin: %w", err)
+	if fee["coins"] == "" {
+		outboundFeeAmount = sdk.ZeroUint()
+	} else {
+		var outboundFeeCoin common.Coin
+		outboundFeeCoin, err = common.ParseCoin(fee["coins"])
+		if err != nil {
+			return nil, sdk.ZeroUint(), sdk.ZeroUint(), fmt.Errorf("unable to parse outbound fee coin: %w", err)
+		}
+		outboundFeeAmount = outboundFeeCoin.Amount
 	}
-	outboundFeeAmount = outboundFeeCoin.Amount
 
 	// parse outbound amount from event
 	emitCoin, err := common.ParseCoin(finalSwap["emit_asset"])
@@ -521,8 +520,14 @@ func quoteConvertAsset(ctx cosmos.Context, mgr *Mgrs, fromAsset common.Asset, am
 // affiliate swap to RUNE. In this case, we give a 2x buffer on the native_tx_fee so the
 // affiliate receives some amount after the fee is deducted.
 func calculateMinSwapAmount(ctx cosmos.Context, mgr *Mgrs, fromAsset, toAsset common.Asset, affiliateBps cosmos.Uint) (cosmos.Uint, error) {
-	srcOutboundFee := mgr.GasMgr().GetFee(ctx, fromAsset.GetChain(), fromAsset)
-	destOutboundFee := mgr.GasMgr().GetFee(ctx, toAsset.GetChain(), toAsset)
+	srcOutboundFee, err := mgr.GasMgr().GetAssetOutboundFee(ctx, fromAsset, false)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to get outbound fee for source chain gas asset %s: %w", fromAsset, err)
+	}
+	destOutboundFee, err := mgr.GasMgr().GetAssetOutboundFee(ctx, toAsset, false)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to get outbound fee for destination chain gas asset %s: %w", toAsset, err)
+	}
 
 	if fromAsset.GetChain().IsBASEChain() && toAsset.GetChain().IsBASEChain() {
 		// If this is a purely THORChain swap, no need to give a 4x buffer since outbound fees do not change
@@ -543,11 +548,11 @@ func calculateMinSwapAmount(ctx cosmos.Context, mgr *Mgrs, fromAsset, toAsset co
 	minSwapAmount = minSwapAmount.Mul(cosmos.NewUint(4))
 
 	if affiliateBps.GT(cosmos.ZeroUint()) {
-		nativeTxFeeRune := mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseNative)
+		nativeTxFeeRune := mgr.Keeper().GetNativeTxFee(ctx)
 		affSwapAmountRune := nativeTxFeeRune.Mul(cosmos.NewUint(2))
-		mainSwapAmountRune := affSwapAmountRune.Mul(cosmos.NewUint(10_000)).Quo(affiliateBps)
+		mainSwapAmountCacao := affSwapAmountRune.Mul(cosmos.NewUint(10_000)).Quo(affiliateBps)
 
-		mainSwapAmount, err := quoteConvertAsset(ctx, mgr, common.BaseAsset(), mainSwapAmountRune, fromAsset)
+		mainSwapAmount, err := quoteConvertAsset(ctx, mgr, common.BaseAsset(), mainSwapAmountCacao, fromAsset)
 		if err != nil {
 			return cosmos.ZeroUint(), fmt.Errorf("fail to convert main swap amount to src asset %w", err)
 		}
@@ -717,6 +722,8 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 			TxType: TxSwap,
 			Asset:  toAsset,
 		},
+		// Force cast Destination and RefundAddress to common.Address to keep TEX addresses unchanged
+		// NewAddress would normalize to transparent and break swap-quote memos
 		Destination:           destination,
 		SlipLimit:             limit,
 		Affiliates:            affiliates,
@@ -739,6 +746,12 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 	fromAddress, err = fromPubkey.GetAddress(fromChain)
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad from address: %w", err))
+	}
+	if len(params[fromAddressParam]) > 0 {
+		fromAddress, err = quoteParseAddress(ctx, mgr, params[fromAddressParam][0], fromChain)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("bad from address: %w", err))
+		}
 	}
 
 	// if from asset is a trade asset, create fake balance
@@ -829,11 +842,7 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 		}
 	}
 	// get the native (cacao) tx fee in cacao
-	outboundTxFee, err := mgr.Keeper().GetMimir(ctx, constants.OutboundTransactionFee.String())
-	if outboundTxFee < 0 || err != nil {
-		outboundTxFee = mgr.constAccessor.GetInt64Value(constants.OutboundTransactionFee)
-	}
-	transactionFee := cosmos.NewUint(uint64(outboundTxFee))
+	transactionFee := mgr.Keeper().GetNativeTxFee(ctx)
 	totalAffFee := cosmos.ZeroUint()
 	// attempt each affiliate fee, skipping those that won't succeed
 	if len(affiliates) > 0 && len(affiliateBps) > 0 {
@@ -900,8 +909,9 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 		}
 
 		// this is the shortest we can make it
-		if len(memoString) > fromAsset.GetChain().MaxMemoLength() {
-			return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain: %s (%d/%d)", memoString, len(memoString), fromAsset.Chain.MaxMemoLength()))
+		maxInMemoLen := fromAsset.GetChain().MaxMemoLength(fromAddress)
+		if len(memoString) > maxInMemoLen {
+			return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain: %s (%d/%d)", memoString, len(memoString), maxInMemoLen))
 		}
 	}
 
@@ -969,11 +979,13 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 	}
 	res.RecommendedMinAmountIn = wrapString(minSwapAmount.String())
 
+	gasUnits, _ := fromAsset.Chain.GetGasUnits()
+
 	// set inbound recommended gas for non-native swaps
 	if !fromAsset.Chain.IsBASEChain() {
 		inboundGas := mgr.GasMgr().GetGasRate(ctx, fromAsset.Chain)
 		res.RecommendedGasRate = wrapString(inboundGas.String())
-		res.GasRateUnits = wrapString(fromAsset.Chain.GetGasUnits())
+		res.GasRateUnits = wrapString(gasUnits)
 	}
 
 	return json.MarshalIndent(res, "", "  ")
@@ -1089,7 +1101,7 @@ func queryQuoteSaverDeposit(ctx cosmos.Context, path []string, req abci.RequestQ
 	// set inbound recommended gas
 	inboundGas := mgr.GasMgr().GetGasRate(ctx, chain)
 	res.RecommendedGasRate = inboundGas.String()
-	res.GasRateUnits = chain.GetGasUnits()
+	res.GasRateUnits, _ = chain.GetGasUnits()
 
 	return json.MarshalIndent(res, "", "  ")
 }
@@ -1210,7 +1222,7 @@ func queryQuoteSaverWithdraw(ctx cosmos.Context, path []string, req abci.Request
 	// set inbound recommended gas
 	inboundGas := mgr.GasMgr().GetGasRate(ctx, chain)
 	res.RecommendedGasRate = inboundGas.String()
-	res.GasRateUnits = chain.GetGasUnits()
+	res.GasRateUnits, _ = chain.GetGasUnits()
 
 	return json.MarshalIndent(res, "", "  ")
 }

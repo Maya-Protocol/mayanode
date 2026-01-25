@@ -175,6 +175,14 @@ func (k KVStoreDummy) GetPoolRagnarokStart(ctx cosmos.Context, asset common.Asse
 	return 0, kaboom
 }
 
+// DeletePoolRagnarokStart deletes the pool ragnarok start block height
+func (k KVStoreDummy) DeletePoolRagnarokStart(ctx cosmos.Context, asset common.Asset) {}
+
+// IsRagnarok returns whether any provided asset (or its gas asset) is in ragnarok
+func (k KVStoreDummy) IsRagnarok(ctx cosmos.Context, assets []common.Asset) bool {
+	return false
+}
+
 func (k KVStoreDummy) GetPoolBalances(_ cosmos.Context, _, _ common.Asset) (cosmos.Uint, cosmos.Uint) {
 	return cosmos.ZeroUint(), cosmos.ZeroUint()
 }
@@ -459,6 +467,30 @@ func (k KVStoreDummy) GetForgiveSlashVoter(_ cosmos.Context, _ cosmos.AccAddress
 	return ForgiveSlashVoter{}, kaboom
 }
 
+func (k KVStoreDummy) AddToOutboundFeeWithheldCacao(ctx cosmos.Context, outAsset common.Asset, withheld cosmos.Uint) error {
+	return kaboom
+}
+
+func (k KVStoreDummy) AddToOutboundFeeSpentCacao(ctx cosmos.Context, outAsset common.Asset, spent cosmos.Uint) error {
+	return kaboom
+}
+
+func (k KVStoreDummy) GetOutboundFeeWithheldCacao(ctx cosmos.Context, outAsset common.Asset) (cosmos.Uint, error) {
+	return cosmos.ZeroUint(), kaboom
+}
+
+func (k KVStoreDummy) GetOutboundFeeWithheldCacaoIterator(ctx cosmos.Context) cosmos.Iterator {
+	return nil
+}
+
+func (k KVStoreDummy) GetOutboundFeeSpentCacao(ctx cosmos.Context, outAsset common.Asset) (cosmos.Uint, error) {
+	return cosmos.ZeroUint(), kaboom
+}
+
+func (k KVStoreDummy) GetOutboundFeeSpentCacaoIterator(ctx cosmos.Context) cosmos.Iterator {
+	return nil
+}
+
 func (k KVStoreDummy) SetSwapQueueItem(ctx cosmos.Context, msg MsgSwap, i int) error { return kaboom }
 func (k KVStoreDummy) GetSwapQueueIterator(ctx cosmos.Context) cosmos.Iterator       { return nil }
 func (k KVStoreDummy) RemoveSwapQueueItem(ctx cosmos.Context, _ common.TxID, _ int)  {}
@@ -599,6 +631,11 @@ func (k KVStoreDummy) GetSolvencyVoter(_ cosmos.Context, _ common.TxID, _ common
 	return SolvencyVoter{}, kaboom
 }
 
+func (k KVStoreDummy) SetHaltChainExInfoVoter(_ cosmos.Context, _ HaltChainExInfoVoter) {}
+func (k KVStoreDummy) GetHaltChainExInfoVoter(_ cosmos.Context, _ common.TxID, _ int64, _ common.Chain) (HaltChainExInfoVoter, error) {
+	return HaltChainExInfoVoter{}, kaboom
+}
+
 func (k KVStoreDummy) MAYANameExists(ctx cosmos.Context, _ string) bool { return false }
 func (k KVStoreDummy) GetMAYAName(ctx cosmos.Context, _ string) (MAYAName, error) {
 	return MAYAName{}, kaboom
@@ -672,6 +709,12 @@ func (k KVStoreDummy) IsChainHalted(ctx cosmos.Context, chain common.Chain) bool
 func (k KVStoreDummy) IsPoolTradingHalted(ctx cosmos.Context, asset common.Asset) bool  { return false }
 func (k KVStoreDummy) IsLPPaused(ctx cosmos.Context, chain common.Chain) bool           { return false }
 func (k KVStoreDummy) IsChurningHalted(ctx cosmos.Context) bool                         { return false }
+
+func (k KVStoreDummy) AnchorMedian(ctx cosmos.Context, assets []common.Asset) cosmos.Uint {
+	return cosmos.ZeroUint()
+}
+func (k KVStoreDummy) DollarsPerRune(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
+func (k KVStoreDummy) RunePerDollar(ctx cosmos.Context) cosmos.Uint  { return cosmos.ZeroUint() }
 
 func (k KVStoreDummy) GetNativeTxFee(ctx cosmos.Context) cosmos.Uint   { return cosmos.ZeroUint() }
 func (k KVStoreDummy) GetOutboundTxFee(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }

@@ -83,6 +83,14 @@ var (
 	BaseNative  = Asset{Chain: BASEChain, Symbol: "CACAO", Ticker: "CACAO", Synth: false}
 	MayaNative  = Asset{Chain: BASEChain, Symbol: "MAYA", Ticker: "MAYA", Synth: false}
 	AztecNative = Asset{Chain: BASEChain, Symbol: "AZTEC", Ticker: "AZTEC", Synth: false}
+
+	USDAssetStrings = []string{
+		"ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+		"ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+		"ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+		"ARB.USDC-0XAF88D065E77C8CC2239327C5EDB3A432268E5831",
+		"ARB.DAI-0XDA10009CBD5D07DD0CECC66161FC93D7C9000DA1",
+	}
 )
 
 // NewAsset parse the given input into Asset object
@@ -793,18 +801,23 @@ func (a Asset) IsGasAsset() bool {
 	return a.Equals(gasAsset)
 }
 
-// IsCacao is a helper function ,return true only when the asset represent RUNE
+// IsCacao is a helper function ,return true only when the asset represent CACAO
 func (a Asset) IsBase() bool {
 	return a.Equals(BaseNative)
 }
 
-// IsNativeRune is a helper function, return true only when the asset represent NATIVE RUNE
+// IsNativeBase is a helper function, return true only when the asset represent NATIVE CACAO
 func (a Asset) IsNativeBase() bool {
 	return a.IsBase() && a.Chain.IsBASEChain()
 }
 
+// IsMAYA is a helper function, return true only when the asset represent NATIVE MAYA
+func (a Asset) IsMAYA() bool {
+	return MayaNative.Equals(a)
+}
+
 // IsNative is a helper function, returns true when the asset is a native
-// asset to THORChain (ie rune, a synth, etc)
+// asset to MAYAChain (ie cacao, a synth, etc)
 func (a Asset) IsNative() bool {
 	return a.GetChain().IsBASEChain()
 }
@@ -854,7 +867,7 @@ func (as *Assets) Contains(a Asset) bool {
 	return false
 }
 
-// BaseAsset return RUNE Asset depends on different environment
+// BaseAsset return CACAO Asset depends on different environment
 func BaseAsset() Asset {
 	return BaseNative
 }
@@ -882,4 +895,16 @@ func ConvertMayachainAmountToWei(amt *big.Int) *big.Int {
 // ConvertMayachainAmountToCentiWei converts amt in 1e8 decimals to centiwei (1e16 decimals)
 func ConvertMayachainAmountToCentiWei(amt *big.Int) *big.Int {
 	return big.NewInt(0).Mul(amt, big.NewInt(MayachainAmountToCentiWeiFactor))
+}
+
+func GetUSDAssets() []Asset {
+	usdAssets := make([]Asset, 0, len(USDAssetStrings))
+	for _, assetStr := range USDAssetStrings {
+		asset, err := NewAsset(assetStr)
+		if err != nil {
+			continue
+		}
+		usdAssets = append(usdAssets, asset)
+	}
+	return usdAssets
 }

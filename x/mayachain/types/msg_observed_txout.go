@@ -1,6 +1,8 @@
 package types
 
 import (
+	"github.com/blang/semver"
+	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
@@ -20,6 +22,14 @@ func (m MsgObservedTxOut) Type() string { return "set_observed_txout" }
 
 // ValidateBasic runs stateless checks on the message
 func (m *MsgObservedTxOut) ValidateBasic() error {
+	return m.ValidateBasicVersioned(common.LatestVersion)
+}
+
+func (m *MsgObservedTxOut) ValidateBasicVersioned(version semver.Version) error {
+	return m.ValidateBasicV1(version)
+}
+
+func (m *MsgObservedTxOut) ValidateBasicV1(version semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -27,7 +37,7 @@ func (m *MsgObservedTxOut) ValidateBasic() error {
 		return cosmos.ErrUnknownRequest("Txs cannot be empty")
 	}
 	for _, tx := range m.Txs {
-		if err := tx.Valid(); err != nil {
+		if err := tx.Valid(version); err != nil {
 			return cosmos.ErrUnknownRequest(err.Error())
 		}
 		obAddr, err := tx.ObservedPubKey.GetAddress(tx.Tx.Coins[0].Asset.GetChain())

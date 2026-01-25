@@ -3,6 +3,7 @@ package mayachain;
 
 option go_package = "gitlab.com/mayachain/mayanode/x/mayachain";
 
+import "mayachain/v1/common/common.proto";
 import "mayachain/v1/x/mayachain/types/type_pool.proto";
 import "mayachain/v1/x/mayachain/types/type_chain_contract.proto";
 import "mayachain/v1/x/mayachain/types/type_network_fee.proto";
@@ -68,4 +69,6 @@ message GenesisState {
   repeated types.TradeAccount trade_accounts = 36 [(gogoproto.nullable) = false];
   repeated types.TradeUnit trade_units = 37 [(gogoproto.nullable) = false];
   repeated types.SwapperClout swapper_clout = 38 [(gogoproto.nullable) = false];
+  repeated common.Coin outbound_fee_withheld_cacao = 39 [(gogoproto.castrepeated) = "gitlab.com/mayachain/mayanode/common.Coins", (gogoproto.nullable) = false];
+  repeated common.Coin outbound_fee_spent_cacao = 40 [(gogoproto.castrepeated) = "gitlab.com/mayachain/mayanode/common.Coins", (gogoproto.nullable) = false];
 }

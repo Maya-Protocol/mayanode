@@ -183,7 +183,7 @@ func (s YggdrasilManagerV79Suite) TestFund(c *C) {
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(10000*common.One)),
 	}
 	c.Assert(k.SetVault(ctx, vault), IsNil)
-	mgr := NewDummyMgr()
+	mgr := NewDummyMgrWithKeeper(k)
 
 	// setup 6 active nodes
 	for i := 0; i < 6; i++ {
@@ -237,7 +237,7 @@ func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(
 		common.NewCoin(asset, cosmos.NewUint(10000*common.One)),
 	}
 	c.Assert(k.SetVault(ctx, vault), IsNil)
-	mgr := NewDummyMgr()
+	mgr := NewDummyMgrWithKeeper(k)
 
 	// setup 6 active nodes
 	for i := 0; i < 6; i++ {
@@ -351,12 +351,16 @@ func (s YggdrasilManagerV79Suite) TestChainTradingHaltWillNotFundYggdrasil(c *C)
 	ethPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
 	ethPool.Status = PoolAvailable
 	c.Assert(k.SetPool(ctx, ethPool), IsNil)
-	ymgr.keeper.SetMimir(ctx, "HaltETHTrading", 1)
+	// In previous versions the sendCoinsToYggdrasil skipped ETH
+	// not because of HaltETHTrading set but because ETH gas was not set
+	// and sendCoinsToYggdrasil just logged "fail to get max gas coin" for ETH
+	// Now, we have proper ETH gas set up so but HaltETHTrading / IsChainHalted is ignored in v79
+	ymgr.keeper.SetMimir(ctx, "HaltETHChain", 1)
 	err1 := ymgr.Fund(ctx, mgr)
 	c.Assert(err1, IsNil)
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
-	c.Assert(items, HasLen, 2)
+	c.Assert(items, HasLen, 3)
 }
 
 func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {

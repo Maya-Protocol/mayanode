@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	stdsync "sync/atomic"
 	"time"
 
 	"github.com/pkg/errors"
@@ -24,6 +25,7 @@ import (
 	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
 	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcjson"
 
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	tmcrypto "github.com/tendermint/tendermint/crypto"
@@ -39,6 +41,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/txscript"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -57,12 +60,17 @@ const (
 	expiryHeightDelta   = 35 // Should be equal to SigningTransactionPeriod's time in Zcash blocks
 )
 
-var ErrTxHassShieldedOuts = fmt.Errorf("transaction contains shielded outputs; UTXO logic not applicable")
+type decryptedShieldedOutput struct {
+	address string
+	memo    string
+	amount  uint64
+}
 
 // Package level hooks so tests can override
 var (
-	decryptSaplingMemo = zec.DecryptSaplingMemo
-	decryptOrchardMemo = zec.DecryptOrchardMemo
+	decryptSaplingMemo     = zec.DecryptSaplingMemo
+	decryptOrchardMemo     = zec.DecryptOrchardMemo
+	decryptShieldedOutputs = zec.DecryptShieldedOutputs
 )
 
 // Client observes zcash chain and allows to sign and broadcast tx
@@ -79,8 +87,7 @@ type Client struct {
 	nodePubKey              common.PubKey
 	nodeAddress             common.Address
 	currentBlockHeight      *atomic.Int64
-	asgardAddresses         []common.Address
-	lastAsgard              time.Time
+	asgardCache             stdsync.Pointer[utxo.AsgardCache]
 	shieldedMemoEnabled     bool
 	shieldedMemoUA          string
 	shieldedUIVK            string
@@ -91,13 +98,13 @@ type Client struct {
 	lastShieldedTrialHeight int64
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
-	lastFeeRate             uint64
+	lastFeeRate             stdsync.Uint64
 	signerLock              *sync.Mutex
 	vaultLocks              map[string]*sync.Mutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight stdsync.Int64
 	ksWrapper               *KeySignWrapper
 	client                  *rpc.ZcashClient
 }
@@ -156,6 +163,11 @@ func NewClient(
 		return nil, fmt.Errorf("fail to get vault address: %w", err)
 	}
 
+	err = zec.InitZec()
+	if err != nil {
+		return nil, fmt.Errorf("fail to initialize zec library: %w", err)
+	}
+
 	c := &Client{
 		logger:                logger,
 		cfg:                   cfg,
@@ -174,11 +186,9 @@ func NewClient(
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
 	}
-
-	err = zec.InitZec()
-	if err != nil {
-		return nil, fmt.Errorf("fail to initialize zec library: %w", err)
-	}
+	// This gives: (10*5000) + (5*5000) + 10000 = 85000
+	estimatedFeeRate := zec.CalculateFee(maxUTXOsToSpend, 5) // 5 = 2 outputs + 3 memo slots
+	c.lastFeeRate.Store(estimatedFeeRate)
 
 	var path string // if not set later, will in memory storage
 	if len(c.cfg.BlockScanner.DBPath) > 0 {
@@ -209,14 +219,33 @@ func NewClient(
 }
 
 // Start starts the block scanner
-func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency) {
+func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency, exInfoDispatcher stypes.ExInfoDispatcher) {
 	c.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
+	// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+	c.migrateLegacyObservedTxHeights()
 	c.tssKeySigner.Start()
 	c.logger.Info().Msgf("Starting ZCASH blockscanner")
-	c.blockScanner.Start(globalTxsQueue)
+	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
+}
+
+// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+func (c *Client) migrateLegacyObservedTxHeights() {
+	if c.temporalStorage != nil {
+		currentHeight, err := c.GetHeight()
+		if err != nil || currentHeight <= 0 {
+			currentHeight = c.blockScanner.PreviousHeight()
+		}
+		if currentHeight > 0 {
+			if migrated, err := c.temporalStorage.MigrateLegacyObservedTxHeights(currentHeight); err != nil {
+				c.logger.Warn().Err(err).Msg("fail to migrate legacy observed tx entries")
+			} else if migrated > 0 {
+				c.logger.Info().Int("count", migrated).Msg("migrated legacy observed tx entries")
+			}
+		}
+	}
 }
 
 // Stop stops the block scanner
@@ -244,8 +273,13 @@ func (c *Client) GetHeight() (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	c.logger.Info().Msgf("height %d", height)
+	c.logger.Debug().Msgf("height %d", height)
 	return height, nil
+}
+
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (c *Client) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return 1, c.lastFeeRate.Load()
 }
 
 // GetBlockScannerHeight returns blockscanner height
@@ -303,18 +337,32 @@ func (c *Client) GetAccountByAddress(address string, _ *big.Int) (common.Account
 }
 
 func (c *Client) getAsgardAddresses() ([]common.Address, error) {
-	if time.Since(c.lastAsgard) < constants.MayachainBlockTime && c.asgardAddresses != nil {
-		return c.asgardAddresses, nil
+	cache := c.asgardCache.Load()
+	if cache != nil && time.Since(cache.FetchedAt) < constants.MayachainBlockTime {
+		return cache.Addresses, nil
 	}
+
 	newAddresses, err := utxo.GetAsgardAddresses(c.cfg.ChainID, c.bridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgards: %w", err)
 	}
-	if len(newAddresses) > 0 { // ensure we don't overwrite with empty list
-		c.asgardAddresses = newAddresses
+
+	if len(newAddresses) > 0 {
+		c.asgardCache.Store(&utxo.AsgardCache{
+			Addresses: newAddresses,
+			FetchedAt: time.Now(),
+		})
+		// Use the newly fetched addresses
+		return newAddresses, nil
 	}
-	c.lastAsgard = time.Now()
-	return c.asgardAddresses, nil
+
+	if cache != nil {
+		// Keep using the last known addresses when the fetch returns empty
+		return cache.Addresses, nil
+	}
+
+	// Return empty slice if no asgard address found
+	return []common.Address{}, nil
 }
 
 // fetchShieldedMemoConfiguration fetches and caches the shielded memo configuration from the inbound_addresses endpoint
@@ -470,7 +518,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	if blockMeta == nil {
 		blockMeta = utxo.NewBlockMeta("", blockHeight, "")
 	}
-	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx); err != nil {
+	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx, blockHeight); err != nil {
 		c.logger.Err(err).Msgf("fail to add hash (%s) to observed tx cache", txIn.Tx)
 	}
 	if c.isAsgardAddress(txIn.Sender) {
@@ -486,7 +534,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	// update the signer cache
 	m, err := mem.ParseMemo(common.LatestVersion, txIn.Memo)
 	if err != nil {
-		c.logger.Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
+		c.logger.Err(err).Msgf("fail to parse transparent memo: %s", txIn.Memo)
 		return
 	}
 	if !m.IsOutbound() {
@@ -604,12 +652,7 @@ func (c *Client) confirmTx(txHash *chainhash.Hash) bool {
 	}
 	c.logger.Err(err).Msgf("fail to get tx (%s) from chain", txHash)
 	// double check mempool
-	_, err = c.client.GetMempoolEntry(txHash.String())
-	if err != nil {
-		c.logger.Err(err).Msgf("fail to get tx(%s) from mempool", txHash)
-		return false
-	}
-	return true
+	return c.isInMempool(txHash.String())
 }
 
 // FetchMemPool retrieves txs from mempool
@@ -670,7 +713,7 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 
 	pruneHeight := height - c.cfg.BlockScanner.MaxReorgRescanBlocks
 	if pruneHeight > 0 {
-		defer func() {
+		defer func(pruneHeight int64) {
 			if pruneErr := c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); pruneErr != nil {
 				c.logger.Err(pruneErr).Msgf("fail to prune block meta, height(%d)", pruneHeight)
 			}
@@ -683,7 +726,10 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 			if selfErr := c.temporalStorage.PruneSelfUtxos(pruneHeight); selfErr != nil {
 				c.logger.Err(selfErr).Msgf("fail to prune self-change utxos, height(%d)", pruneHeight)
 			}
-		}()
+			if err = c.temporalStorage.PruneObservedTxBeforeHeight(pruneHeight); err != nil {
+				c.logger.Err(err).Msgf("fail to prune observed txs, height(%d)", pruneHeight)
+			}
+		}(pruneHeight)
 	}
 
 	txInBlock, err := c.extractTxs(block)
@@ -741,45 +787,80 @@ func (c *Client) ReportSolvency(height int64) error {
 	if !c.ShouldReportSolvency(height) {
 		return nil
 	}
+	// fetch all asgard vaults
 	asgardVaults, err := c.bridge.GetAsgards()
 	if err != nil {
-		return fmt.Errorf("fail to get asgards,err: %w", err)
+		return fmt.Errorf("fail to get asgards: %w", err)
 	}
-	for _, asgard := range asgardVaults {
-		acct, err := c.GetAccount(asgard.PubKey, nil)
+
+	// 3x MaxGas/lastFeeRate breathing room
+	currentGasFee := cosmos.NewUint(3 * c.lastFeeRate.Load())
+
+	// report insolvent asgard vaults,
+	// or else all if the chain is halted and all are solvent
+	msgs := make([]types.Solvency, 0, len(asgardVaults))
+	solventMsgs := make([]types.Solvency, 0, len(asgardVaults))
+	checkedVaults := 0
+	for i := range asgardVaults {
+		var acct common.Account
+		acct, err = c.GetAccount(asgardVaults[i].PubKey, nil)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
+		checkedVaults++
 
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*c.lastFeeRate)) && c.IsBlockScannerHealthy() {
-			// when vault is solvent , don't need to report solvency
+		msg := types.Solvency{
+			Height: height,
+			Chain:  c.cfg.ChainID,
+			PubKey: asgardVaults[i].PubKey,
+			Coins:  acct.Coins,
+		}
+
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgardVaults[i], currentGasFee) {
+			solventMsgs = append(solventMsgs, msg) // Solvent-vault message
 			continue
 		}
+		msgs = append(msgs, msg) // Insolvent-vault message
+	}
 
+	// Only if the block scanner is unhealthy (e.g. solvency-halted) and all vaults are solvent,
+	// report that all the vaults are solvent.
+	// If there are any insolvent vaults, report only them.
+	// Not reporting both solvent and insolvent vaults is to avoid noise (spam):
+	// Reporting both could halt-and-unhalt SolvencyHalt in the same MAYA block
+	// (resetting its height), plus making it harder to know at a glance from solvency reports which vaults were insolvent.
+	//
+	// Note: only report "all solvent" when every vault was successfully checked,
+	// to avoid clearing a solvency halt on partial data.
+	solvent := false
+	if !c.IsBlockScannerHealthy() && checkedVaults == len(asgardVaults) && len(solventMsgs) == len(asgardVaults) {
+		msgs = solventMsgs
+		solvent = true
+	}
+
+	for i := range msgs {
+		c.logger.Info().
+			Stringer("asgard", msgs[i].PubKey).
+			Interface("coins", msgs[i].Coins).
+			Bool("solvent", solvent).
+			Msg("reporting solvency")
+
+		// send solvency to mayachain via global queue consumed by the observer
 		select {
-		case c.globalSolvencyQueue <- types.Solvency{
-			Height: height,
-			Chain:  common.ZECChain,
-			PubKey: asgard.PubKey,
-			Coins:  acct.Coins,
-		}:
-			c.logger.Debug().
-				Int64("height", height).
-				Stringer("chain", common.ZECChain).
-				Stringer("wallet amount", acct.Coins[0].Amount).
-				Msg("insolvency report sent to global solvency queue")
+		case c.globalSolvencyQueue <- msgs[i]:
 		case <-time.After(constants.MayachainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
+			c.logger.Warn().Msgf("timeout sending solvency to mayachain")
 		}
 	}
-	c.lastSolvencyCheckHeight = height
+
+	c.lastSolvencyCheckHeight.Store(height)
 	return nil
 }
 
 // ShouldReportSolvency based on the given block height , should the client report solvency to THORNode
 func (c *Client) ShouldReportSolvency(height int64) bool {
-	return height-c.lastSolvencyCheckHeight > 10
+	return height-c.lastSolvencyCheckHeight.Load() > 10
 }
 
 func (c *Client) canDeleteBlock(blockMeta *utxo.BlockMeta) bool {
@@ -787,12 +868,56 @@ func (c *Client) canDeleteBlock(blockMeta *utxo.BlockMeta) bool {
 		return true
 	}
 	for _, tx := range blockMeta.SelfTransactions {
-		if result, err := c.client.GetMempoolEntry(tx); err == nil && result != nil {
+		if c.isInMempool(tx) {
 			c.logger.Info().Msgf("tx: %s still in mempool , block can't be deleted", tx)
 			return false
 		}
 	}
 	return true
+}
+
+func (c *Client) isInMempool(txid string) bool {
+	result, err := c.client.GetMempoolEntry(txid)
+	if err == nil {
+		return result != nil
+	}
+
+	if rpcErr, ok := err.(*btcjson.RPCError); ok {
+		if rpcErr.Code == btcjson.ErrRPCMethodNotFound.Code {
+			return c.isInRawMempool(txid)
+		}
+		if isTxNotInMempoolErr(rpcErr) {
+			return false
+		}
+	}
+
+	c.logger.Err(err).Msgf("fail to get tx(%s) from mempool", txid)
+	return false
+}
+
+func (c *Client) isInRawMempool(txid string) bool {
+	txids, err := c.client.GetRawMempool()
+	if err != nil {
+		c.logger.Err(err).Msg("fail to get raw mempool")
+		return false
+	}
+	for _, id := range txids {
+		if id == txid {
+			return true
+		}
+	}
+	return false
+}
+
+func isTxNotInMempoolErr(rpcErr *btcjson.RPCError) bool {
+	if rpcErr == nil {
+		return false
+	}
+	if rpcErr.Code != btcjson.ErrRPCNoTxInfo && rpcErr.Code != btcjson.ErrRPCInvalidAddressOrKey {
+		return false
+	}
+	msg := strings.ToLower(rpcErr.Message)
+	return strings.Contains(msg, "not in mempool") || strings.Contains(msg, "no such mempool")
 }
 
 func getUsualGas() uint64 {
@@ -812,13 +937,13 @@ func (c *Client) getMaxGas() uint64 {
 func (c *Client) sendNetworkFee(height int64) error {
 	feeRate := c.getMaxGas()
 	// send network fee if changed and every 100-th block (~= every 2 hours) just to be safe
-	if c.lastFeeRate != feeRate || height%100 == 0 {
+	if c.lastFeeRate.Load() != feeRate || height%100 == 0 {
 		c.m.GetCounter(metrics.GasPriceChange(common.ZECChain)).Inc()
 		txid, err := c.bridge.PostNetworkFee(height, common.ZECChain, 1, feeRate)
 		if err != nil {
 			return fmt.Errorf("fail to post network fee to thornode: %w", err)
 		}
-		c.lastFeeRate = feeRate
+		c.lastFeeRate.Store(feeRate)
 		c.logger.Debug().Str("txid", txid.String()).Msg("send network fee to THORNode successfully")
 	}
 	return nil
@@ -877,18 +1002,21 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 	if sender == "" {
 		sender = c.getChainCfg().ShieldedSourceMarkerAddress
 	}
-	memo, err := c.getMemo(tx, height)
+	// Outbound (Asgard sender) skips IVK shielded memo decrypt here, memo is recovered via zero-OVK later.
+	// Inbound uses the inbound IVK to try decrypting the shielded memo now.
+	memo, err := c.getMemo(tx, height, c.isAsgardAddress(sender))
 	if err != nil {
 		return nil, fmt.Errorf("fail to get memo from tx: %w", err)
 	}
-	if len([]byte(memo)) > constants.MaxMemoSize {
-		return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
+	if len([]byte(memo)) > constants.MaxMayaMemoSize {
+		return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMayaMemoSize)
 	}
 	m, err := mem.ParseMemo(common.LatestVersion, memo)
 	if err != nil {
 		c.logger.Debug().Msgf("fail to parse memo: '%s', err : %s", memo, err)
 	}
-	output, err := c.getOutput(sender, tx, m.IsType(mem.TxConsolidate))
+	// Output selection may decrypt shielded recipient + memo for outbound shielded txs.
+	output, shieldedInfo, err := c.getOutput(sender, tx, m.IsType(mem.TxConsolidate), height)
 	if err != nil {
 		if errors.Is(err, btypes.ErrFailOutputMatchCriteria) {
 			c.logger.Debug().Int64("height", height).Str("tx", tx.Hash).Msg("ignore tx not matching format")
@@ -898,7 +1026,10 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 	}
 	addresses := c.getAddressesFromScriptPubKey(output.ScriptPubKey)
 	if len(addresses) == 0 {
-		return nil, fmt.Errorf("fail to get addresses from script pub key")
+		if shieldedInfo == nil || shieldedInfo.address == "" {
+			return nil, fmt.Errorf("no valid recipient address found (transparent scriptPubKey empty and shielded decryption yielded no address)")
+		}
+		addresses = []string{shieldedInfo.address}
 	}
 	toAddr := addresses[0]
 	// If a UTXO is outbound , there is no need to validate the UTXO against mutisig
@@ -908,9 +1039,21 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 		}
 	}
 
-	amount, err := zec.ZecToUint(output.Value)
-	if err != nil {
-		return nil, fmt.Errorf("fail to parse float64: %w", err)
+	var amount cosmos.Uint
+	if shieldedInfo != nil {
+		amount = cosmos.NewUint(shieldedInfo.amount)
+		// For outbound shielded txs (sender is Asgard) the memo is recovered via zero-OVK here.
+		if shieldedInfo.memo != "" {
+			memo = shieldedInfo.memo
+			if len([]byte(memo)) > constants.MaxMayaMemoSize {
+				return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMayaMemoSize)
+			}
+		}
+	} else {
+		amount, err = zec.ZecToUint(output.Value)
+		if err != nil {
+			return nil, fmt.Errorf("fail to parse float64: %w", err)
+		}
 	}
 
 	gas, err := c.getGas(tx)
@@ -955,7 +1098,7 @@ func (c *Client) extractTxs(txBlock *rpc.BlockWithTx) (types.TxIn, error) {
 		if txInItem.Coins[0].Amount.LT(cosmos.NewUint(c.chain.DustThreshold().Uint64())) {
 			continue
 		}
-		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx)
+		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx, txBlock.Height)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to determinate whether hash(%s) had been observed before", txInItem.Tx)
 		}
@@ -1050,7 +1193,7 @@ func (zc *Client) ignoreShieldedTx(tx *rpc.TxVerbose, height int64) (bool, strin
 		zc.logger.Debug().Msgf(
 			"shielded tx accepted as inbound, memo: %s",
 			func() string {
-				memo, err := zc.getMemo(tx, height)
+				memo, err := zc.getMemo(tx, height, false)
 				if err != nil {
 					return fmt.Sprintf("memo error: %s", err.Error())
 				}
@@ -1089,7 +1232,7 @@ func (c *Client) getAddressesFromScriptPubKey(scriptPubKey rpc.ScriptPubKey) []s
 //
 // logic is if sender is a vault then prefer the first Vout with value,
 // else prefer the first Vout with value that's to a vault
-func (c *Client) getOutput(sender string, tx *rpc.TxVerbose, consolidate bool) (rpc.Vout, error) {
+func (c *Client) getOutput(sender string, tx *rpc.TxVerbose, consolidate bool, height int64) (rpc.Vout, *decryptedShieldedOutput, error) {
 	// for Shielded spends sender is empty / unknown
 	isSenderAsgard := len(sender) > 0 && c.isAsgardAddress(sender)
 	for _, vout := range tx.Vout {
@@ -1106,28 +1249,42 @@ func (c *Client) getOutput(sender string, tx *rpc.TxVerbose, consolidate bool) (
 			continue
 		}
 		receiver := addresses[0]
-		// To be observed, either the sender or receiver must be an observed THORChain vault;
-		// if the sender is a vault then assume the first Vout is the output (and a later Vout could be change).
-		// If the sender isn't a vault, then do do not for instance
-		// return a change address Vout as the output if before the vault-inbound Vout.
+		// To be observed, either the sender or receiver must be an observed vault.
+		// If the sender is a vault, assume the first paying Vout is the outbound leg (later Vouts may be change).
+		// If the sender is not a vault, skip all change Vouts until we reach the inbound vault output.
 		if !isSenderAsgard && !c.isAsgardAddress(receiver) {
 			continue
 		}
 
 		if consolidate && receiver == sender {
-			return vout, nil
+			return vout, nil, nil
 		}
 		if !consolidate && receiver != sender {
-			return vout, nil
+			return vout, nil, nil
 		}
 	}
-	return rpc.Vout{}, btypes.ErrFailOutputMatchCriteria
+	if isSenderAsgard && !consolidate && tx.IsShielded() {
+		if info, err := c.decryptShieldedRecipient(tx, height); err == nil {
+			value := float64(info.amount) / float64(zec.ZatoshisPerZEC)
+			script := rpc.ScriptPubKey{
+				Type:      "shielded",
+				Addresses: []string{info.address},
+			}
+			return rpc.Vout{
+				Value:        value,
+				ScriptPubKey: script,
+			}, info, nil
+		} else {
+			c.logger.Warn().Err(err).Str("txid", tx.Txid).Msg("failed to decrypt shielded recipient")
+		}
+	}
+	return rpc.Vout{}, nil, btypes.ErrFailOutputMatchCriteria
 }
 
 // getSender returns sender address for a tx, using vin:0
 func (c *Client) getSender(tx *rpc.TxVerbose) (string, error) {
-	if tx.IsShielded() {
-		// Shielded spends have no transparent vin we can trace; leave sender unknown
+	if tx.IsShielded() && len(tx.Vin) == 0 {
+		// Fully shielded spends have no transparent vin we can trace; leave sender unknown
 		return "", nil
 	}
 	if len(tx.Vin) == 0 {
@@ -1155,6 +1312,35 @@ func (c *Client) getSender(tx *rpc.TxVerbose) (string, error) {
 		return "", fmt.Errorf("no address available in vout")
 	}
 	return addresses[0], nil
+}
+
+func (c *Client) decryptShieldedRecipient(tx *rpc.TxVerbose, height int64) (*decryptedShieldedOutput, error) {
+	if len(tx.Hex) == 0 {
+		return nil, fmt.Errorf("tx hex missing")
+	}
+	txBytes, err := hex.DecodeString(tx.Hex)
+	if err != nil {
+		return nil, fmt.Errorf("fail to decode tx hex: %w", err)
+	}
+
+	outputs, err := decryptShieldedOutputs(txBytes, c.getChainCfg().Net, uint32(height))
+	if err != nil {
+		return nil, fmt.Errorf("shielded output decrypt failed: %w", err)
+	}
+	if len(outputs) == 0 {
+		return nil, btypes.ErrFailOutputMatchCriteria
+	}
+	if len(outputs) > 1 {
+		c.logger.Error().Str("txid", tx.Txid).Int("shielded_outputs", len(outputs)).
+			Msg("multiple shielded outputs decrypted - this should not happen - using first")
+	}
+	out := outputs[0]
+	info := &decryptedShieldedOutput{
+		address: strings.TrimSpace(out.Address),
+		amount:  out.Amount,
+		memo:    strings.TrimSpace(out.Memo),
+	}
+	return info, nil
 }
 
 func (c *Client) decryptShieldedMemo(height int64, txid string, txBytes, ivkBytes []byte, decryptMemo func(txBytes, ivkBytes []byte, minedHeight uint32, network zec.Network) (string, error)) (string, error) {
@@ -1236,11 +1422,17 @@ func (c *Client) extractOpReturnMemo(tx *rpc.TxVerbose) (string, error) {
 }
 
 // getMemo returns the memo/OP_RETURN data from a Zcash transaction.
-func (c *Client) getMemo(tx *rpc.TxVerbose, height int64) (string, error) {
+// For outbound (sender is Asgard) we skip shielded IVK decryption.
+// (memo will be recovered from the shielded recipient via OVK later in getOutput)
+func (c *Client) getMemo(tx *rpc.TxVerbose, height int64, isSenderAsgard bool) (string, error) {
 	if memo, err := c.extractOpReturnMemo(tx); err != nil {
 		return "", err
 	} else if memo != "" {
 		return memo, nil
+	}
+
+	if isSenderAsgard {
+		return "", nil
 	}
 
 	if memo, err := c.extractShieldedMemo(tx, height); err != nil {
@@ -1299,11 +1491,10 @@ func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
 		sumVout = sumVout.Add(amount)
 	}
 
-	// Combine Sapling and Orchard value balances (signed)
-	shieldedDelta := int64(0)
-	// Sapling balance
-	shieldedDelta += tx.ValueBalanceZat
-	// Orchard balance
+	// Combine Sapling and Orchard value balances (signed). These represent the net
+	// amount entering the transparent pool from shielded pools (negative values
+	// mean value is moving into shielded, positive means it is leaving shielded).
+	shieldedDelta := tx.ValueBalanceZat
 	if len(tx.Orchard) > 0 && string(tx.Orchard) != "null" {
 		var orchard struct {
 			ValueBalanceZat int64 `json:"valueBalanceZat"`
@@ -1312,8 +1503,15 @@ func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
 		shieldedDelta += orchard.ValueBalanceZat
 	}
 
-	// Compute fee
-	// feeZat = T_in - T_out - (Sap + Orchard)
+	// Compute fee. Default to the historical formula (transparent inputs -
+	// transparent outputs - shieldedDelta) which is correct for transactions
+	// funded solely from shielded pools. When transparent inputs are present we
+	// also evaluate the alternative balance equation
+	//   fee = (transparent inputs - transparent outputs) + shieldedDelta
+	// which correctly handles transparent -> shielded sends (where valueBalance
+	// is negative because funds enter the shielded pool). The smaller positive
+	// result wins, which keeps legacy shielded-only flows unchanged while fixing
+	// outbound swaps funded by transparent vault UTXOs.
 	vinU := sumVin.Uint64()
 	voutU := sumVout.Uint64()
 	// sanity checks - gas should never exceed MaxInt64
@@ -1324,6 +1522,15 @@ func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
 		voutU = uint64(math.MaxInt64)
 	}
 	feeZat := int64(vinU) - int64(voutU) - shieldedDelta
+	if vinU > 0 {
+		altFee := int64(vinU) - int64(voutU) + shieldedDelta
+		switch {
+		case altFee < 0:
+			// ignore negative alternative
+		case feeZat <= 0 || altFee < feeZat:
+			feeZat = altFee
+		}
+	}
 	if feeZat < 0 {
 		feeZat = 0
 	}
@@ -1374,7 +1581,11 @@ func (c *Client) getCoinbaseValue(blockHeight int64) (int64, error) {
 
 // getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to BASEChain
 func (c *Client) getBlockRequiredConfirmation(txIn types.TxIn, height int64) (int64, error) {
-	totalTxValue := txIn.GetTotalTransactionValue(common.ZECAsset, c.asgardAddresses)
+	asgardAddresses, err := c.getAsgardAddresses()
+	if err != nil {
+		return 0, fmt.Errorf("fail to get asgard addresses: %w", err)
+	}
+	totalTxValue := txIn.GetTotalTransactionValue(common.ZECAsset, asgardAddresses)
 	totalFeeAndSubsidy, err := c.getCoinbaseValue(height)
 	if err != nil {
 		c.logger.Err(err).Msg("fail to get coinbase value")

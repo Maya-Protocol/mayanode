@@ -1087,7 +1087,7 @@ func (vm *NetworkMgrV124) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 		}
 	}
 
-	rewardEvt := NewEventRewards(bondReward, evtPools, cacaoPoolRewards, mayaFundRewards)
+	rewardEvt := NewEventRewardsV125(bondReward, evtPools, cacaoPoolRewards, mayaFundRewards)
 	if err = eventMgr.EmitEvent(ctx, rewardEvt); err != nil {
 		return fmt.Errorf("fail to emit reward event: %w", err)
 	}
@@ -1346,4 +1346,17 @@ func (vm *NetworkMgrV124) ragnarokPool(ctx cosmos.Context, mgr Manager, p Pool) 
 	na := nas[0]
 
 	return vm.withdrawLiquidity(ctx, p, na, mgr)
+}
+
+// DistributeMayaFund is implemented in the keeper for backward compatibility
+func (vm *NetworkMgrV124) DistributeMayaFund(ctx cosmos.Context, mgr Manager) {
+	mgr.Keeper().DistributeMayaFund(ctx, mgr.GetConstants())
+}
+
+// DynamicInflation is implemented in the keeper for backward compatibility
+func (vm *NetworkMgrV124) DynamicInflation(ctx cosmos.Context, mgr Manager, constAccessor constants.ConstantValues) error {
+	// This logic was added on https://gitlab.com/mayachain/mayanode/-/merge_requests/20 but somehow it was removed
+	// and never used, therefore we should not call it here. See: https://gitlab.com/mayachain/mayanode/-/issues/230
+	// return mgr.Keeper().DynamicInflation(ctx, constAccessor)
+	return nil
 }

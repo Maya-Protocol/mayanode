@@ -27,8 +27,30 @@ asserts:
   ###
   - .[2].chain == "ETH"
   - .[2].gas_rate == "120"
+  - .[2].gas_rate_units == "gwei"
   - .[2].outbound_tx_size == "80000"
   - .[2].outbound_fee == "1280000"
+---
+
+type: check
+endpoint: http://localhost:1317/mayachain/outbound_fees
+asserts:
+  - .|length == 3
+  - .[0] == {"asset":"MAYA.CACAO","outbound_fee":"0"}
+  ###
+  - .[1].asset == "BTC.BTC"
+  - .[1].outbound_fee == "14000"
+  - .[1].fee_withheld_cacao == "0"
+  - .[1].fee_spent_cacao == "0"
+  - .[1].surplus_cacao == "0"
+  - .[1].dynamic_multiplier_basis_points == "20000"
+  ###
+  - .[2].asset == "ETH.ETH"
+  - .[2].outbound_fee == "1280000"
+  - .[2].fee_withheld_cacao == "0"
+  - .[2].fee_spent_cacao == "0"
+  - .[2].surplus_cacao == "0"
+  - .[2].dynamic_multiplier_basis_points == "20000"
 ---
 ########################################################################################
 # streaming swap to ETH.ETH (100% conversion)
@@ -93,7 +115,8 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43331589}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43331207}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43331207}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -197,7 +220,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=42674540}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=42672004}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -267,11 +290,11 @@ asserts:
   - .|length == 2
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=6439010}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=6438211}"
   - .[0]|.memo == "OUT:${INBOUND_TXID}"
   - .[1]|.in_hash == "${INBOUND_TXID}"
   - .[1]|.coin.asset == "${INPUT_ASSET}"
-  - .[1]|.coin.amount == "${REFUND_AMOUNT=4786080}"
+  - .[1]|.coin.amount == "${REFUND_AMOUNT=4786000}"
   - .[1]|.memo == "REFUND:${INBOUND_TXID}"
 ---
 type: tx-observed-out
@@ -363,7 +386,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=33611841}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=33604977}"
   - .[0]|.memo == "OUT:${INBOUND_TXID}"
 ---
 type: create-blocks
@@ -434,7 +457,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=320729}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=320189}"
   - .[0]|.memo == "OUT:${INBOUND_TXID}"
 ---
 type: create-blocks
@@ -588,9 +611,9 @@ asserts:
   - .[0].chain == "BTC"
   - .[0].gas_rate == "10"
   - .[0].outbound_tx_size == "1000"
-  - .[0].outbound_fee == "13930"
+  - .[0].outbound_fee == "13999"
   ###
   - .[2].chain == "ETH"
   - .[2].gas_rate == "120"
   - .[2].outbound_tx_size == "80000"
-  - .[2].outbound_fee == "1273600"
+  - .[2].outbound_fee == "1273728"

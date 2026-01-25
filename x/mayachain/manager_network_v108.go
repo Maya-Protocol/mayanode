@@ -1338,3 +1338,16 @@ func (vm *NetworkMgrV108) ragnarokPool(ctx cosmos.Context, mgr Manager, p Pool) 
 
 	return vm.withdrawLiquidity(ctx, p, na, mgr)
 }
+
+// DistributeMayaFund is implemented in the keeper for backward compatibility
+func (vm *NetworkMgrV108) DistributeMayaFund(ctx cosmos.Context, mgr Manager) {
+	mgr.Keeper().DistributeMayaFund(ctx, mgr.GetConstants())
+}
+
+// DynamicInflation is implemented in the keeper for backward compatibility
+func (vm *NetworkMgrV108) DynamicInflation(ctx cosmos.Context, mgr Manager, constAccessor constants.ConstantValues) error {
+	// This logic was added on https://gitlab.com/mayachain/mayanode/-/merge_requests/20 but somehow it was removed
+	// and never used, therefore we should not call it here. See: https://gitlab.com/mayachain/mayanode/-/issues/230
+	// return mgr.Keeper().DynamicInflation(ctx, constAccessor)
+	return nil
+}

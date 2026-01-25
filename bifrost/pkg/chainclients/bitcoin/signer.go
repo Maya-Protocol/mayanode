@@ -337,10 +337,16 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 		diffSats := gasAmtSats - uint64(maxFeeSats) // in sats
 		c.logger.Info().Msgf("gas amount: %d is larger than maximum fee: %d , diff: %d", gasAmtSats, uint64(maxFeeSats), diffSats)
 		gasAmtSats = uint64(maxFeeSats)
-	} else if gasAmtSats < c.minRelayFeeSats {
-		diffStats := c.minRelayFeeSats - gasAmtSats
-		c.logger.Info().Msgf("gas amount: %d is less than min relay fee: %d, diff remove from customer: %d", gasAmtSats, c.minRelayFeeSats, diffStats)
-		gasAmtSats = c.minRelayFeeSats
+	} else if gasAmtSats < c.minRelayFeeSats.Load() {
+		minRelayFeeSats := c.minRelayFeeSats.Load()
+		diffStats := minRelayFeeSats - gasAmtSats
+		c.logger.Info().Msgf("gas amount: %d is less than min relay fee: %d, diff remove from customer: %d", gasAmtSats, minRelayFeeSats, diffStats)
+		gasAmtSats = minRelayFeeSats
+	}
+
+	memo, err := mem.ParseMemo(common.LatestVersion, tx.Memo)
+	if err != nil {
+		return nil, nil, fmt.Errorf("fail to parse memo: %w", err)
 	}
 
 	// if the total gas spend is more than max gas , then we have to take away some from the amount pay to customer
@@ -349,23 +355,18 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 		if gasAmtSats > maxGasCoin.Amount.Uint64() {
 			c.logger.Info().Msgf("max gas: %s, however estimated gas need %d", tx.MaxGas, gasAmtSats)
 			gasAmtSats = maxGasCoin.Amount.Uint64()
-		} else if gasAmtSats < maxGasCoin.Amount.Uint64() {
+		} else if gasAmtSats < maxGasCoin.Amount.Uint64() && memo.GetType() == mem.TxMigrate {
 			// if the tx spend less gas then the estimated MaxGas , then the extra can be added to the coinToCustomer
 			gap := maxGasCoin.Amount.Uint64() - gasAmtSats
-			c.logger.Info().Msgf("max gas is: %s, however only: %d is required, gap: %d goes to customer", tx.MaxGas, gasAmtSats, gap)
+			c.logger.Info().Msgf("max gas is: %s, however only: %d is required, gap: %d goes to the vault migrated to", tx.MaxGas, gasAmtSats, gap)
 			coinToCustomer.Amount = coinToCustomer.Amount.Add(cosmos.NewUint(gap))
 		}
-	} else {
-		memo, err := mem.ParseMemo(common.LatestVersion, tx.Memo)
-		if err != nil {
-			return nil, nil, fmt.Errorf("fail to parse memo: %w", err)
-		}
-		if memo.GetType() == mem.TxYggdrasilReturn || memo.GetType() == mem.TxConsolidate {
-			gap := gasAmtSats
-			c.logger.Info().Msgf("yggdrasil return asset or consolidate tx, need gas: %d", gap)
-			coinToCustomer.Amount = common.SafeSub(coinToCustomer.Amount, cosmos.NewUint(gap))
-		}
+	} else if memo.GetType() == mem.TxYggdrasilReturn || memo.GetType() == mem.TxConsolidate {
+		gap := gasAmtSats
+		c.logger.Info().Msgf("yggdrasil return asset or consolidate tx, need gas: %d", gap)
+		coinToCustomer.Amount = common.SafeSub(coinToCustomer.Amount, cosmos.NewUint(gap))
 	}
+
 	gasAmt := btcutil.Amount(gasAmtSats)
 	if err := c.temporalStorage.UpsertTransactionFee(gasAmt.ToBTC(), int32(totalSize)); err != nil {
 		c.logger.Err(err).Msg("fail to save gas info to UTXO storage")
@@ -709,7 +710,7 @@ func (c *Client) consolidateUTXOs() {
 				return
 			}
 			// BASEChain usually pay 1.5 of the last observed fee rate
-			feeRate := math.Ceil(float64(c.lastFeeRate) * 3 / 2)
+			feeRate := math.Ceil(float64(c.lastFeeRate.Load()) * 3 / 2)
 			amt, err := btcutil.NewAmount(total)
 			if err != nil {
 				c.logger.Err(err).Msgf("fail to convert to amount: %f", total)

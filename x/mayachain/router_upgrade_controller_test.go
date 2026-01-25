@@ -27,12 +27,12 @@ func (s *RouterUpgradeControllerTestSuite) TestUpgradeProcess(c *C) {
 	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.ETHChain, NetworkFee{
 		Chain:              common.ETHChain,
 		TransactionSize:    80000,
-		TransactionFeeRate: 10,
+		TransactionFeeRate: 100, // 10 gwei legacy -> 100 gwei gas-rate units
 	}), IsNil)
 	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.AVAXChain, NetworkFee{
 		Chain:              common.AVAXChain,
 		TransactionSize:    80000,
-		TransactionFeeRate: 10,
+		TransactionFeeRate: 100, // 10 nAVAX legacy -> 100 nAVAX gas-rate units
 	}), IsNil)
 	activeNodes := make(NodeAccounts, 4)
 	for i := 0; i < 4; i++ {

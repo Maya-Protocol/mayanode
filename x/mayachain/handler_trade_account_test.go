@@ -15,6 +15,79 @@ import (
 	. "gopkg.in/check.v1"
 )
 
+func (s *MultipleAffiliatesSuite) TestTradeAccountWithdrawalNetworkValidation(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+
+	// Set version to 1.127.0 to test the network validation feature
+	// Create active validator nodes with version 1.127.0 so GetLowestActiveVersion returns 1.127.0
+	for i := 0; i < 3; i++ {
+		acc := GetRandomValidatorNode(NodeActive)
+		acc.Version = "1.127.0"
+		c.Assert(mgr.Keeper().SetNodeAccount(ctx, acc), IsNil)
+	}
+	// Reinitialize managers with the new version
+	c.Assert(mgr.BeginBlock(ctx), IsNil)
+
+	asset := common.BTCAsset
+	addr := GetRandomBech32Addr()
+
+	// Enable trade accounts
+	mgr.Keeper().SetMimir(ctx, "TradeAccountsEnabled", 1)
+
+	// Test that addresses from a different network are rejected
+	// MainNet and StageNet both use bc1 (mainnet format), MockNet uses tb1 (testnet format)
+	var wrongNetworkAddr common.Address
+	var err error
+	version := types.GetCurrentVersion()
+	if common.CurrentChainNetwork == common.MockNet {
+		// On mocknet, mainnet address is wrong
+		wrongNetworkAddr, err = common.NewAddress("bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3", version)
+	} else {
+		// On mainnet/stagenet, testnet address is wrong
+		wrongNetworkAddr, err = common.NewAddress("tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx", version)
+	}
+	c.Assert(err, IsNil)
+
+	dummyTx := common.Tx{ID: "test"}
+
+	// Setup: Deposit some assets first
+	{
+		msg := NewMsgTradeAccountDeposit(asset, cosmos.NewUint(500), addr, addr, dummyTx)
+		h := NewTradeAccountDepositHandler(mgr)
+
+		_, err = h.Run(ctx, msg)
+		c.Assert(err, IsNil)
+
+		bal := mgr.TradeAccountManager().BalanceOf(ctx, asset, addr)
+		c.Check(bal.String(), Equals, "500")
+
+		vault := GetRandomVault()
+		vault.Status = ActiveVault
+		vault.Coins = common.Coins{
+			common.NewCoin(asset, cosmos.NewUint(500*common.One)),
+		}
+		c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
+	}
+
+	// Attempt withdrawal to wrong network address should be rejected
+	msg := NewMsgTradeAccountWithdrawal(asset.GetTradeAsset(), cosmos.NewUint(350), wrongNetworkAddr, addr, dummyTx)
+
+	// Handler should reject wrong network address
+	h := NewTradeAccountWithdrawalHandler(mgr)
+	_, err = h.Run(ctx, msg)
+	c.Assert(err, NotNil)
+	c.Check(err.Error(), Matches, ".*not same network.*")
+
+	// Verify balance unchanged
+	bal := mgr.TradeAccountManager().BalanceOf(ctx, asset, addr)
+	c.Check(bal.String(), Equals, "500")
+
+	// Verify no outbound created
+	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
+	c.Assert(err, IsNil)
+	c.Assert(items, HasLen, 0)
+}
+
 func (s *MultipleAffiliatesSuite) TestTradeAccountWithdrawal(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	asset := common.BTCAsset
@@ -109,6 +182,13 @@ func (s *MultipleAffiliatesSuite) getSwapQuote(from, to common.Asset, destinatio
 	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + params.Encode())}
 	jsonData, err := queryQuoteSwap(s.ctx, swapReq, s.mgr)
 	c.Assert(err, IsNil)
+	// try unmarshal error first
+	errorResp := struct {
+		Error string `json:"error"`
+	}{}
+	err = json.Unmarshal(jsonData, &errorResp)
+	c.Assert(err, IsNil)
+	c.Assert(errorResp.Error, Equals, "", Commentf("unexpected response: %s", errorResp.Error))
 	err = json.Unmarshal(jsonData, &resp)
 	c.Assert(err, IsNil)
 	return resp
@@ -127,7 +207,8 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYaml(c *C) {
 
 	// deposit btc
 	asset := common.BTCAsset
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, asset.Chain, asset)
+	gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, asset, false)
+	c.Assert(err, IsNil)
 	s.tx.Gas = common.Gas{common.NewCoin(asset, gasFee)}
 	amt := cosmos.NewUint(10000000)
 	// deposit 0.1 btc
@@ -200,7 +281,7 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYaml(c *C) {
 	c.Assert(ta[0].Units, EqualUint, amt)
 	c.Assert(ta[0].Owner, Equals, fox.String())
 	c.Assert(ta[1].Asset, Equals, common.ETHAsset.GetTradeAsset().String())
-	ethUnits := cosmos.NewUint(1995972016)
+	ethUnits := cosmos.NewUint(1999972000)
 	c.Assert(ta[1].Units, EqualUint, ethUnits)
 	c.Assert(ta[1].Owner, Equals, fox.String())
 
@@ -221,7 +302,8 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYamlWithdrawalA
 
 	// deposit btc
 	btc := common.BTCAsset
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, btc.Chain, btc)
+	gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, btc, false)
+	c.Assert(err, IsNil)
 	s.tx.Gas = common.Gas{common.NewCoin(btc, gasFee)}
 	amt := cosmos.NewUint(9483211)
 	// deposit 0.1 btc
@@ -244,7 +326,8 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYamlWithdrawalA
 	c.Assert(ta[0].Units, EqualUint, amt)
 	c.Assert(ta[0].Owner, Equals, fox.String())
 
-	btcOutFee := s.mgr.gasMgr.GetFee(s.ctx, btc.Chain, btc)
+	btcOutFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, btc, false)
+	c.Assert(err, IsNil)
 
 	// withdraw ~2/3, leave 3000000
 	withdrawAmt := cosmos.NewUint(6483211)
@@ -279,6 +362,7 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYamlWithdrawalA
 
 	teth := common.ETHAsset.GetTradeAsset()
 	sq := s.getSwapQuote(btct, teth, fox, cosmos.NewUint(5000000), c)
+	c.Assert(sq, NotNil)
 	c.Assert(*sq.Memo, Equals, fmt.Sprintf("=:ETH~ETH:%s", fox))
-	c.Assert(sq.ExpectedAmountOut, Equals, "1995971736")
+	c.Assert(sq.ExpectedAmountOut, Equals, "1999971720")
 }

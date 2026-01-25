@@ -90,6 +90,7 @@ func (s *MemoSuite) SetUpSuite(c *C) {
 		types.ReserveName:           {},
 		types.MayaFund:              {},
 		types.CACAOPoolName:         {},
+		types.MayaAutoBuyerName:     {},
 	})
 
 	bk := bankkeeper.NewBaseKeeper(marshaler, keyBank, ak, pk.Subspace(banktypes.ModuleName), nil)
@@ -815,13 +816,19 @@ func (s *MemoSuite) TestZECRefundAddressValidation(c *C) {
 	unifiedAddr := "uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04"
 	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.ZECAsset.String()+":/"+unifiedAddr+":100")
 	c.Assert(err, IsNil)
-	// c.Assert(strings.Contains(err.Error(), "refund address is set but destination address is empty"), Equals, true)
 
+	// Test TEX refund address - should succeed
+	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.ZECAsset.String()+":"+transparentAddr+"/tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte:100")
+	c.Assert(err, IsNil)
+
+	// Test TEX as destination and refund address - should succeed
+	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.ZECAsset.String()+":tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte/tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte:100")
+	c.Assert(err, IsNil)
 	// Test invalid refund address - should succeed
 	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.ZECAsset.String()+":"+transparentAddr+"/blabla:100")
 	c.Assert(err, IsNil)
 
-	// Test shielded Sapling refund address - should succeed
+	// Test shielded Sapling refund address - should succeed (ignore the unsupported refund)
 	saplingAddr := "zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232"
 	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.ZECAsset.String()+":"+transparentAddr+"/"+saplingAddr+":100")
 	c.Assert(err, IsNil)
@@ -830,7 +837,7 @@ func (s *MemoSuite) TestZECRefundAddressValidation(c *C) {
 	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.ZECAsset.String()+":"+transparentAddr+"/"+unifiedAddr+":100")
 	c.Assert(err, IsNil)
 
-	// Test unified address without transparent component as refund - should succeed
+	// Test unified address without transparent component as refund - should succeed (ignore the unsupported refund)
 	unifiedAddrNoTransparent := "uregtest1yza8lfdp5l0gfek92x8kjztdg2a385re8kvx80apfwy6ymy77xjx2gwf0f8llgpdmhrk4tvkzw6du9mmz6lvrufaw0r6f66wys5grjq0" // UA with sapling only
 	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.ZECAsset.String()+":"+transparentAddr+"/"+unifiedAddrNoTransparent+":100")
 	c.Assert(err, IsNil)
@@ -840,7 +847,7 @@ func (s *MemoSuite) TestZECRefundAddressValidation(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(memo.IsType(TxSwap), Equals, true)
 
-	// Test non-ZEC chain with shielded-looking but invalid address as refund - should succeed
+	// Test non-ZEC chain with shielded-looking but invalid address as refund - should succeed (ignore the unsupported refund)
 	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BTCAsset.String()+":bc1qpjult34k9spjfym8hss2jrwjgf0xjf40ze0pp8/ztest1234567890:100")
 	c.Assert(err, IsNil)
 }

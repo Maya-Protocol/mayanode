@@ -1,9 +1,8 @@
 package mayachain
 
 import (
-	"errors"
+	"strings"
 
-	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -19,276 +18,6 @@ var _ = Suite(&NetworkManagerVCURTestSuite{})
 func (s *NetworkManagerVCURTestSuite) SetUpSuite(c *C) {
 	SetupConfigForTest()
 }
-
-type TestRagnarokChainKeeper struct {
-	keeper.KVStoreDummy
-	activeVault Vault
-	retireVault Vault
-	yggVault    Vault
-	pools       Pools
-	lps         LiquidityProviders
-	na          NodeAccount
-	err         error
-}
-
-func (k *TestRagnarokChainKeeper) ListValidatorsWithBond(_ cosmos.Context) (NodeAccounts, error) {
-	return NodeAccounts{k.na}, k.err
-}
-
-func (k *TestRagnarokChainKeeper) ListActiveValidators(_ cosmos.Context) (NodeAccounts, error) {
-	return NodeAccounts{k.na}, k.err
-}
-
-func (k *TestRagnarokChainKeeper) GetNodeAccount(ctx cosmos.Context, signer cosmos.AccAddress) (NodeAccount, error) {
-	if k.na.NodeAddress.Equals(signer) {
-		return k.na, nil
-	}
-	return NodeAccount{}, nil
-}
-
-func (k *TestRagnarokChainKeeper) GetAsgardVaultsByStatus(_ cosmos.Context, vt VaultStatus) (Vaults, error) {
-	if vt == ActiveVault {
-		return Vaults{k.activeVault}, k.err
-	}
-	return Vaults{k.retireVault}, k.err
-}
-
-func (k *TestRagnarokChainKeeper) VaultExists(_ cosmos.Context, _ common.PubKey) bool {
-	return true
-}
-
-func (k *TestRagnarokChainKeeper) GetVault(_ cosmos.Context, _ common.PubKey) (Vault, error) {
-	return k.yggVault, k.err
-}
-
-func (k *TestRagnarokChainKeeper) GetMostSecure(ctx cosmos.Context, vaults Vaults, signingTransPeriod int64) Vault {
-	return vaults[0]
-}
-
-func (k *TestRagnarokChainKeeper) GetLeastSecure(ctx cosmos.Context, vaults Vaults, signingTransPeriod int64) Vault {
-	return vaults[0]
-}
-
-func (k *TestRagnarokChainKeeper) GetPools(_ cosmos.Context) (Pools, error) {
-	return k.pools, k.err
-}
-
-func (k *TestRagnarokChainKeeper) GetPool(_ cosmos.Context, asset common.Asset) (Pool, error) {
-	for _, pool := range k.pools {
-		if pool.Asset.Equals(asset) {
-			return pool, nil
-		}
-	}
-	return Pool{}, errors.New("pool not found")
-}
-
-func (k *TestRagnarokChainKeeper) SetPool(_ cosmos.Context, pool Pool) error {
-	for i, p := range k.pools {
-		if p.Asset.Equals(pool.Asset) {
-			k.pools[i] = pool
-		}
-	}
-	return k.err
-}
-
-func (k *TestRagnarokChainKeeper) PoolExist(_ cosmos.Context, _ common.Asset) bool {
-	return true
-}
-
-func (k *TestRagnarokChainKeeper) GetLiquidityProviderIterator(ctx cosmos.Context, _ common.Asset) cosmos.Iterator {
-	cdc := makeTestCodec()
-	iter := keeper.NewDummyIterator()
-	for _, lp := range k.lps {
-		iter.AddItem([]byte("key"), cdc.MustMarshal(lp))
-	}
-	return iter
-}
-
-func (k *TestRagnarokChainKeeper) AddOwnership(ctx cosmos.Context, coin common.Coin, addr cosmos.AccAddress) error {
-	lp, _ := common.NewAddress(addr.String(), GetCurrentVersion())
-	for i, skr := range k.lps {
-		if lp.Equals(skr.CacaoAddress) {
-			k.lps[i].Units = k.lps[i].Units.Add(coin.Amount)
-		}
-	}
-	return nil
-}
-
-func (k *TestRagnarokChainKeeper) RemoveOwnership(ctx cosmos.Context, coin common.Coin, addr cosmos.AccAddress) error {
-	lp, _ := common.NewAddress(addr.String(), GetCurrentVersion())
-	for i, skr := range k.lps {
-		if lp.Equals(skr.CacaoAddress) {
-			k.lps[i].Units = k.lps[i].Units.Sub(coin.Amount)
-		}
-	}
-	return nil
-}
-
-func (k *TestRagnarokChainKeeper) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
-	if asset.Equals(common.BTCAsset) {
-		for i, lp := range k.lps {
-			if addr.Equals(lp.CacaoAddress) {
-				return k.lps[i], k.err
-			}
-		}
-	}
-	return LiquidityProvider{}, k.err
-}
-
-func (k *TestRagnarokChainKeeper) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
-	for i, skr := range k.lps {
-		if lp.CacaoAddress.Equals(skr.CacaoAddress) {
-			lp.Units = k.lps[i].Units
-			k.lps[i] = lp
-		}
-	}
-}
-
-func (k *TestRagnarokChainKeeper) RemoveLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
-	for i, skr := range k.lps {
-		if lp.CacaoAddress.Equals(skr.CacaoAddress) {
-			k.lps[i] = LiquidityProvider{Units: cosmos.ZeroUint()}
-		}
-	}
-}
-
-func (k *TestRagnarokChainKeeper) GetGas(_ cosmos.Context, _ common.Asset) ([]cosmos.Uint, error) {
-	return []cosmos.Uint{cosmos.NewUint(10)}, k.err
-}
-
-func (k *TestRagnarokChainKeeper) GetLowestActiveVersion(_ cosmos.Context) semver.Version {
-	return GetCurrentVersion()
-}
-
-func (k *TestRagnarokChainKeeper) AddPoolFeeToReserve(_ cosmos.Context, _ cosmos.Uint) error {
-	return k.err
-}
-
-func (k *TestRagnarokChainKeeper) IsActiveObserver(_ cosmos.Context, _ cosmos.AccAddress) bool {
-	return true
-}
-
-// func (s *NetworkManagerVCURTestSuite) TestRagnarokChain(c *C) {
-// 	ctx, _ := setupKeeperForTest(c)
-// 	ctx = ctx.WithBlockHeight(100000)
-
-// 	activeVault := GetRandomVault()
-// 	activeVault.StatusSince = ctx.BlockHeight() - 10
-// 	activeVault.Coins = common.Coins{
-// 		common.NewCoin(common.BNBAsset, cosmos.NewUint(100*common.One)),
-// 	}
-// 	retireVault := GetRandomVault()
-// 	retireVault.Chains = common.Chains{common.BNBChain, common.BTCChain}.Strings()
-// 	yggVault := GetRandomVault()
-// 	yggVault.Type = YggdrasilVault
-// 	yggVault.Coins = common.Coins{
-// 		common.NewCoin(common.BTCAsset, cosmos.NewUint(3*common.One)),
-// 		common.NewCoin(common.BaseAsset(), cosmos.NewUint(300*common.One)),
-// 	}
-
-// 	btcPool := NewPool()
-// 	btcPool.Asset = common.BTCAsset
-// 	btcPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
-// 	btcPool.BalanceAsset = cosmos.NewUint(10 * common.One)
-// 	btcPool.LPUnits = cosmos.NewUint(1600)
-
-// 	bnbPool := NewPool()
-// 	bnbPool.Asset = common.BNBAsset
-// 	bnbPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
-// 	bnbPool.BalanceAsset = cosmos.NewUint(10 * common.One)
-// 	bnbPool.LPUnits = cosmos.NewUint(1600)
-
-// 	addr := GetRandomBaseAddress()
-// 	lps := LiquidityProviders{
-// 		{
-// 			CacaoAddress:              addr,
-// 			AssetAddress:              GetRandomBTCAddress(),
-// 			LastAddHeight:             5,
-// 			Units:                     btcPool.LPUnits.QuoUint64(2),
-// 			PendingCacao:              cosmos.ZeroUint(),
-// 			PendingAsset:              cosmos.ZeroUint(),
-// 			AssetDepositValue:         cosmos.ZeroUint(),
-// 			CacaoDepositValue:         cosmos.ZeroUint(),
-// 			WithdrawCounter:           cosmos.ZeroUint(),
-// 			LastWithdrawCounterHeight: 0,
-// 		},
-// 		{
-// 			CacaoAddress:              GetRandomBaseAddress(),
-// 			AssetAddress:              GetRandomBTCAddress(),
-// 			LastAddHeight:             10,
-// 			Units:                     btcPool.LPUnits.QuoUint64(2),
-// 			PendingCacao:              cosmos.ZeroUint(),
-// 			PendingAsset:              cosmos.ZeroUint(),
-// 			AssetDepositValue:         cosmos.ZeroUint(),
-// 			CacaoDepositValue:         cosmos.ZeroUint(),
-// 			WithdrawCounter:           cosmos.ZeroUint(),
-// 			LastWithdrawCounterHeight: 0,
-// 		},
-// 	}
-
-// 	keeper := &TestRagnarokChainKeeper{
-// 		na:          GetRandomValidatorNode(NodeActive),
-// 		activeVault: activeVault,
-// 		retireVault: retireVault,
-// 		yggVault:    yggVault,
-// 		pools:       Pools{bnbPool, btcPool},
-// 		lps:         lps,
-// 	}
-
-// 	mgr := NewDummyMgrWithKeeper(keeper)
-
-// 	networkMgr := newNetworkMgrVCUR(keeper, mgr.TxOutStore(), mgr.EventMgr())
-
-// 	// the first round should just recall yggdrasil fund
-// 	err := networkMgr.manageChains(ctx, mgr)
-// 	c.Assert(err, IsNil)
-// 	c.Check(keeper.pools[1].Asset.Equals(common.BTCAsset), Equals, true)
-// 	c.Check(keeper.pools[1].LPUnits.IsZero(), Equals, false, Commentf("%d\n", keeper.pools[1].LPUnits.Uint64()))
-// 	c.Check(keeper.pools[0].LPUnits.Equal(cosmos.NewUint(1600)), Equals, true)
-// 	for _, skr := range keeper.lps {
-// 		c.Check(skr.Units.IsZero(), Equals, false)
-// 	}
-
-// 	// the first round should just recall yggdrasil fund
-// 	ctx = ctx.WithBlockHeight(200000)
-// 	err = networkMgr.manageChains(ctx, mgr)
-// 	c.Assert(err, IsNil)
-// 	c.Check(keeper.pools[1].Asset.Equals(common.BTCAsset), Equals, true)
-// 	c.Check(keeper.pools[1].LPUnits.IsZero(), Equals, true, Commentf("%d\n", keeper.pools[1].LPUnits.Uint64()))
-// 	c.Check(keeper.pools[0].LPUnits.Equal(cosmos.NewUint(1600)), Equals, true)
-// 	for _, skr := range keeper.lps {
-// 		c.Check(skr.Units.IsZero(), Equals, true)
-// 	}
-// 	// ensure we have requested for ygg funds to be returned
-// 	txOutStore := mgr.TxOutStore()
-// 	c.Assert(err, IsNil)
-// 	items, err := txOutStore.GetOutboundItems(ctx)
-// 	c.Assert(err, IsNil)
-
-// 	// 1 ygg return + 4 withdrawals
-// 	c.Check(items, HasLen, 3, Commentf("Len %d", items))
-// 	c.Check(items[0].Memo, Equals, NewYggdrasilReturn(100000).String())
-// 	c.Check(items[0].Chain.Equals(common.BTCChain), Equals, true)
-
-// 	ctx, mgr1 := setupManagerForTest(c)
-// 	helper := NewVaultGenesisSetupTestHelper(mgr1.Keeper())
-// 	mgr.K = helper
-// 	networkMgr1 := newNetworkMgrVCUR(helper, mgr1.TxOutStore(), mgr1.EventMgr())
-// 	// fail to get active nodes should error out
-// 	helper.failToListActiveAccounts = true
-// 	c.Assert(networkMgr1.ragnarokChain(ctx, common.BNBChain, 1, mgr), NotNil)
-// 	helper.failToListActiveAccounts = false
-
-// 	// no active nodes , should error
-// 	c.Assert(networkMgr1.ragnarokChain(ctx, common.BNBChain, 1, mgr), NotNil)
-// 	c.Assert(helper.Keeper.SetNodeAccount(ctx, GetRandomValidatorNode(NodeActive)), IsNil)
-// 	c.Assert(helper.Keeper.SetNodeAccount(ctx, GetRandomValidatorNode(NodeActive)), IsNil)
-
-// 	// fail to get pools should error out
-// 	helper.failGetPools = true
-// 	c.Assert(networkMgr1.ragnarokChain(ctx, common.BNBChain, 1, mgr), NotNil)
-// 	helper.failGetPools = false
-// }
 
 func (s *NetworkManagerVCURTestSuite) TestUpdateNetwork(c *C) {
 	ctx, mgr := setupManagerForTest(c)
@@ -328,24 +57,29 @@ func (s *NetworkManagerVCURTestSuite) TestUpdateNetwork(c *C) {
 	reserveBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, ReserveName)
 	mayaBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaFund)
 	bondBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, BondName)
+	autoBuyerBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
 
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 
 	reserveBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, ReserveName)
 	mayaBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaFund)
 	bondBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, BondName)
+	autoBuyerBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
 
-	c.Check(reserveBalanceAfter.Sub(reserveBalanceBefore).Uint64(), Equals, uint64(5*common.One))
-	c.Check(mayaBalanceAfter.Sub(mayaBalanceBefore).Uint64(), Equals, uint64(5*common.One))
-	c.Assert(bondBalanceAfter.Sub(bondBalanceBefore).Uint64(), Equals, uint64(40*common.One))
+	// Distribution: 80% bonds, 10% maya fund, 9% reserve, 1% maya auto buyer (CACAO pool disabled)
+	// Total fees: 50 CACAO -> bonds: 40, maya fund: 5, reserve: 4.5, auto buyer: 0.5
+	c.Check(reserveBalanceAfter.Sub(reserveBalanceBefore).Uint64(), Equals, uint64(450000000), Commentf("reserve should get 9%% = 4.5 CACAO"))
+	c.Check(mayaBalanceAfter.Sub(mayaBalanceBefore).Uint64(), Equals, uint64(5*common.One), Commentf("maya fund should get 10%% = 5 CACAO"))
+	c.Assert(bondBalanceAfter.Sub(bondBalanceBefore).Uint64(), Equals, uint64(40*common.One), Commentf("bonds should get 80%% = 40 CACAO"))
+	c.Check(autoBuyerBalanceAfter.Sub(autoBuyerBalanceBefore).Uint64(), Equals, uint64(50000000), Commentf("auto buyer should get 1%% = 0.5 CACAO"))
 
 	// add bond
 	na := GetRandomValidatorNode(NodeActive)
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, na), IsNil)
-	SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
 	na1 := GetRandomValidatorNode(NodeActive)
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, na1), IsNil)
-	SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(100*common.One))
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 
 	// fail to get total liquidity fee should result an error
@@ -536,11 +270,11 @@ func (*NetworkManagerVCURTestSuite) TestProcessGenesisSetup(c *C) {
 
 	helper.failGetRetiringAsgardVault = true
 	ctx = ctx.WithBlockHeight(1084)
-	c.Assert(networkMgr.EndBlock(ctx, mgr), NotNil)
+	c.Assert(networkMgr.migrateFunds(ctx, mgr), NotNil)
 	helper.failGetRetiringAsgardVault = false
 
 	helper.failGetActiveAsgardVault = true
-	c.Assert(networkMgr.EndBlock(ctx, mgr), NotNil)
+	c.Assert(networkMgr.migrateFunds(ctx, mgr), NotNil)
 	helper.failGetActiveAsgardVault = false
 }
 
@@ -560,7 +294,7 @@ func (*NetworkManagerVCURTestSuite) TestGetTotalActiveBond(c *C) {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
-	SetupLiquidityBondForTestV105(c, ctx, helper.Keeper, common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, ctx, helper.Keeper, common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
 	c.Assert(helper.Keeper.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, na), IsNil)
 	bond, err = networkMgr.getTotalActiveBond(ctx)
@@ -751,28 +485,15 @@ func (s *NetworkManagerVCURTestSuite) TestRagnarokPool(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(100000)
 	na := GetRandomValidatorNode(NodeActive)
-	bp := NewBondProviders(na.NodeAddress)
-	acc, err := na.BondAddress.AccAddress()
-	c.Assert(err, IsNil)
-	bp.Providers = append(bp.Providers, NewBondProvider(acc))
-	bp.Providers[0].Bonded = true
 	c.Assert(k.SetNodeAccount(ctx, na), IsNil)
-	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	activeVault := GetRandomVault()
 	activeVault.StatusSince = ctx.BlockHeight() - 10
 	activeVault.Coins = common.Coins{
-		common.NewCoin(common.BNBAsset, cosmos.NewUint(100*common.One)),
+		common.NewCoin(common.ETHAsset, cosmos.NewUint(100*common.One)),
 	}
 	c.Assert(k.SetVault(ctx, activeVault), IsNil)
 	retireVault := GetRandomVault()
-	retireVault.Chains = common.Chains{common.BNBChain, common.BTCChain}.Strings()
-	yggVault := GetRandomVault()
-	yggVault.PubKey = na.PubKeySet.Secp256k1
-	yggVault.Type = YggdrasilVault
-	yggVault.Coins = common.Coins{
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(3*common.One)),
-	}
-	c.Assert(k.SetVault(ctx, yggVault), IsNil)
+	retireVault.Chains = common.Chains{common.ETHChain, common.BTCChain}.Strings()
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
 	btcPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
@@ -780,17 +501,13 @@ func (s *NetworkManagerVCURTestSuite) TestRagnarokPool(c *C) {
 	btcPool.LPUnits = cosmos.NewUint(1600)
 	btcPool.Status = PoolAvailable
 	c.Assert(k.SetPool(ctx, btcPool), IsNil)
-
-	// Add liquidity for the node
-	SetupLiquidityBondForTestV105(c, ctx, k, common.BNBAsset, common.Address(na.NodeAddress.String()), na, cosmos.NewUint(100*common.One))
-
-	bnbPool := NewPool()
-	bnbPool.Asset = common.BNBAsset
-	bnbPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
-	bnbPool.BalanceAsset = cosmos.NewUint(10 * common.One)
-	bnbPool.LPUnits = cosmos.NewUint(1600)
-	bnbPool.Status = PoolAvailable
-	c.Assert(k.SetPool(ctx, bnbPool), IsNil)
+	ethPool := NewPool()
+	ethPool.Asset = common.ETHAsset
+	ethPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
+	ethPool.BalanceAsset = cosmos.NewUint(10 * common.One)
+	ethPool.LPUnits = cosmos.NewUint(1600)
+	ethPool.Status = PoolAvailable
+	c.Assert(k.SetPool(ctx, ethPool), IsNil)
 	addr := GetRandomBaseAddress()
 	lps := LiquidityProviders{
 		{
@@ -823,12 +540,11 @@ func (s *NetworkManagerVCURTestSuite) TestRagnarokPool(c *C) {
 
 	ctx = ctx.WithBlockHeight(1)
 	// block height not correct , doesn't take any actions
-	err = networkMgr.checkPoolRagnarok(ctx, mgr)
+	err := networkMgr.checkPoolRagnarok(ctx, mgr)
 	c.Assert(err, IsNil)
-	for _, a := range []common.Asset{common.BTCAsset, common.BNBAsset} {
-		var tempPool Pool
-		tempPool, err = k.GetPool(ctx, a)
-		c.Assert(err, IsNil)
+	for _, a := range []common.Asset{common.BTCAsset, common.ETHAsset} {
+		tempPool, getErr := k.GetPool(ctx, a)
+		c.Assert(getErr, IsNil)
 		c.Assert(tempPool.Status, Equals, PoolAvailable)
 	}
 	interval := mgr.GetConstants().GetInt64Value(constants.FundMigrationInterval)
@@ -838,46 +554,241 @@ func (s *NetworkManagerVCURTestSuite) TestRagnarokPool(c *C) {
 	c.Assert(err, IsNil)
 
 	// happy path
+	networkMgr.k.SetMimir(ctx, "RagnarokProcessNumOfLPPerIteration", 1)
 	networkMgr.k.SetMimir(ctx, "RAGNAROK-BTC-BTC", 1)
-	// first round , it should recall yggdrasil
+	// first round
 	err = networkMgr.checkPoolRagnarok(ctx, mgr)
 	c.Assert(err, IsNil)
 	items, _ := mgr.txOutStore.GetOutboundItems(ctx)
-	c.Assert(items, HasLen, 1)
-	c.Assert(items[0].Memo, Equals, "YGGDRASIL-:200")
+	c.Assert(items, HasLen, 1, Commentf("%d", len(items)))
 
-	// second round, ragnarok
 	ctx = ctx.WithBlockHeight(interval * 6)
 	err = networkMgr.checkPoolRagnarok(ctx, mgr)
 	c.Assert(err, IsNil)
 	items, _ = mgr.txOutStore.GetOutboundItems(ctx)
-	c.Assert(items, HasLen, 3)
+	c.Assert(items, HasLen, 2, Commentf("%d", len(items)))
 
 	tempPool, err := k.GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
+	c.Assert(tempPool.Status, Equals, PoolStaged)
+
+	ctx = ctx.WithBlockHeight(interval * 7)
+	err = networkMgr.checkPoolRagnarok(ctx, mgr)
+	c.Assert(err, IsNil)
+	items, _ = mgr.txOutStore.GetOutboundItems(ctx)
+	c.Assert(items, HasLen, 2, Commentf("%d", len(items)))
+
+	tempPool, err = k.GetPool(ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
 	c.Assert(tempPool.Status, Equals, PoolSuspended)
 
-	tempPool, err = k.GetPool(ctx, common.BNBAsset)
+	tempPool, err = k.GetPool(ctx, common.ETHAsset)
 	c.Assert(err, IsNil)
 	c.Assert(tempPool.Status, Equals, PoolAvailable)
 
 	// when there are none gas token pool , and it is active , gas asset token pool should not be ragnarok
-	busdPool := NewPool()
-	busdAsset, err := common.NewAsset("BNB.BUSD-BD1")
+	usdcPool := NewPool()
+	usdcAsset, err := common.NewAsset("ETH.USDC-0X9999999999999999999999999999999999999999")
 	c.Assert(err, IsNil)
-	busdPool.Asset = busdAsset
-	busdPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
-	busdPool.BalanceAsset = cosmos.NewUint(10 * common.One)
-	busdPool.LPUnits = cosmos.NewUint(1600)
-	busdPool.Status = PoolAvailable
-	c.Assert(k.SetPool(ctx, busdPool), IsNil)
+	usdcPool.Asset = usdcAsset
+	usdcPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
+	usdcPool.BalanceAsset = cosmos.NewUint(10 * common.One)
+	usdcPool.LPUnits = cosmos.NewUint(1600)
+	usdcPool.Status = PoolAvailable
+	c.Assert(k.SetPool(ctx, usdcPool), IsNil)
 
-	networkMgr.k.SetMimir(ctx, "RAGNAROK-BNB-BNB", 1)
+	networkMgr.k.SetMimir(ctx, "RAGNAROK-ETH-ETH", 1)
 	err = networkMgr.checkPoolRagnarok(ctx, mgr)
 	c.Assert(err, IsNil)
-	tempPool, err = k.GetPool(ctx, common.BNBAsset)
+	tempPool, err = k.GetPool(ctx, common.ETHAsset)
 	c.Assert(err, IsNil)
 	c.Assert(tempPool.Status, Equals, PoolAvailable)
+}
+
+func (s *NetworkManagerVCURTestSuite) TestRagnarokUnbondLPForRagnarok(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	na := GetRandomValidatorNode(NodeActive)
+	c.Assert(k.SetNodeAccount(ctx, na), IsNil)
+
+	bondAddr := GetRandomBaseAddress()
+	lp, _ := SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, bondAddr, na, cosmos.NewUint(100*common.One))
+
+	nodeOpAcc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	providerAcc, err := bondAddr.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(na.NodeAddress)
+	bp.Providers = append(bp.Providers, NewBondProvider(nodeOpAcc))
+	bp.Providers = append(bp.Providers, NewBondProvider(providerAcc))
+	bp.BondLiquidity(providerAcc)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+
+	mgr := NewDummyMgrWithKeeper(k)
+	networkMgr := newNetworkMgrVCUR(k, mgr.TxOutStore(), mgr.EventMgr())
+
+	pool, err := k.GetPool(ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
+	networkMgr.unbondLPForRagnarok(ctx, pool, &lp)
+
+	updatedLP, err := k.GetLiquidityProvider(ctx, common.BTCAsset, bondAddr)
+	c.Assert(err, IsNil)
+	c.Assert(updatedLP.GetRemainingUnits().Equal(updatedLP.Units), Equals, true)
+	c.Assert(len(updatedLP.BondedNodes), Equals, 0)
+
+	updatedBP, err := k.GetBondProviders(ctx, na.NodeAddress)
+	c.Assert(err, IsNil)
+	c.Assert(updatedBP.Has(providerAcc), Equals, false)
+}
+
+func (s *NetworkManagerVCURTestSuite) TestRagnarokWithBondEnabledGate(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	na := GetRandomValidatorNode(NodeActive)
+	bondAddr := GetRandomBaseAddress()
+	c.Assert(k.SetNodeAccount(ctx, na), IsNil)
+	SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, bondAddr, na, cosmos.NewUint(100*common.One))
+
+	mgr := NewDummyMgrWithKeeper(k)
+	networkMgr := newNetworkMgrVCUR(k, mgr.TxOutStore(), mgr.EventMgr())
+
+	pool, err := k.GetPool(ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
+
+	err = networkMgr.ragnarokPool(ctx, mgr, pool)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "bonded liquidity exists"), Equals, true)
+
+	k.SetMimir(ctx, constants.RagnarokWithBondEnabled.String(), 1)
+	err = networkMgr.ragnarokPool(ctx, mgr, pool)
+	c.Assert(err, IsNil)
+}
+
+func (s *NetworkManagerVCURTestSuite) TestRagnarokLPNotRemovedOnWithdrawFailure(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	ctx = ctx.WithBlockHeight(100000)
+
+	// Setup active node
+	na := GetRandomValidatorNode(NodeActive)
+	c.Assert(k.SetNodeAccount(ctx, na), IsNil)
+
+	// Setup vault
+	activeVault := GetRandomVault()
+	activeVault.StatusSince = ctx.BlockHeight() - 10
+	activeVault.Coins = common.Coins{
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(100*common.One)),
+	}
+	c.Assert(k.SetVault(ctx, activeVault), IsNil)
+
+	// Setup BTC pool
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.BalanceCacao = cosmos.ZeroUint() // ensure withdraw failure via zero pool CACAO instead of bonded unit
+	btcPool.BalanceAsset = cosmos.NewUint(10 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(1600)
+	btcPool.Status = PoolAvailable
+	c.Assert(k.SetPool(ctx, btcPool), IsNil)
+
+	// Create an LP; withdrawal will fail due to zero CACAO balance in the pool.
+	lpAddr := GetRandomBaseAddress()
+	lp := LiquidityProvider{
+		Asset:             common.BTCAsset,
+		CacaoAddress:      lpAddr,
+		AssetAddress:      GetRandomBTCAddress(),
+		LastAddHeight:     5,
+		Units:             cosmos.NewUint(800),
+		PendingCacao:      cosmos.ZeroUint(),
+		PendingAsset:      cosmos.ZeroUint(),
+		AssetDepositValue: cosmos.ZeroUint(),
+		CacaoDepositValue: cosmos.ZeroUint(),
+	}
+	k.SetLiquidityProvider(ctx, lp)
+
+	mgr := NewDummyMgrWithKeeper(k)
+	networkMgr := newNetworkMgrVCUR(k, mgr.TxOutStore(), mgr.EventMgr())
+
+	// Enable ragnarok for BTC pool, but RagnarokForceRemoveLP is 0 (default).
+	interval := mgr.GetConstants().GetInt64Value(constants.FundMigrationInterval)
+	ctx = ctx.WithBlockHeight(interval * 5)
+	networkMgr.k.SetMimir(ctx, "RagnarokProcessNumOfLPPerIteration", 1)
+	networkMgr.k.SetMimir(ctx, "RAGNAROK-BTC-BTC", 1)
+
+	// Verify LP exists before ragnarok
+	lpBefore, err := k.GetLiquidityProvider(ctx, common.BTCAsset, lpAddr)
+	c.Assert(err, IsNil)
+	c.Assert(lpBefore.Units.Uint64(), Equals, uint64(800))
+
+	// Run ragnarok - withdrawal will fail due to zero pool CACAO.
+	err = networkMgr.checkPoolRagnarok(ctx, mgr)
+	c.Assert(err, IsNil)
+
+	// LP should NOT be removed because RagnarokForceRemoveLP is 0.
+	lpAfter, err := k.GetLiquidityProvider(ctx, common.BTCAsset, lpAddr)
+	c.Assert(err, IsNil)
+	c.Assert(lpAfter.Units.Uint64(), Equals, uint64(800), Commentf("LP should still exist with same units"))
+}
+
+func (s *NetworkManagerVCURTestSuite) TestRagnarokLPForceRemovedOnWithdrawFailure(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	ctx = ctx.WithBlockHeight(100000)
+
+	// Setup active node
+	na := GetRandomValidatorNode(NodeActive)
+	c.Assert(k.SetNodeAccount(ctx, na), IsNil)
+
+	// Setup vault
+	activeVault := GetRandomVault()
+	activeVault.StatusSince = ctx.BlockHeight() - 10
+	activeVault.Coins = common.Coins{
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(100*common.One)),
+	}
+	c.Assert(k.SetVault(ctx, activeVault), IsNil)
+
+	// Setup BTC pool
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.BalanceCacao = cosmos.ZeroUint() // ensure withdraw failure via zero pool CACAO instead of bonded unit
+	btcPool.BalanceAsset = cosmos.NewUint(10 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(1600)
+	btcPool.Status = PoolAvailable
+	c.Assert(k.SetPool(ctx, btcPool), IsNil)
+
+	// Create an LP; withdrawal will fail due to zero CACAO balance in the pool.
+	lpAddr := GetRandomBaseAddress()
+	lp := LiquidityProvider{
+		Asset:             common.BTCAsset,
+		CacaoAddress:      lpAddr,
+		AssetAddress:      GetRandomBTCAddress(),
+		LastAddHeight:     5,
+		Units:             cosmos.NewUint(800),
+		PendingCacao:      cosmos.ZeroUint(),
+		PendingAsset:      cosmos.ZeroUint(),
+		AssetDepositValue: cosmos.ZeroUint(),
+		CacaoDepositValue: cosmos.ZeroUint(),
+	}
+	k.SetLiquidityProvider(ctx, lp)
+
+	mgr := NewDummyMgrWithKeeper(k)
+	networkMgr := newNetworkMgrVCUR(k, mgr.TxOutStore(), mgr.EventMgr())
+
+	// Enable ragnarok for BTC pool AND enable RagnarokForceRemoveLP.
+	interval := mgr.GetConstants().GetInt64Value(constants.FundMigrationInterval)
+	ctx = ctx.WithBlockHeight(interval * 5)
+	networkMgr.k.SetMimir(ctx, "RagnarokProcessNumOfLPPerIteration", 1)
+	networkMgr.k.SetMimir(ctx, "RAGNAROK-BTC-BTC", 1)
+	networkMgr.k.SetMimir(ctx, "RagnarokForceRemoveLP", 1) // Enable force removal
+
+	// Verify LP exists before ragnarok
+	lpBefore, err := k.GetLiquidityProvider(ctx, common.BTCAsset, lpAddr)
+	c.Assert(err, IsNil)
+	c.Assert(lpBefore.Units.Uint64(), Equals, uint64(800))
+
+	// Run ragnarok - withdrawal will fail but LP will be force removed.
+	err = networkMgr.checkPoolRagnarok(ctx, mgr)
+	c.Assert(err, IsNil)
+
+	// LP should be removed because RagnarokForceRemoveLP is > 0
+	lpAfter, err := k.GetLiquidityProvider(ctx, common.BTCAsset, lpAddr)
+	c.Assert(err, IsNil)
+	c.Assert(lpAfter.Units.IsZero(), Equals, true, Commentf("LP should be removed (units zeroed)"))
 }
 
 func (s *NetworkManagerVCURTestSuite) TestCleanupAsgardIndex(c *C) {
@@ -1120,4 +1031,92 @@ func (s *NetworkManagerVCURTestSuite) TestSaverYieldCall(c *C) {
 	spool, err = mgr.Keeper().GetPool(ctx, spool.Asset.GetSyntheticAsset())
 	c.Assert(err, IsNil)
 	c.Check(spool.BalanceAsset.String(), Equals, "1000000000", Commentf("%d", spool.BalanceAsset.Uint64()))
+}
+
+func (s *NetworkManagerVCURTestSuite) TestAutoBuyerSwapCacaoToMaya(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	net := newNetworkMgrVCUR(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
+
+	// Setup MAYA pool, 10,000 CACAO : 500 MAYA
+	mayaPoolCacao := cosmos.NewUint(10_000 * common.One)
+	mayaPoolMaya := cosmos.NewUint(500_0000)
+
+	mayaPool := NewPool()
+	mayaPool.Asset = common.MayaNative
+	mayaPool.BalanceCacao = mayaPoolCacao
+	mayaPool.BalanceAsset = mayaPoolMaya
+	mayaPool.LPUnits = cosmos.NewUint(100)
+	mayaPool.Status = PoolAvailable
+	c.Assert(mgr.Keeper().SetPool(ctx, mayaPool), IsNil)
+
+	// Fund Asgard module with MAYA tokens (so it can send them to MayaAutoBuyer)
+	mayaCoin := common.NewCoin(common.MayaNative, mayaPoolMaya)
+	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, mayaCoin), IsNil)
+	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(mayaCoin)), IsNil)
+
+	// Fund MayaAutoBuyer module with CACAO
+	cacaoAmount := cosmos.NewUint(100 * common.One)
+	FundModule(c, ctx, mgr.Keeper(), MayaAutoBuyerName, cacaoAmount.Uint64())
+
+	// Test 1: Swap should work when not halted
+	// Ensure swap is not halted
+	mgr.Keeper().SetMimir(ctx, constants.MayaAutoBuyerSwapHalt.String(), 0)
+
+	autoBuyerCacaoBalanceBefore := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	c.Assert(autoBuyerCacaoBalanceBefore.Equal(cacaoAmount), Equals, true)
+	asgardCacaoBalanceBefore := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
+
+	err := net.autoBuyerSwapCacaoToMaya(ctx, mgr)
+	c.Assert(err, IsNil)
+
+	// Verify CACAO was transferred from MayaAutoBuyer to Asgard
+	autoBuyerCacaoAfter := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	asgardCacaoBalanceAfter := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
+	c.Assert(autoBuyerCacaoAfter.LT(autoBuyerCacaoBalanceBefore), Equals, true, Commentf("MayaAutoBuyer CACAO should decrease"))
+	c.Assert(asgardCacaoBalanceAfter.GT(asgardCacaoBalanceBefore), Equals, true, Commentf("Asgard CACAO should increase"))
+
+	// Verify pool balances updated correctly
+	mayaPoolAfter, err := mgr.Keeper().GetPool(ctx, common.MayaNative)
+	c.Assert(err, IsNil)
+	c.Assert(mayaPoolAfter.BalanceCacao.GT(mayaPool.BalanceCacao), Equals, true, Commentf("Pool CACAO should increase"))
+	c.Assert(mayaPoolAfter.BalanceAsset.LT(mayaPool.BalanceAsset), Equals, true, Commentf("Pool MAYA should decrease"))
+
+	// Test 2: Swap should be skipped when halted
+	mgr.Keeper().SetMimir(ctx, constants.MayaAutoBuyerSwapHalt.String(), 1)
+	FundModule(c, ctx, mgr.Keeper(), MayaAutoBuyerName, cacaoAmount.Uint64())
+	autoBuyerBalanceBefore2 := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+
+	err = net.autoBuyerSwapCacaoToMaya(ctx, mgr)
+	c.Assert(err, IsNil)
+
+	// Balance should remain the same when halted
+	autoBuyerBalanceAfter2 := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	c.Assert(autoBuyerBalanceBefore2.Equal(autoBuyerBalanceAfter2), Equals, true)
+
+	// Test 3: Swap should be skipped when no balance
+	mgr.Keeper().SetMimir(ctx, constants.MayaAutoBuyerSwapHalt.String(), 0)
+
+	// Drain MayaAutoBuyer balance to ensure it's empty
+	autoBuyerBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	if !autoBuyerBalance.IsZero() {
+		err = mgr.Keeper().SendFromModuleToModule(ctx, MayaAutoBuyerName, ModuleName, common.NewCoins(common.NewCoin(common.BaseNative, autoBuyerBalance)))
+		c.Assert(err, IsNil)
+	}
+
+	// Verify balance is actually zero
+	autoBuyerBalanceEmpty := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	c.Assert(autoBuyerBalanceEmpty.IsZero(), Equals, true, Commentf("MayaAutoBuyer should have zero balance"))
+
+	// Pool balances before swap
+	poolBefore, err := mgr.Keeper().GetPool(ctx, common.MayaNative)
+	c.Assert(err, IsNil)
+
+	err = net.autoBuyerSwapCacaoToMaya(ctx, mgr)
+	c.Assert(err, IsNil)
+
+	// Verify pool balances didn't change (no swap occurred)
+	poolAfter, err := mgr.Keeper().GetPool(ctx, common.MayaNative)
+	c.Assert(err, IsNil)
+	c.Assert(poolAfter.BalanceCacao.Equal(poolBefore.BalanceCacao), Equals, true, Commentf("Pool CACAO should not change when no balance"))
+	c.Assert(poolAfter.BalanceAsset.Equal(poolBefore.BalanceAsset), Equals, true, Commentf("Pool MAYA should not change when no balance"))
 }

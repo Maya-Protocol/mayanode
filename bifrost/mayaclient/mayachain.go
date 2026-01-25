@@ -87,15 +87,18 @@ type MayachainBridge interface {
 	GetKeygenStdTx(poolPubKey common.PubKey, keyshares []byte, blame []stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64, poolPubKeyEddsa common.PubKey, keysharesBackupEddsa []byte) (sdk.Msg, error)
 	GetKeysignParty(vaultPubKey common.PubKey) (common.PubKeys, error)
 	GetMimir(key string) (int64, error)
+	GetMimirWithRef(template, ref string) (int64, error)
 	GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosmos.Msg, error)
 	GetPools() (stypes.Pools, error)
 	GetPubKeys() ([]PubKeyContractAddressPair, error)
 	GetAsgardPubKeys() ([]PubKeyContractAddressPair, error)
 	GetSolvencyMsg(height int64, chain common.Chain, pubKey common.PubKey, coins common.Coins) sdk.Msg
+	GetExInfoMsg(exInfo stypes.ExInfo) sdk.Msg
 	GetMAYAName(name string) (stypes.MAYAName, error)
 	GetMayachainVersion() (semver.Version, error)
 	IsCatchingUp() (bool, error)
 	HasNetworkFee(chain common.Chain) (bool, error)
+	GetNetworkFee(chain common.Chain) (transactionSize, transactionFeeRate uint64, err error)
 	GetInboundAddressForChain(chain common.Chain) (*openapi.InboundAddress, error)
 	PostKeysignFailure(blame stypes.Blame, height int64, memo string, coins common.Coins, pubkey common.PubKey) (common.TxID, error)
 	PostNetworkFee(height int64, chain common.Chain, transactionSize, transactionRate uint64) (common.TxID, error)
@@ -327,6 +330,16 @@ func (b *mayachainBridge) GetSolvencyMsg(height int64, chain common.Chain, pubKe
 	return msg
 }
 
+// GetExInfoMsg create MsgExInfo from the given parameters
+func (b *mayachainBridge) GetExInfoMsg(exInfo stypes.ExInfo) sdk.Msg {
+	msg, err := stypes.NewMsgExInfo(exInfo, b.keys.GetSignerInfo().GetAddress())
+	if err != nil {
+		b.logger.Err(err).Msg("fail to create MsgExInfo")
+		return nil
+	}
+	return msg
+}
+
 // GetKeygenStdTx get keygen tx from params
 func (b *mayachainBridge) GetKeygenStdTx(poolPubKey common.PubKey, keysharesBackup []byte, blame []stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64, poolPubKeyEddsa common.PubKey, keysharesBackupEddsa []byte) (sdk.Msg, error) {
 	// Get the current version to determine which message constructor to use
@@ -532,6 +545,42 @@ func (b *mayachainBridge) GetInboundAddressForChain(chain common.Chain) (*openap
 	}
 
 	return nil, fmt.Errorf("no inbound address found for chain: %s", chain)
+}
+
+// GetNetworkFee get chain's network fee from THORNode.
+func (b *mayachainBridge) GetNetworkFee(chain common.Chain) (transactionSize, transactionFeeRate uint64, err error) {
+	buf, s, err := b.getWithPath(InboundAddressesEndpoint)
+	if err != nil {
+		return 0, 0, fmt.Errorf("fail to get inbound addresses: %w", err)
+	}
+	if s != http.StatusOK {
+		return 0, 0, fmt.Errorf("unexpected status code: %d", s)
+	}
+	var resp []openapi.InboundAddress
+	if err = json.Unmarshal(buf, &resp); err != nil {
+		return 0, 0, fmt.Errorf("fail to unmarshal to json: %w", err)
+	}
+
+	for _, addr := range resp {
+		if addr.Chain != nil && *addr.Chain == chain.String() {
+			// Default values if nil or unfound are 0.
+			if addr.OutboundTxSize != nil {
+				transactionSize, err = strconv.ParseUint(*addr.OutboundTxSize, 10, 64)
+				if err != nil {
+					return 0, 0, fmt.Errorf("fail to parse outbound_tx_size: %w", err)
+				}
+			}
+			if addr.ObservedFeeRate != nil {
+				transactionFeeRate, err = strconv.ParseUint(*addr.ObservedFeeRate, 10, 64)
+				if err != nil {
+					return 0, 0, fmt.Errorf("fail to parse observed_fee_rate: %w", err)
+				}
+			}
+			// Having found the chain, do not continue through the remaining chains.
+			break
+		}
+	}
+	return
 }
 
 // WaitToCatchUp wait for mayachain to catch up
@@ -747,6 +796,14 @@ func (b *mayachainBridge) GetMimir(key string) (int64, error) {
 		return 0, fmt.Errorf("fail to unmarshal mimir: %w", err)
 	}
 	return value, nil
+}
+
+// GetMimirWithRef is a helper function to more readably insert references (such as Asset MimirString or Chain) into Mimir key templates.
+func (b *mayachainBridge) GetMimirWithRef(template, ref string) (int64, error) {
+	// 'template' should be something like "Halt%sChain" (to halt an arbitrary specified chain)
+	// or "Ragnarok-%s" (to halt the pool of an arbitrary specified Asset (MimirString used for Assets to join Chain and Symbol with a hyphen).
+	key := fmt.Sprintf(template, ref)
+	return b.GetMimir(key)
 }
 
 // PubKeyContractAddressPair is an entry to map pubkey and contract addresses

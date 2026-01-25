@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 
+	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -266,7 +267,7 @@ func (s *SwapV109Suite) TestSwap(c *C) {
 			"",
 		)
 		tx.Chain = common.BNBChain
-		ctx, mgr := setupManagerForTest(c)
+		ctx, mgr := setupManagerForTestVersion(c, semver.MustParse("1.109.0"))
 
 		mgr.K = poolStorage
 		mgr.txOutStore = NewTxStoreDummy()
@@ -298,7 +299,7 @@ func QuoUint(num cosmos.Uint, denom cosmos.Uint) cosmos.Dec {
 }
 
 func (s *SwapV109Suite) TestSynthSwap_RuneSynthRune(c *C) {
-	ctx, mgr := setupManagerForTest(c)
+	ctx, mgr := setupManagerForTestVersion(c, semver.MustParse("1.109.0"))
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceCacao = cosmos.NewUint(1111 * common.One)
@@ -459,7 +460,7 @@ func (s *SwapV109Suite) TestSynthSwap_RuneSynthRune(c *C) {
 }
 
 func (s *SwapV109Suite) TestSynthSwap_AssetSynth(c *C) {
-	ctx, mgr := setupManagerForTest(c)
+	ctx, mgr := setupManagerForTestVersion(c, semver.MustParse("1.109.0"))
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceCacao = cosmos.NewUint(111111 * common.One)

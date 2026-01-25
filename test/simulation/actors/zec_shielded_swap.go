@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	sdk "github.com/cosmos/cosmos-sdk/types"
-
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
+	. "gitlab.com/mayachain/mayanode/test/simulation/actors/common"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -28,34 +28,39 @@ type ZECShieldedSwapActor struct {
 	// maxFee          uint64          - set in parent.checkParams
 	// zecAddressKind  zec.AddressKind - set in NewZECShieldedSwapActor
 	// tDestAddr       common.Address  - set in sendSwapFromShielded
-	// fromBalance sdk.Uint            - set in acquireUser
-	// sendAmount      sdk.Uint        - used in prepareShielded
+	// fromBalance cosmos.Uint            - set in acquireUser
+	// sendAmount      cosmos.Uint        - used in prepareShielded
 	// txID            string          - used ad-hoc
 
 	to                 common.Asset
 	toAddress          common.Address
-	toBalance          sdk.Uint
+	toBalance          cosmos.Uint
 	inboundUA          string // this can't be common.Address because it may be UA without transparent part which we don't support in common.Address
 	inboundTransparent common.Address
 
-	swapAmount  sdk.Uint
-	minExpected sdk.Uint
-	maxExpected sdk.Uint
+	swapAmount  cosmos.Uint
+	minExpected cosmos.Uint
+	maxExpected cosmos.Uint
 }
 
 func NewZECShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, useLegacyMemo bool) *Actor {
 	a := &ZECShieldedSwapActor{
 		ZECShieldedSendActor: ZECShieldedSendActor{
-			Actor: Actor{
-				Name:    fmt.Sprintf("ZEC Shielded Swap (type: %s) ZEC.ZEC => %s", zecAddressKind, to),
-				Ops:     []Op{},
-				Timeout: 6 * time.Minute,
+			ZECBaseActor: ZECBaseActor{
+				Actor: Actor{
+					Name:    fmt.Sprintf("ZEC Shielded Swap (type: %s) ZEC.ZEC => %s", zecAddressKind, to),
+					Ops:     []Op{},
+					Timeout: 6 * time.Minute,
+				},
 			},
 			zecAddressKind: zecAddressKind,
 			useLegacyMemo:  useLegacyMemo,
 		},
 		to: to,
 	}
+
+	a.memoBuilder = a.buildDefaultSwapMemo
+
 	// verify parameters
 	a.Ops = append(a.Ops, a.checkParams)
 
@@ -78,19 +83,31 @@ func NewZECShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, us
 	return &a.Actor
 }
 
+func (a *ZECShieldedSwapActor) buildDefaultSwapMemo() (string, error) {
+	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
+	a.Log().Debug().Msgf("memo: %s", memo)
+	// source is ZEC shielded, no need to check max memo len for source address
+	toMaxMemoLen := a.to.Chain.MaxMemoLength(a.toAddress)
+	if len(memo) > toMaxMemoLen {
+		return memo, newMemoExceedsMaxChainMemoSizeError(toMaxMemoLen, memo)
+	}
+
+	return memo, nil
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Ops
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
-	// check base params
+	// check parent params
 	opres := a.ZECShieldedSendActor.checkParams(config)
 	if !opres.Continue {
 		return opres
 	}
 
 	// get inbound address
-	inboundAddr, err := mayanode.GetInboundAddress(common.ZECChain)
+	inboundAddr, err := mayanode.GetFullInboundAddress(common.ZECChain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("fail to get inbound address")
 		return OpResult{Continue: false}
@@ -105,7 +122,7 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 			return OpResult{Continue: false}
 		}
 		// verify UA doesn't have transparent address
-		if zec.IsTransparentAddress(*inboundAddr.ShieldedMemoConfig.UnifiedAddress, zec.NetworkRegtest) {
+		if zec.IsOrHasValidTransparentAddress(*inboundAddr.ShieldedMemoConfig.UnifiedAddress, zec.NetworkRegtest, common.LatestVersion) {
 			a.Log().Error().Msg("inbound UA must not have a transparent component")
 			return OpResult{Continue: false}
 		}
@@ -130,25 +147,34 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 	ZECShieldedMemoEnabledMimir := int64(0)
 	if !a.useLegacyMemo {
 		a.inboundUA = *inboundAddr.ShieldedMemoConfig.UnifiedAddress
-		if err = zec.ValidateAddress(a.inboundUA, zec.RegtestNetParams.Net); err != nil {
+		if err = zec.ValidateAddress(a.inboundUA, zec.RegtestNetParams.Net, common.LatestVersion); err != nil {
 			a.Log().Error().Err(err).Msgf("fail to validate inbound UA %s", a.inboundUA)
 			return OpResult{Continue: false}
 		}
 		ZECShieldedMemoEnabledMimir = 1
 	}
-	// set ZECShieldedMemoEnabled mimir
-	accNode, err := config.AdminAccount.GetMayaAddress()
+	shieldedMemoEnabled, err := config.AdminAccount.Mayachain.GetMimir("ZECShieldedMemoEnabled")
 	if err != nil {
-		a.Log().Error().Err(err).Msg("failed to get maya address of admin account")
+		a.Log().Error().Err(err).Msg("failed to get ZECShieldedMemoEnabled mimir")
 		return OpResult{Continue: false}
 	}
-	mimirMsg := types.NewMsgMimir(constants.ZECShieldedMemoEnabled.String(), ZECShieldedMemoEnabledMimir, accNode)
-	txid, err := config.AdminAccount.Mayachain.Broadcast(mimirMsg)
-	if err != nil {
-		a.Log().Error().Err(err).Msg("failed to broadcast tx")
-		return OpResult{Continue: false}
+	if shieldedMemoEnabled < 0 {
+		// set ZECShieldedMemoEnabled mimir
+		var accNode cosmos.AccAddress
+		accNode, err = config.AdminAccount.GetMayaAddress()
+		if err != nil {
+			a.Log().Error().Err(err).Msg("failed to get maya address of admin account")
+			return OpResult{Continue: false}
+		}
+		mimirMsg := types.NewMsgMimir(constants.ZECShieldedMemoEnabled.String(), ZECShieldedMemoEnabledMimir, accNode)
+		var txid common.TxID
+		txid, err = config.AdminAccount.Mayachain.Broadcast(mimirMsg)
+		if err != nil {
+			a.Log().Error().Err(err).Msg("failed to broadcast tx")
+			return OpResult{Continue: false}
+		}
+		a.Log().Info().Stringer("txid", txid).Msg("broadcasted admin mimir tx to enable trade assets")
 	}
-	a.Log().Info().Stringer("txid", txid).Msg("broadcasted admin mimir tx to enable trade assets")
 
 	// target must be other than ZEC
 	if a.to.Equals(common.ZECAsset) {
@@ -165,7 +191,7 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 			Continue: false,
 		}
 	}
-	a.swapAmount = sdk.NewUintFromString(poolZEC.BalanceAsset).QuoUint64(200) // swap 0.5% of `from` pool depth
+	a.swapAmount = cosmos.NewUintFromString(poolZEC.BalanceAsset).QuoUint64(200) // swap 0.5% of `from` pool depth
 
 	return OpResult{
 		Continue: true,
@@ -202,6 +228,7 @@ func (a *ZECShieldedSwapActor) acquireUser(config *OpConfig) OpResult {
 		if a.fromBalance.LT(a.swapAmount) {
 			a.Log().Error().Msg("user has insufficient from balance")
 			user.Release()
+			a.account = nil
 			continue
 		}
 
@@ -242,14 +269,14 @@ func (a *ZECShieldedSwapActor) getQuote(config *OpConfig) OpResult {
 	}
 
 	// store expected range to fail if received amount is outside ±10% tolerance
-	quoteOut := sdk.NewUintFromString(quote.ExpectedAmountOut)
+	quoteOut := cosmos.NewUintFromString(quote.ExpectedAmountOut)
 	tolerance := quoteOut.QuoUint64(10)
 	a.minExpected = quoteOut.Sub(tolerance)
 	a.maxExpected = quoteOut.Add(tolerance)
 
 	// utxo chains may give excess gas to user
 	if a.to.Chain.IsUTXO() {
-		a.maxExpected = a.maxExpected.Add(sdk.NewUintFromString(*quote.Fees.Outbound).MulUint64(2))
+		a.maxExpected = a.maxExpected.Add(cosmos.NewUintFromString(*quote.Fees.Outbound).MulUint64(2))
 	}
 
 	return OpResult{
@@ -275,8 +302,16 @@ func (a *ZECShieldedSwapActor) swap(config *OpConfig) OpResult {
 		a.Log().Error().Err(err).Msg("failed to get 'to' chain address")
 		return OpResult{Continue: false}
 	}
-	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
-	a.memo = &memo
+
+	// Skip simulation if the final memo would be too long
+	_, err = a.memoBuilder()
+	if err != nil {
+		a.account.Release()
+		if isMemoExceedsMaxChainMemoSizeError(err) {
+			return OpResult{Finish: true}
+		}
+		return OpResult{Error: err, Finish: true}
+	}
 
 	// send with swap memo from shielded to transparent inbound
 	return a.sendFromShieldedToTransparent(config)
@@ -318,10 +353,8 @@ func (a *ZECShieldedSwapActor) verifyOutbound(config *OpConfig) OpResult {
 			}
 		}
 
-		// fail if received amount is outside expected range
-		if received.LT(a.minExpected) || received.GT(a.maxExpected) {
-			err = fmt.Errorf("received amount outside of tolerance")
-		}
+		// check received amount
+		err = CheckReceivedAmount(received, a.minExpected, a.maxExpected, a.Log())
 	}
 
 	a.Log().Info().

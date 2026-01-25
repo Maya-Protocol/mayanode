@@ -87,3 +87,66 @@ func GetTotalTxnFee(receipt models.TransactionReceiptable) (common.Gas, error) {
 		},
 	}, nil
 }
+
+// ExtractNetworkFeeFromSummary derives the cost-unit size, per-cost-unit rate (in atto XRD),
+// and total fee (rounded up to MAYA subunits) from a Radix fee summary.
+func ExtractNetworkFeeFromSummary(feeSummary models.FeeSummaryable) (transactionSize, transactionFeeRate uint64, totalFeeInMaya cosmos.Uint, err error) {
+	if feeSummary == nil {
+		return 0, 0, cosmos.Uint{}, fmt.Errorf("fee summary is nil")
+	}
+
+	totalCostUnits := cosmos.ZeroUint()
+	if exec := feeSummary.GetExecutionCostUnitsConsumed(); exec != nil && *exec > 0 {
+		totalCostUnits = totalCostUnits.Add(cosmos.NewUint(uint64(*exec)))
+	}
+	if fin := feeSummary.GetFinalizationCostUnitsConsumed(); fin != nil && *fin > 0 {
+		totalCostUnits = totalCostUnits.Add(cosmos.NewUint(uint64(*fin)))
+	}
+	if totalCostUnits.IsZero() {
+		return 0, 0, cosmos.Uint{}, fmt.Errorf("total cost units is zero")
+	}
+
+	totalFeeSubunits := cosmos.ZeroUint()
+	costFields := []*string{
+		feeSummary.GetXrdTotalExecutionCost(),
+		feeSummary.GetXrdTotalFinalizationCost(),
+		feeSummary.GetXrdTotalRoyaltyCost(),
+		feeSummary.GetXrdTotalStorageCost(),
+		feeSummary.GetXrdTotalTippingCost(),
+	}
+
+	for _, val := range costFields {
+		if val == nil {
+			continue
+		}
+		dec, decErr := ret.NewDecimal(*val)
+		if decErr != nil {
+			return 0, 0, cosmos.Uint{}, fmt.Errorf("could not create Decimal from %s: %w", *val, decErr)
+		}
+		subunits, convErr := decimal.NonNegativeDecimalToUintSubunits(dec)
+		if convErr != nil {
+			return 0, 0, cosmos.Uint{}, fmt.Errorf("failed to convert decimal to uint subunits: %w", convErr)
+		}
+		totalFeeSubunits = totalFeeSubunits.Add(subunits)
+	}
+
+	if totalFeeSubunits.IsZero() {
+		return 0, 0, cosmos.Uint{}, fmt.Errorf("total XRD fee is zero")
+	}
+
+	// price per cost unit, rounded up to avoid underpaying
+	pricePerCostUnit := totalFeeSubunits.Add(totalCostUnits.SubUint64(1)).Quo(totalCostUnits)
+
+	if pricePerCostUnit.BigInt().BitLen() > 64 {
+		return 0, 0, cosmos.Uint{}, fmt.Errorf("cost unit price overflows uint64")
+	}
+	if totalCostUnits.BigInt().BitLen() > 64 {
+		return 0, 0, cosmos.Uint{}, fmt.Errorf("cost units overflow uint64")
+	}
+
+	transactionSize = totalCostUnits.BigInt().Uint64()
+	transactionFeeRate = pricePerCostUnit.BigInt().Uint64()
+	totalFeeInMaya = decimal.DecimalSubunitsToMayaRoundingUp(totalFeeSubunits)
+
+	return transactionSize, transactionFeeRate, totalFeeInMaya, nil
+}

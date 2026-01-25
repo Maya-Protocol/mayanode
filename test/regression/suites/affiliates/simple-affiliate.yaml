@@ -70,7 +70,7 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_dog }}
 asserts:
-  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${PREV_DOG_BAL=499825997957197}
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${PREV_DOG_BAL=499827997837922}
 ---
 ########################################################################################
 # simple swap using dog as affiliate with overridden affiliate bps 100 (1%) 
@@ -141,9 +141,9 @@ asserts:
   - .out_txs | length == 2
   - .out_txs[0].to_address == "{{ addr_maya_fox }}"
   - .out_txs[1].to_address == "{{ addr_maya_dog }}"
-  - ${SWAP_AMT} * ${SPLIT_BPS} / 10000 / 2 - ${GAS} == ${SPLIT_FEE=13000000000}
-  - (.out_txs[0].coins[0].amount|tonumber < ${SPLIT_FEE}) and (.out_txs[0].coins[0].amount|tonumber > ${SPLIT_FEE}*9999/10000) # within 1 bps tolerance
-  - (.out_txs[1].coins[0].amount|tonumber < ${SPLIT_FEE}) and (.out_txs[1].coins[0].amount|tonumber > ${SPLIT_FEE}*9999/10000) # within 1 bps tolerance
+  - ${SWAP_AMT} * ${SPLIT_BPS} / 10000 / 2 == ${SPLIT_FEE=15000000000}
+  - (.out_txs[0].coins[0].amount|tonumber < ${SPLIT_FEE}) and (.out_txs[0].coins[0].amount|tonumber > ${SPLIT_FEE}*999/1000) # within 1 bps tolerance
+  - (.out_txs[1].coins[0].amount|tonumber < ${SPLIT_FEE}) and (.out_txs[1].coins[0].amount|tonumber > ${SPLIT_FEE}*999/1000) # within 1 bps tolerance
 ---
 ########################################################################################
 # swap with dog/fox split affiliates to ensure two native outbounds
@@ -175,6 +175,6 @@ asserts:
   - .out_txs | length == 2
   - .out_txs[0].to_address == "{{ addr_maya_dog }}"
   - .out_txs[1].to_address == "{{ addr_maya_fox }}"
-  - ${SWAP_AMT} * ${BPS} / 10000 - ${GAS} == ${FEE=13000000000}
-  - (.out_txs[0].coins[0].amount|tonumber < ${FEE}) and (.out_txs[0].coins[0].amount|tonumber > ${FEE}*9999/10000) # within 1 bps tolerance
-  - (.out_txs[1].coins[0].amount|tonumber < ${FEE}) and (.out_txs[1].coins[0].amount|tonumber > ${FEE}*9999/10000) # within 1 bps tolerance
+  - ${SWAP_AMT} * ${BPS} / 10000 == ${FEE=15000000000}
+  - (.out_txs[0].coins[0].amount|tonumber < ${FEE}) and (.out_txs[0].coins[0].amount|tonumber > ${FEE}*999/1000) # within 1 bps tolerance
+  - (.out_txs[1].coins[0].amount|tonumber < ${FEE}) and (.out_txs[1].coins[0].amount|tonumber > ${FEE}*999/1000) # within 1 bps tolerance

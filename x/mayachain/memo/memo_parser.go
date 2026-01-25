@@ -308,7 +308,7 @@ func (p *parser) getAddressAndRefundAddressWithKeeperV124(idx int, required bool
 			destination = p.getAddressFromString(parts[0], chain, required)
 		}
 		if len(parts) > 1 {
-			refundAddress, _ = common.NewAddress(parts[1], p.version) // process the swap even if refund is invalid
+			refundAddress, _ = common.NewAddress(parts[1], p.version) // process the swap even if refund address is invalid
 		}
 	} else {
 		destination = p.getAddressWithKeeper(idx, false, common.NoAddress, chain, p.version)

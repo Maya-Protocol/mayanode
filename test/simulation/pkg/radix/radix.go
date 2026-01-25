@@ -17,6 +17,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/coreapi"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/decimal"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/router"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -517,6 +518,27 @@ func (c *Client) getVaultAddress() (*ret.Address, error) {
 	return vaultAddr, nil
 }
 
+func (c *Client) GetRouterVaultBalance(vaultPubKey common.PubKey) (cosmos.Uint, error) {
+	_, routerAddr, err := mayanode.GetInboundAddress(c.chain)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("failed to get XRD router address: %w", err)
+	}
+	if routerAddr == nil || routerAddr.IsEmpty() {
+		return cosmos.ZeroUint(), fmt.Errorf("router address is empty for chain %s", c.chain)
+	}
+
+	retDecimal, err := router.GetVaultBalanceInRouter(c.coreAPI, routerAddr.String(), vaultPubKey, c.xrdResourceAddr, c.network.Id)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("failed to query router vault balance: %w", err)
+	}
+
+	subunits, err := decimal.NonNegativeDecimalToUintSubunits(retDecimal)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("failed to convert router balance to subunits: %w", err)
+	}
+	return decimal.DecimalSubunitsToMayaRoundingDown(subunits), nil
+}
+
 func (c *Client) buildMayaRouterDepositManifest(resourceAddress, routerAddress string, amount *ret.Decimal, memo string) (*ret.TransactionManifest, error) {
 	// Get sender's account address
 	pubKeyBytes, err := c.pubKey.Bytes()
@@ -708,4 +730,12 @@ func (c *Client) BroadcastTx(signed []byte) (string, error) {
 		return "", fmt.Errorf("transaction %s did not get committed successfully within 30 seconds (last error: %w)", intentHashString, lastErr)
 	}
 	return "", fmt.Errorf("transaction %s did not get committed successfully within 30 seconds", intentHashString)
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+// GetHeight
+////////////////////////////////////////////////////////////////////////////////////////
+
+func (c *Client) GetHeight() (int64, error) {
+	return c.coreAPI.GetCurrentStateVersion()
 }

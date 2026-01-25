@@ -133,10 +133,10 @@ genesis:
           transaction_fee_rate: "7"
           transaction_size: "1000"
         - chain: ETH
-          transaction_fee_rate: "8"
+          transaction_fee_rate: "80" # 80 gwei (gas rate units)
           transaction_size: "80000"
         - chain: ARB
-          transaction_fee_rate: "8"
+          transaction_fee_rate: "8000" # 80 gwei (centigwei gas rate units)
           transaction_size: "80000"
         - chain: ZEC
           transaction_fee_rate: "1"

@@ -6,22 +6,23 @@ import (
 	"fmt"
 	"time"
 
-	sdk "github.com/cosmos/cosmos-sdk/types"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 
 	"github.com/btcsuite/btcd/btcjson"
 
 	zecrpc "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
+	. "gitlab.com/mayachain/mayanode/test/simulation/actors/common"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 )
 
 ////////////////////////////////////////////////////////////////////////////////////////
-// ZECShieldedSendActor
+// ZECBaseActor
 ////////////////////////////////////////////////////////////////////////////////////////
 
-type ZECShieldedSendActor struct {
+type ZECBaseActor struct {
 	Actor
 
 	account       *Account
@@ -29,28 +30,41 @@ type ZECShieldedSendActor struct {
 	zecClient     ZECClient
 	zecRpcClient  *zecrpc.ZcashClient
 
+	memoBuilder func() (string, error)
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+// ZECShieldedSendActor
+////////////////////////////////////////////////////////////////////////////////////////
+
+type ZECShieldedSendActor struct {
+	ZECBaseActor
+
 	maxFee         uint64
 	zecAddressKind zec.AddressKind
 	tDestAddr      common.Address
 	uaDestAddr     string // this can't be common.Address because it may be UA inbound without transparent part which we don't support in common.Address
-	memo           *string
 	useLegacyMemo  bool
 
-	fromBalance sdk.Uint
-	sendAmount  sdk.Uint
+	fromBalance cosmos.Uint
+	sendAmount  cosmos.Uint
 	txID        string
 	vtx         *btcjson.TxRawResult
 }
 
 func NewZECShieldedSendActor(zecAddressKind zec.AddressKind) *Actor {
 	a := &ZECShieldedSendActor{
-		Actor: Actor{
-			Name:    fmt.Sprintf("ZEC Shielded Send T->Z->T (Z type: %d)", zecAddressKind),
-			Ops:     []Op{},
-			Timeout: 3 * time.Minute,
+		ZECBaseActor: ZECBaseActor{
+			Actor: Actor{
+				Name:    fmt.Sprintf("ZEC Shielded Send T->Z->T (Z type: %d)", zecAddressKind),
+				Ops:     []Op{},
+				Timeout: 3 * time.Minute,
+			},
 		},
 		zecAddressKind: zecAddressKind,
 	}
+
+	a.memoBuilder = a.buildDefaultMemo
 
 	// verify parameters
 	a.Ops = append(a.Ops, a.checkParams)
@@ -70,13 +84,17 @@ func NewZECShieldedSendActor(zecAddressKind zec.AddressKind) *Actor {
 	return &a.Actor
 }
 
+func (a *ZECShieldedSendActor) buildDefaultMemo() (string, error) {
+	return "", nil
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Ops
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func (a *ZECShieldedSendActor) checkParams(config *OpConfig) OpResult {
-	// Exactly one of source or target must be ZEC
-	if a.zecAddressKind != zec.Sapling && a.zecAddressKind != zec.Orchard { // must be Sapling or Orchard
+	// must be Sapling or Orchard
+	if a.zecAddressKind != zec.Sapling && a.zecAddressKind != zec.Orchard {
 		return OpResult{
 			Error:  errors.New("zecAddressKind must be Sapling or Orchard"),
 			Finish: true,
@@ -115,7 +133,7 @@ func (a *ZECShieldedSendActor) acquireUser(config *OpConfig) OpResult {
 		a.fromBalance = a.getZecBalance() // transparent balance
 
 		// skip users that don't have enough asset balance
-		if a.fromBalance.LT(sdk.NewUint(10 * a.maxFee)) {
+		if a.fromBalance.LT(cosmos.NewUint(10 * a.maxFee)) {
 			a.Log().Error().Msg("user has insufficient from balance")
 			user.Release()
 			continue
@@ -126,7 +144,7 @@ func (a *ZECShieldedSendActor) acquireUser(config *OpConfig) OpResult {
 		a.Log().Debug().Msgf("ZEC amount for T->Sapling->T test set to half the balance: %s", a.sendAmount)
 
 		var err error
-		a.tDestAddr, err = user.GetZECAddress(0)
+		a.tDestAddr, err = user.GetZECAddress(zec.Transparent)
 		if err != nil {
 			a.Log().Error().Err(err).Msg("fail to get ZEC transparent address")
 			user.Release()
@@ -159,12 +177,23 @@ func (a *ZECShieldedSendActor) sendToShielded(config *OpConfig) OpResult {
 		a.Log().Error().Err(err).Msg("fail to get ZEC shielded address")
 	}
 
+	var memo string
+	memo, err = a.memoBuilder()
+	// Skip simulation if the final memo would be too long
+	if err != nil {
+		a.account.Release()
+		if isMemoExceedsMaxChainMemoSizeError(err) {
+			return OpResult{Finish: true}
+		}
+		return OpResult{Error: err, Finish: true}
+	}
+
 	// create tx out
 	tx := SimTx{
 		Chain:     common.ZECChain,
 		ToAddress: shieldedAddr,
 		Coin:      common.NewCoin(common.ZECAsset, amountToShielded),
-		Memo:      "",
+		Memo:      memo,
 	}
 
 	a.txID = a.sendTx(tx)
@@ -177,7 +206,7 @@ func (a *ZECShieldedSendActor) sendToShielded(config *OpConfig) OpResult {
 	a.Log().Info().Str("txid", a.txID).Msg("broadcasted T->Z shield tx")
 
 	// Ensure the shielding tx is MINED (so we have a stable anchor)
-	a.vtx, err = a.ensureMined()
+	a.vtx, err = a.ensureMined(a.txID)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("T->Z ensureMined failed")
 		return OpResult{Continue: false}
@@ -268,10 +297,14 @@ func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) Op
 
 	// 6) Build & sign the Z→T transaction using the appropriate Rust function
 	targetHeight := anchorHeight + 50
-	// memo string required for ShieldedMemo; pointer allowed for legacy
-	memoStr := ""
-	if a.memo != nil {
-		memoStr = *a.memo
+	var memo string
+	memo, err = a.memoBuilder()
+	if err != nil {
+		a.account.Release()
+		return OpResult{
+			Error:  err,
+			Finish: true,
+		}
 	}
 	var txb []byte
 	if a.uaDestAddr != "" {
@@ -283,9 +316,13 @@ func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) Op
 			a.uaDestAddr,
 			witnessParts.AnchorBytes,
 			targetHeight,
-			memoStr,
+			memo,
 		)
 	} else {
+		var memoPtr *string = nil
+		if memo != "" {
+			memoPtr = &memo
+		}
 		txb, err = zec.SendFromSaplingToTransparent(
 			a.account.GetZECMnemonic(),
 			zec.RegtestNetParams.Net,
@@ -293,7 +330,7 @@ func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) Op
 			a.tDestAddr.String(),
 			witnessParts.AnchorBytes,
 			targetHeight,
-			a.memo,
+			memoPtr,
 		)
 	}
 	if err != nil {
@@ -306,16 +343,15 @@ func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) Op
 	}
 
 	// 7) Broadcast
-	txid, err := a.zecRpcClient.BroadcastRawTx(txb)
+	a.txID, err = a.zecRpcClient.BroadcastRawTx(txb)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("Z→T BroadcastRawTx failed")
 		return OpResult{Continue: false}
 	}
-	a.txID = txid
-	a.Log().Info().Str("txid", txid).Msg("broadcasted unshield (Z→T) tx")
+	a.Log().Info().Str("txid", a.txID).Msg("broadcasted unshield (Z→T) tx")
 
 	// 8) Mine a block to confirm the unshield
-	_, err = a.ensureMined()
+	_, err = a.ensureMined(a.txID)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("Z->T back tx ensureMined failed")
 		return OpResult{Continue: false}
@@ -403,10 +439,14 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 
 	// Build & sign the O→T transaction using the Orchard Rust function
 	targetHeight := anchorHeight + 50
-	// memo string required for ShieldedMemo; pointer allowed for legacy
-	memoStr := ""
-	if a.memo != nil {
-		memoStr = *a.memo
+	var memo string
+	memo, err = a.memoBuilder()
+	if err != nil {
+		a.account.Release()
+		return OpResult{
+			Error:  err,
+			Finish: true,
+		}
 	}
 	var txb []byte
 	if a.uaDestAddr != "" {
@@ -418,9 +458,13 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 			a.uaDestAddr,
 			witnessParts.AnchorBytes,
 			targetHeight,
-			memoStr,
+			memo,
 		)
 	} else {
+		var memoPtr *string = nil
+		if memo != "" {
+			memoPtr = &memo
+		}
 		txb, err = zec.SendFromOrchardToTransparent(
 			a.account.GetZECMnemonic(),
 			zec.RegtestNetParams.Net,
@@ -428,7 +472,7 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 			a.tDestAddr.String(),
 			witnessParts.AnchorBytes,
 			targetHeight,
-			a.memo,
+			memoPtr,
 		)
 	}
 	if err != nil {
@@ -441,16 +485,15 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 	}
 
 	// Broadcast
-	txid, err := a.zecRpcClient.BroadcastRawTx(txb)
+	a.txID, err = a.zecRpcClient.BroadcastRawTx(txb)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("O→T BroadcastRawTx failed")
 		return OpResult{Continue: false}
 	}
-	a.txID = txid
-	a.Log().Info().Str("txid", txid).Msg("broadcasted unshield (O→T) tx")
+	a.Log().Info().Str("txid", a.txID).Msg("broadcasted unshield (O→T) tx")
 
 	// Mine a block to confirm the unshield
-	_, err = a.ensureMined()
+	_, err = a.ensureMined(a.txID)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("O->T back tx ensureMined failed")
 		return OpResult{Continue: false}
@@ -460,15 +503,11 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 }
 
 func (a *ZECShieldedSendActor) verifyResult(config *OpConfig) OpResult {
+	// check received amount
 	balance := a.getZecBalance()
-	ok := balance.GTE(a.fromBalance.SubUint64(a.maxFee*3)) && balance.LTE(a.fromBalance)
-	a.Log().Debug().Msgf("Final amount: %s, Expected: [%s - %s], in tolerance: %t", balance, a.fromBalance.SubUint64(a.maxFee*3), a.fromBalance, ok)
-
-	var err error
-	// fail if received amount is outside expected range
-	if !ok {
-		err = fmt.Errorf("received amount outside of tolerance")
-	}
+	minExpected := a.fromBalance.SubUint64(a.maxFee * 3)
+	maxExpected := a.fromBalance
+	err := CheckReceivedAmount(balance, minExpected, maxExpected, a.Log())
 
 	// release user
 	a.account.Release()
@@ -483,7 +522,7 @@ func (a *ZECShieldedSendActor) verifyResult(config *OpConfig) OpResult {
 // helper functions
 ////////////////////////////////
 
-func (a *ZECShieldedSendActor) getZecRpcClient(user *Account) bool {
+func (a *ZECBaseActor) getZecRpcClient(user *Account) bool {
 	client, ok := user.ChainClients[common.ZECChain]
 	if !ok {
 		a.Log().Warn().Msg("account doesn't have ZEC chain client")
@@ -501,7 +540,7 @@ func (a *ZECShieldedSendActor) getZecRpcClient(user *Account) bool {
 	return true
 }
 
-func (a *ZECShieldedSendActor) getBalance(asset common.Asset) sdk.Uint {
+func (a *ZECBaseActor) getBalance(asset common.Asset) cosmos.Uint {
 	if asset.IsBase() {
 		userMayaAddress, err := a.account.GetAddress(common.BASEChain)
 		if err != nil {
@@ -513,17 +552,17 @@ func (a *ZECShieldedSendActor) getBalance(asset common.Asset) sdk.Uint {
 	acct, err := a.account.ChainClients[asset.Chain].GetAccount(nil)
 	if err != nil {
 		a.Log().Warn().Err(err).Msg("failed to get to account")
-		return sdk.ZeroUint()
+		return cosmos.ZeroUint()
 	}
 
 	return acct.Coins.GetCoin(asset).Amount
 }
 
-func (a *ZECShieldedSendActor) getZecBalance() sdk.Uint {
+func (a *ZECBaseActor) getZecBalance() cosmos.Uint {
 	return a.getBalance(common.ZECAsset)
 }
 
-func (a *ZECShieldedSendActor) sendTx(tx SimTx) string {
+func (a *ZECBaseActor) sendTx(tx SimTx) string {
 	client := a.zecLiteClient
 
 	// sign transaction
@@ -543,13 +582,13 @@ func (a *ZECShieldedSendActor) sendTx(tx SimTx) string {
 	return txid
 }
 
-func (a *ZECShieldedSendActor) ensureMined() (*btcjson.TxRawResult, error) {
+func (a *ZECBaseActor) ensureMined(txID string) (*btcjson.TxRawResult, error) {
 	var err error
 	var vtx *btcjson.TxRawResult
 	// try 3 x - 3 seconds
 	for range 3 {
 		// verbose tx to get its block height (or blockhash -> header.height)
-		vtx, err = a.zecRpcClient.GetRawTransactionVerbose(a.txID)
+		vtx, err = a.zecRpcClient.GetRawTransactionVerbose(txID)
 		if err != nil {
 			return nil, fmt.Errorf("tx GetRawTransactionVerbose failed: %w", err)
 		}
@@ -592,7 +631,7 @@ func (a *ZECShieldedSendActor) fetchBlockTxsUpTo(height uint32) ([][][]byte, err
 			if vtx.Hex != "" {
 				hexStr = vtx.Hex
 			} else {
-				// rare on zcashd with verbosity=2, but safe fallback
+				// rare with verbosity=2, but safe fallback
 				rawHex, err := a.zecRpcClient.GetRawTransaction(vtx.Txid)
 				if err != nil {
 					return nil, fmt.Errorf("getrawtransaction(%s): %w", vtx.Txid, err)

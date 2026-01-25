@@ -1,14 +1,17 @@
 package dash
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	stdsync "sync/atomic"
 	"time"
 
 	"github.com/btcsuite/btcd/btcec"
@@ -22,6 +25,8 @@ import (
 	"gitlab.com/mayachain/dashd-go/rpcclient"
 	"gitlab.com/mayachain/dashd-go/txscript"
 	"go.uber.org/atomic"
+	"golang.org/x/sync/errgroup"
+	"golang.org/x/sync/semaphore"
 
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	btypes "gitlab.com/mayachain/mayanode/bifrost/blockscanner/types"
@@ -33,6 +38,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -44,6 +50,12 @@ const (
 	MaximumConfirmation   = 99999999
 	MaxAsgardAddresses    = 100
 	EstimateAverageTxSize = 451 // assuming 2 vins and 3 vouts (2 standard, 1 memo)
+
+	// used only in regtests and simulations
+	priceDashUSDForSimulationTesting = 50 // assumed DASH price in USD for threshold calculations in simulation testing
+
+	DashInstantSendEnabledMimirKey      = "DashInstantSendEnabled"
+	DashInstantSendUSDThresholdMimirKey = "DashInstantSendUSDThreshold"
 )
 
 // Client implements the bifrost ChainClient for Dash.
@@ -63,6 +75,7 @@ const (
 type Client struct {
 	logger                  zerolog.Logger
 	cfg                     config.BifrostChainConfiguration
+	instantSendCfg          config.DashInstantSendConfiguration
 	m                       *metrics.Metrics
 	client                  *rpcclient.Client
 	chain                   common.Chain
@@ -75,18 +88,18 @@ type Client struct {
 	globalSolvencyQueue     chan<- types.Solvency
 	nodePubKey              common.PubKey
 	currentBlockHeight      *atomic.Int64
-	asgardAddresses         []common.Address
-	lastAsgard              time.Time
-	minRelayFeeSats         uint64
+	asgardCache             stdsync.Pointer[utxo.AsgardCache]
+	minRelayFeeSats         stdsync.Uint64
 	tssKeySigner            *tss.KeySign
-	lastFeeRate             uint64
+	lastFeeRate             stdsync.Uint64
 	wg                      *sync.WaitGroup
 	signerLock              *sync.Mutex
 	vaultLocks              map[string]*sync.Mutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight stdsync.Int64
+	poolMgr                 mayaclient.PoolManager
 }
 
 func NewClient(
@@ -139,9 +152,12 @@ func NewClient(
 		return nil, fmt.Errorf("fail to get the node pubkey: %w", err)
 	}
 
+	logger := log.Logger.With().Str("module", "dash").Logger()
+
 	c := &Client{
-		logger:                log.Logger.With().Str("module", "dash").Logger(),
+		logger:                logger,
 		cfg:                   cfg,
+		instantSendCfg:        cfg.DashInstantSend.WithDefaults(),
 		m:                     m,
 		chain:                 cfg.ChainID,
 		client:                client,
@@ -149,7 +165,6 @@ func NewClient(
 		keySignWrapper:        keySignWrapper,
 		bridge:                bridge,
 		nodePubKey:            nodePubKey,
-		minRelayFeeSats:       1000, // 1000 sats is the default minimal relay fee
 		tssKeySigner:          tssKeySigner,
 		wg:                    &sync.WaitGroup{},
 		signerLock:            &sync.Mutex{},
@@ -157,7 +172,10 @@ func NewClient(
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
+		poolMgr:               mayaclient.NewPoolMgr(bridge),
 	}
+	c.lastFeeRate.Store(EstimatedDashGasRate) // initialize to prevent zero gas fee in early solvency reports
+	c.minRelayFeeSats.Store(1000)             // 1000 sats is the default minimal relay fee
 
 	var path string // if not set later, will in memory storage
 	if len(c.cfg.BlockScanner.DBPath) > 0 {
@@ -189,16 +207,42 @@ func NewClient(
 	c.signerCacheManager = signerCacheManager
 	c.updateNetworkInfo()
 
+	c.logger.Info().
+		Bool("enabled", c.instantSendCfg.Enabled).
+		Uint64("iusd_threshold", c.instantSendCfg.USDThreshold).
+		Float64("min_fee_rate_sat_per_vbyte", c.instantSendCfg.MinFeeRateSatPerVByte).
+		Dur("max_mempool_age", c.instantSendCfg.MaxMempoolAge).
+		Msg("Dash InstantSend config")
+
 	return c, nil
 }
 
-func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency) {
+func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency, exInfoDispatcher stypes.ExInfoDispatcher) {
 	c.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
 	c.tssKeySigner.Start()
-	c.blockScanner.Start(globalTxsQueue)
+	// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+	c.migrateLegacyObservedTxHeights()
+	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
+}
+
+// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+func (c *Client) migrateLegacyObservedTxHeights() {
+	if c.temporalStorage != nil {
+		currentHeight, err := c.GetHeight()
+		if err != nil || currentHeight <= 0 {
+			currentHeight = c.blockScanner.PreviousHeight()
+		}
+		if currentHeight > 0 {
+			if migrated, err := c.temporalStorage.MigrateLegacyObservedTxHeights(currentHeight); err != nil {
+				c.logger.Warn().Err(err).Msg("fail to migrate legacy observed tx entries")
+			} else if migrated > 0 {
+				c.logger.Info().Int("count", migrated).Msg("migrated legacy observed tx entries")
+			}
+		}
+	}
 }
 
 func (c *Client) Stop() {
@@ -228,6 +272,11 @@ func (c *Client) GetHeight() (height int64, err error) {
 	height = bestChainlock.Height
 
 	return
+}
+
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (c *Client) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return EstimateAverageTxSize, c.lastFeeRate.Load()
 }
 
 // GetBlockScannerHeight returns blockscanner height
@@ -316,18 +365,32 @@ func (c *Client) GetAccountByAddress(string, *big.Int) (common.Account, error) {
 }
 
 func (c *Client) getAsgardAddresses() ([]common.Address, error) {
-	if time.Since(c.lastAsgard) < constants.MayachainBlockTime && c.asgardAddresses != nil {
-		return c.asgardAddresses, nil
+	cache := c.asgardCache.Load()
+	if cache != nil && time.Since(cache.FetchedAt) < constants.MayachainBlockTime {
+		return cache.Addresses, nil
 	}
+
 	newAddresses, err := utxo.GetAsgardAddresses(c.cfg.ChainID, c.bridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgards: %w", err)
 	}
-	if len(newAddresses) > 0 { // ensure we don't overwrite with empty list
-		c.asgardAddresses = newAddresses
+
+	if len(newAddresses) > 0 {
+		c.asgardCache.Store(&utxo.AsgardCache{
+			Addresses: newAddresses,
+			FetchedAt: time.Now(),
+		})
+		// Use the newly fetched addresses
+		return newAddresses, nil
 	}
-	c.lastAsgard = time.Now()
-	return c.asgardAddresses, nil
+
+	if cache != nil {
+		// Keep using the last known addresses when the fetch returns empty
+		return cache.Addresses, nil
+	}
+
+	// Return empty slice if no asgard address found
+	return []common.Address{}, nil
 }
 
 func (c *Client) isAsgardAddress(addressToCheck string) bool {
@@ -358,7 +421,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	if blockMeta == nil {
 		blockMeta = utxo.NewBlockMeta("", blockHeight, "")
 	}
-	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx); err != nil {
+	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx, blockHeight); err != nil {
 		c.logger.Err(err).Msgf("fail to add hash (%s) to observed tx cache", txIn.Tx)
 	}
 	if c.isAsgardAddress(txIn.Sender) {
@@ -389,8 +452,15 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 }
 
 // FetchMemPool retrieves txs from mempool
-func (c *Client) FetchMemPool(_ int64) (types.TxIn, error) {
-	return types.TxIn{}, nil
+func (c *Client) FetchMemPool(height int64) (types.TxIn, error) {
+	// refresh InstantSend config from mimir
+	c.updateInstantSendCfg()
+
+	// Only scan mempool when InstantSend is enabled, otherwise rely on block flow.
+	if !c.instantSendCfg.Enabled {
+		return types.TxIn{}, nil
+	}
+	return c.getInstantSendLocks(height)
 }
 
 // FetchTxs retrieves txs for a block height
@@ -429,6 +499,18 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 
 	if err = c.temporalStorage.SaveBlockMeta(block.Height, blockMeta); err != nil {
 		return txIn, fmt.Errorf("fail to save block meta into storage: %w", err)
+	}
+
+	pruneHeight := height - c.cfg.BlockScanner.MaxReorgRescanBlocks
+	if pruneHeight > 0 {
+		defer func() {
+			if err = c.temporalStorage.PruneBlockMeta(pruneHeight, nil); err != nil {
+				c.logger.Err(err).Msgf("fail to prune block meta, height(%d)", pruneHeight)
+			}
+			if err = c.temporalStorage.PruneObservedTxBeforeHeight(pruneHeight); err != nil {
+				c.logger.Err(err).Msgf("fail to prune observed txs, height(%d)", pruneHeight)
+			}
+		}()
 	}
 
 	txInBlock, err := c.extractTxs(block)
@@ -473,12 +555,12 @@ func (c *Client) updateNetworkInfo() {
 		c.logger.Err(err).Msg("fail to get minimum relay fee")
 		return
 	}
-	c.minRelayFeeSats = uint64(amt.ToUnit(dashutil.AmountSatoshi))
+	c.minRelayFeeSats.Store(uint64(amt.ToUnit(dashutil.AmountSatoshi)))
 }
 
 func (c *Client) sendNetworkFee(height int64) error {
 	feeRate := EstimatedDashGasRate
-	c.lastFeeRate = uint64(feeRate)
+	c.lastFeeRate.Store(uint64(feeRate))
 	c.m.GetGauge(metrics.GasPrice(common.DASHChain)).Set(float64(feeRate))
 
 	txid, err := c.bridge.PostNetworkFee(height, common.DASHChain, uint64(EstimateAverageTxSize), uint64(feeRate))
@@ -531,8 +613,8 @@ func (c *Client) getTxIn(tx *btcjson.TxRawResult, height int64) (txInItem types.
 		err = fmt.Errorf("fail to get memo from tx: %w", err)
 		return
 	}
-	if len([]byte(memo)) > constants.MaxMemoSize {
-		err = fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
+	if len([]byte(memo)) > constants.MaxMayaMemoSize {
+		err = fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMayaMemoSize)
 		return
 	}
 	m, err := mem.ParseMemo(common.LatestVersion, memo)
@@ -594,6 +676,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 	var txItems []*types.TxInItem
 	for _, tx := range block.Tx {
 		tx := tx
+		c.removeFromMemPoolCache(tx.Hash)
 		txInItem, err := c.getTxIn(&tx, block.Height)
 		if err != nil {
 			c.logger.Err(err).Msg("fail to get TxInItem")
@@ -608,7 +691,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 		if txInItem.Coins[0].Amount.LT(cosmos.NewUint(c.chain.DustThreshold().Uint64())) {
 			continue
 		}
-		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx)
+		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx, block.Height)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to determinate whether hash(%s) had been observed before", txInItem.Tx)
 		}
@@ -764,22 +847,55 @@ func (c *Client) getSender(tx *btcjson.TxRawResult) (string, error) {
 	return addresses[0], nil
 }
 
-// getMemo returns the memo/OP_RETURN data
+// getMemo returns the memo/OP_RETURN data, reading the canonical script bytes.
+//
+// How it works now:
+//   - Reads ScriptPubKey.Hex (the canonical on-chain bytes), decodes it, and
+//     pulls out OP_RETURN pushdata via txscript.PushedData, then joins those
+//     bytes into the memo.
+//
+// Why we changed it:
+//   - The previous version parsed ScriptPubKey.Asm, split tokens, and tried to
+//     hex-decode the second token. It failed when dashd rendered pushdata as a
+//     decimal script-number
+//
+// Real Example:
+//   - Dash Core rendered an OP_RETURN payload as a decimal script-number
+//     in asm ("OP_RETURN 1347374926" for the bytes "NOOP").
+//     The old asm-based parser would try to hex-decode "1347374926"
+//     and return an empty memo. Using ScriptPubKey.Hex avoids this
+//     formatting ambiguity and correctly recovers the memo bytes.
+//
+// Benefit:
+//   - Hex is the source of truth on-chain, so this path is deterministic:
+//     canonical bytes in, pushdata out, no asm guessing, and it correctly
+//     decodes memos even when asm shows decimal script-numbers.
 func (c *Client) getMemo(tx *btcjson.TxRawResult) (string, error) {
-	var opreturns string
+	var memo strings.Builder
 	for _, vout := range tx.Vout {
-		if strings.EqualFold(vout.ScriptPubKey.Type, "nulldata") {
-			opreturn := strings.Fields(vout.ScriptPubKey.Asm)
-			if len(opreturn) == 2 {
-				opreturns += opreturn[1]
+		if !strings.EqualFold(vout.ScriptPubKey.Type, "nulldata") {
+			continue
+		}
+		if vout.ScriptPubKey.Hex == "" {
+			continue
+		}
+
+		script, err := hex.DecodeString(vout.ScriptPubKey.Hex)
+		if err != nil {
+			return "", fmt.Errorf("fail to decode scriptPubKey hex: %w", err)
+		}
+		pushes, err := txscript.PushedData(script)
+		if err != nil {
+			return "", fmt.Errorf("fail to parse nulldata script: %w", err)
+		}
+		for _, p := range pushes {
+			if len(p) == 0 {
+				continue
 			}
+			memo.Write(p)
 		}
 	}
-	decoded, err := hex.DecodeString(opreturns)
-	if err != nil {
-		return "", fmt.Errorf("fail to decode OP_RETURN string: %s", opreturns)
-	}
-	return string(decoded), nil
+	return memo.String(), nil
 }
 
 // getGas returns "gas" AKA transaction fee for a dash tx (sum vin - sum vout)
@@ -813,6 +929,261 @@ func (c *Client) getGas(tx *btcjson.TxRawResult) (common.Gas, error) {
 	return common.Gas{
 		common.NewCoin(common.DASHAsset, cosmos.NewUint(totalGas)),
 	}, nil
+}
+
+func (c *Client) removeFromMemPoolCache(hash string) {
+	// Drop any tracked InstantSend mempool txid once we see it in a block, so a later
+	// rebroadcast can be processed again if needed.
+	if err := c.temporalStorage.UntrackMempoolTx(hash); err != nil {
+		c.logger.Err(err).Str("txid", hash).Msg("fail to remove from mempool cache")
+	}
+}
+
+// tryAddToMemPoolCache tracks a mempool txid and returns true when the txid is newly added
+// and false when it was already tracked or when there's an error.
+func (c *Client) tryAddToMemPoolCache(hash string) bool {
+	// Track mempool txids to avoid reprocessing the same InstantSend lock multiple times
+	// across scans.
+	exist, err := c.temporalStorage.TrackMempoolTx(hash)
+	if err != nil {
+		c.logger.Err(err).Msgf("fail to add mempool hash to storage")
+	}
+	return exist
+}
+
+// medianUSDValueForDash returns the median USD value (using stable pools) for the given DASH amount.
+func (c *Client) medianUSDValueForDash(amount cosmos.Uint) (cosmos.Uint, error) {
+	usdAssets := common.GetUSDAssets()
+	values := make([]cosmos.Uint, 0, len(usdAssets))
+	if c.poolMgr != nil {
+		for _, usdAsset := range usdAssets {
+			value, err := c.poolMgr.GetValue(common.DASHAsset, usdAsset, amount)
+			if err != nil {
+				c.logger.Debug().Err(err).Str("asset", usdAsset.String()).Msg("fail to fetch USD pool for pricing DASH in USD")
+				continue
+			}
+			if value.IsZero() {
+				continue
+			}
+			values = append(values, value)
+		}
+	}
+	if len(values) == 0 {
+		if common.CurrentChainNetwork == common.MockNet || common.CurrentChainNetwork == common.TestNet {
+			// `amount` is denominated in 1e8 DASH units; return USD in 1e8 units.
+			// Example: 1 DASH (1e8) at $50 => 50e8.
+			return amount.MulUint64(priceDashUSDForSimulationTesting), nil
+		}
+		return cosmos.ZeroUint(), errors.New("no USD pool values available for pricing DASH in USD")
+	}
+	sort.Slice(values, func(i, j int) bool {
+		return values[i].LT(values[j])
+	})
+	mid := len(values) / 2
+	if len(values)%2 == 1 {
+		return values[mid], nil
+	}
+	return values[mid-1].Add(values[mid]).QuoUint64(2), nil
+}
+
+func cosmosAmountToFloat(u cosmos.Uint) float64 {
+	if u.IsZero() {
+		return 0
+	}
+	num := new(big.Float).SetInt(u.BigInt())
+	den := new(big.Float).SetFloat64(float64(common.One))
+	f, _ := num.Quo(num, den).Float64()
+	return f
+}
+
+func (c *Client) updateInstantSendCfg() {
+	// Load InstantSend Enabled mimir override
+	enabled, errMimir := c.bridge.GetMimir(DashInstantSendEnabledMimirKey)
+	if errMimir != nil {
+		c.logger.Err(errMimir).Msg("fail to get DashInstantSendEnabled mimir")
+	} else if enabled >= 0 {
+		c.instantSendCfg.Enabled = enabled > 0
+	}
+	if !c.instantSendCfg.Enabled {
+		return
+	}
+	// Load InstantSend USD threshold mimir override
+	usdThreshold, errMimir := c.bridge.GetMimir(DashInstantSendUSDThresholdMimirKey)
+	if errMimir != nil {
+		c.logger.Err(errMimir).Msg("fail to get DashInstantSendUSDThreshold mimir")
+	} else if usdThreshold >= 0 {
+		c.instantSendCfg.USDThreshold = uint64(usdThreshold)
+	}
+}
+
+// allowInstantSend applies our InstantSend policy for mempool observations.
+//
+// When this returns false, we intentionally do NOT emit the tx via the InstantSend
+// mempool path and instead wait for the normal block-based flow (which is already
+// gated by `GetHeight()` using `getbestchainlock.height`).
+func (c *Client) allowInstantSend(feeRateSatPerVByte float64, age time.Duration, fromAsgard bool, usdValue float64) bool {
+	// Fee-rate gate: avoid treating low-fee txs as final via InstantSend.
+	if c.instantSendCfg.MinFeeRateSatPerVByte > 0 && feeRateSatPerVByte < c.instantSendCfg.MinFeeRateSatPerVByte {
+		return false
+	}
+	// Mempool-age gate: require the tx to be "fresh" when using InstantSend.
+	if c.instantSendCfg.MaxMempoolAge > 0 && age > c.instantSendCfg.MaxMempoolAge {
+		return false
+	}
+	// Skip high-value checks when sender is Asgard.
+	if fromAsgard {
+		return true
+	}
+	// If no threshold is configured, avoid InstantSend for inbound txs.
+	if c.instantSendCfg.USDThreshold == 0 {
+		return false
+	}
+	// If we can't price the tx, fall back to block-based observation.
+	if usdValue <= 0 {
+		return false
+	}
+	// Only allow InstantSend for txs strictly below the high-value threshold.
+	return usdValue < float64(c.instantSendCfg.USDThreshold)
+}
+
+// getInstantSendLocks surfaces InstantSend-locked mempool txs as finalised observations.
+func (c *Client) getInstantSendLocks(height int64) (types.TxIn, error) {
+	// Collect InstantSend-locked transactions from the mempool and surface as finalised
+	// observations so they can flow through the pipeline immediately.
+	txIn := types.TxIn{
+		Chain:                c.GetChain(),
+		MemPool:              false, // allow inbound observation even though not yet in a block
+		Finalised:            true,
+		ConfirmationRequired: 0,
+	}
+
+	usdPerDash := float64(0.0) // remains 0 if InstantSend USDThreshold is 0 -> we skip USD value check
+	if c.instantSendCfg.USDThreshold > 0 {
+		price, err := c.medianUSDValueForDash(cosmos.NewUint(common.One))
+		if err != nil || price.IsZero() {
+			c.logger.Debug().Err(err).Msg("unable to fetch DASH/USD price, instant-send falls back to blocks")
+		} else {
+			usdPerDash = cosmosAmountToFloat(price)
+			c.logger.Debug().Float64("dash_price", usdPerDash).Msg("Instant-send DASH/USD price calculated")
+		}
+	}
+
+	mempool, err := c.client.GetRawMempoolVerbose()
+	if err != nil {
+		return txIn, fmt.Errorf("fail to get verbose mempool: %w", err)
+	}
+
+	// Drop any tracked mempool txids that are no longer present to avoid skipping
+	// re-broadcasts or leaking cache entries indefinitely.
+	if err := c.temporalStorage.PruneMempoolTx(func(txid string) bool {
+		_, ok := mempool[txid]
+		return !ok
+	}); err != nil {
+		c.logger.Err(err).Msg("fail to prune stale mempool cache")
+	}
+
+	maxWorker := c.cfg.ParallelMempoolScan
+	if maxWorker <= 0 {
+		maxWorker = 5
+	}
+	g, ctx := errgroup.WithContext(context.Background())
+	sem := semaphore.NewWeighted(int64(maxWorker))
+	var mu sync.Mutex
+
+	for hash := range mempool {
+		h := hash
+
+		g.Go(
+			func() error {
+				if err := sem.Acquire(ctx, 1); err != nil {
+					return err
+				}
+				defer sem.Release(1)
+
+				txHash, err := chainhash.NewHashFromStr(h)
+				if err != nil {
+					c.logger.Err(err).Msgf("invalid tx hash in mempool: %s", h)
+					return nil
+				}
+
+				rawTx, err := c.client.GetRawTransactionVerbose(txHash)
+				if err != nil {
+					c.logger.Err(err).Str("txid", h).Msg("fail to fetch instantsend tx")
+					return nil
+				}
+
+				if !rawTx.InstantLock && !rawTx.InstantLockInternal {
+					return nil
+				}
+
+				entry := mempool[h]
+				feeRateSatPerVByte := 0.0
+				if entry.Vsize > 0 {
+					feeRateSatPerVByte = entry.Fee * 1e8 / float64(entry.Vsize)
+				}
+				age := time.Duration(0)
+				if entry.Time > 0 {
+					age = time.Since(time.Unix(entry.Time, 0))
+				}
+
+				// Skip if we've already processed this instant-locked mempool tx.
+				if !c.tryAddToMemPoolCache(h) {
+					return nil
+				}
+
+				txInItem, err := c.getTxIn(rawTx, height)
+				if err != nil {
+					c.logger.Debug().Err(err).Str("txid", h).Msg("fail to build TxInItem for instantsend")
+					return nil
+				}
+				if txInItem.IsEmpty() {
+					return nil
+				}
+
+				// Skip if it's not an inbound tx - the destination is not an asgard address.
+				if !c.isAsgardAddress(txInItem.To) {
+					return nil
+				}
+
+				if len(txInItem.Coins) == 0 {
+					return nil
+				}
+
+				fromAsgard := c.isAsgardAddress(txInItem.Sender)
+				// Enforce InstantSend policy: high-value/fee/age rules fall back to block path.
+				usdValueFloat := 0.0
+				if usdPerDash > 0 {
+					usdValueFloat = cosmosAmountToFloat(txInItem.Coins[0].Amount) * usdPerDash
+				}
+				if !c.allowInstantSend(feeRateSatPerVByte, age, fromAsgard, usdValueFloat) {
+					c.logger.Debug().Str("txid", h).Msg("instantsend tx did not meet policy; waiting for block")
+					return nil
+				}
+
+				if cnt := c.m.GetCounter(metrics.DashInstantSendObserved); cnt != nil {
+					cnt.Inc()
+				}
+
+				// Mark as observed to avoid duplicate reporting once it lands in a block.
+				if _, err = c.temporalStorage.TrackObservedTx(txInItem.Tx, height); err == nil {
+					mu.Lock()
+					txIn.TxArray = append(txIn.TxArray, &txInItem)
+					mu.Unlock()
+				} else {
+					c.logger.Err(err).Str("txid", h).Msg("fail to track observed instantsend tx")
+				}
+
+				return nil
+			},
+		)
+	}
+
+	if err := g.Wait(); err != nil {
+		c.logger.Err(err).Msg("fail to fetch instantsend locks from mempool")
+	}
+
+	txIn.Count = strconv.Itoa(len(txIn.TxArray))
+	return txIn, nil
 }
 
 // registerAddressInWalletAsWatch make a RPC call to import the address relevant to the given pubkey
@@ -864,73 +1235,17 @@ func (c *Client) RegisterPublicKey(pkey common.PubKey) error {
 	return c.registerAddressInWalletAsWatch(pkey)
 }
 
-func (c *Client) getCoinbaseValue(blockHeight int64) (int64, error) {
-	result, err := c.getBlock(blockHeight)
-	if err != nil {
-		return 0, fmt.Errorf("fail to get block verbose tx: %w", err)
-	}
-	for _, tx := range result.Tx {
-		if len(tx.Vin) == 1 && tx.Vin[0].IsCoinBase() {
-			total := float64(0)
-			for _, opt := range tx.Vout {
-				total += opt.Value
-			}
-			amt, err := dashutil.NewAmount(total)
-			if err != nil {
-				return 0, fmt.Errorf("fail to parse amount: %w", err)
-			}
-			return int64(amt), nil
-		}
-	}
-	return 0, fmt.Errorf("fail to get coinbase value")
-}
-
-// getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to THORChain
-func (c *Client) getBlockRequiredConfirmation(txIn types.TxIn, height int64) (int64, error) {
-	totalTxValue := txIn.GetTotalTransactionValue(common.DASHAsset, c.asgardAddresses)
-	totalFeeAndSubsidy, err := c.getCoinbaseValue(height)
-	if err != nil {
-		c.logger.Err(err).Msgf("fail to get coinbase value")
-	}
-	if totalFeeAndSubsidy == 0 {
-		cbValue, err := dashutil.NewAmount(c.chain.DefaultCoinbase())
-		if err != nil {
-			return 0, fmt.Errorf("fail to get default coinbase value: %w", err)
-		}
-		totalFeeAndSubsidy = int64(cbValue)
-	}
-	confirm := totalTxValue.QuoUint64(uint64(totalFeeAndSubsidy)).Uint64()
-	c.logger.Info().Msgf("totalTxValue:%s,total fee and Subsidy:%d,confirmation:%d", totalTxValue, totalFeeAndSubsidy, confirm)
-	return int64(confirm), nil
-}
-
 // GetConfirmationCount Dash blocks which have been chainlocked can be
-// considered instantly confirmed, all other blocks are ignored. Therefore,
-// this check doesn't apply to Dash.
-func (c *Client) GetConfirmationCount(txIn types.TxIn) int64 {
-	if len(txIn.TxArray) == 0 {
-		return 0
-	}
-	blockHeight := txIn.TxArray[0].BlockHeight
-	rawBlock, err := c.getBlock(blockHeight)
-	if err != nil {
-		c.logger.Err(err).Msg("fail to get block confirmation, dashd rpc failed")
-		return 0
-	}
-	if rawBlock.Chainlock {
-		return 0
-	}
-	confirm, err := c.getBlockRequiredConfirmation(txIn, blockHeight)
-	c.logger.Info().Msgf("confirmation required: %d", confirm)
-	if err != nil {
-		c.logger.Err(err).Msg("fail to get block confirmation ")
-		return 0
-	}
-	return confirm
+// considered instantly confirmed.
+// As we use getbestchainlock.height to determine the latest chainlocked block height,
+// we can safely return 0 here as all txs observed from blocks <= getbestchainlock.height are chainlocked.
+func (c *Client) GetConfirmationCount(_ types.TxIn) int64 {
+	return 0
 }
 
+// As we use getbestchainlock.height to determine the latest chainlocked block height,
+// we can safely return true here as all txs observed from blocks <= getbestchainlock.height are chainlocked.
 func (c *Client) ConfirmationCountReady(_ types.TxIn) bool {
-	// By this point all the txIn transactions should have been chainlocked already.
 	return true
 }
 
@@ -950,38 +1265,78 @@ func (c *Client) GetVaultLock(vaultPubKey string) *sync.Mutex {
 
 // ShouldReportSolvency based on the given block height , should the client report solvency to THORNode
 func (c *Client) ShouldReportSolvency(height int64) bool {
-	return height-c.lastSolvencyCheckHeight > 5
+	return height-c.lastSolvencyCheckHeight.Load() > 5
 }
 
-func (c *Client) ReportSolvency(dashBlockHeight int64) error {
-	if !c.ShouldReportSolvency(dashBlockHeight) {
+func (c *Client) ReportSolvency(height int64) error {
+	if !c.ShouldReportSolvency(height) {
 		return nil
 	}
+	// fetch all asgard vaults
 	asgardVaults, err := c.bridge.GetAsgards()
 	if err != nil {
-		return fmt.Errorf("fail to get asgards,err: %w", err)
+		return fmt.Errorf("fail to get asgards: %w", err)
 	}
-	for _, asgard := range asgardVaults {
-		acct, err := c.GetAccount(asgard.PubKey, nil)
+
+	currentGasFee := cosmos.NewUint(3 * EstimateAverageTxSize * c.lastFeeRate.Load())
+
+	// report insolvent asgard vaults,
+	// or else all if the chain is halted and all are solvent
+	msgs := make([]types.Solvency, 0, len(asgardVaults))
+	solventMsgs := make([]types.Solvency, 0, len(asgardVaults))
+	checkedVaults := 0
+	for i := range asgardVaults {
+		var acct common.Account
+		acct, err = c.GetAccount(asgardVaults[i].PubKey, nil)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*EstimateAverageTxSize*c.lastFeeRate)) && c.IsBlockScannerHealthy() {
-			// when vault is solvent , don't need to report solvency
+		checkedVaults++
+
+		msg := types.Solvency{
+			Height: height,
+			Chain:  c.cfg.ChainID,
+			PubKey: asgardVaults[i].PubKey,
+			Coins:  acct.Coins,
+		}
+
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgardVaults[i], currentGasFee) {
+			solventMsgs = append(solventMsgs, msg) // Solvent-vault message
 			continue
 		}
+		msgs = append(msgs, msg) // Insolvent-vault message
+	}
+
+	// Only if the block scanner is unhealthy (e.g. solvency-halted) and all vaults are solvent,
+	// report that all the vaults are solvent.
+	// If there are any insolvent vaults, report only them.
+	// Not reporting both solvent and insolvent vaults is to avoid noise (spam):
+	// Reporting both could halt-and-unhalt SolvencyHalt in the same MAYA block
+	// (resetting its height), plus making it harder to know at a glance from solvency reports which vaults were insolvent.
+	//
+	// Note: only report "all solvent" when every vault was successfully checked,
+	// to avoid clearing a solvency halt on partial data.
+	solvent := false
+	if !c.IsBlockScannerHealthy() && checkedVaults == len(asgardVaults) && len(solventMsgs) == len(asgardVaults) {
+		msgs = solventMsgs
+		solvent = true
+	}
+
+	for i := range msgs {
+		c.logger.Info().
+			Stringer("asgard", msgs[i].PubKey).
+			Interface("coins", msgs[i].Coins).
+			Bool("solvent", solvent).
+			Msg("reporting solvency")
+
+		// send solvency to mayachain via global queue consumed by the observer
 		select {
-		case c.globalSolvencyQueue <- types.Solvency{
-			Height: dashBlockHeight,
-			Chain:  common.DASHChain,
-			PubKey: asgard.PubKey,
-			Coins:  acct.Coins,
-		}:
+		case c.globalSolvencyQueue <- msgs[i]:
 		case <-time.After(constants.MayachainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to MAYAChain, timeout")
+			c.logger.Warn().Msgf("timeout sending solvency to mayachain")
 		}
 	}
-	c.lastSolvencyCheckHeight = dashBlockHeight
+	c.lastSolvencyCheckHeight.Store(height)
 	return nil
 }

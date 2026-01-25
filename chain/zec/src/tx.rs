@@ -39,15 +39,14 @@ use zcash_transparent::{
     // Replaces zcash_primitives::transaction::sighash::SIGHASH_ALL
     sighash::SIGHASH_ALL,
 };
-use zcash_script::script::Code;
+use zcash_script::script::{Code, Evaluable};
 
-#[cfg(feature = "shielded")]
 use orchard::{
-    builder::BundleType, bundle::Flags, keys::OutgoingViewingKey, value::NoteValue, Proof,
+    bundle::Flags, value::NoteValue, keys::OutgoingViewingKey,
+    builder::BundleType, Proof,
 };
-#[cfg(feature = "shielded")]
 use sapling::{note_encryption::Zip212Enforcement, Anchor};
-#[cfg(feature = "shielded")]
+
 use zcash_proofs::prover::LocalTxProver;
 
 // Restored Sapling and Orchard imports
@@ -187,21 +186,13 @@ fn populate_output_scripts(outputs: &mut [Output], network: Network) {
 }
 
 pub fn transparent_script(address: String, network: Network) -> Result<String, ZecError> {
-    use zcash_script::script::Evaluable;
-
     let recipient =
         Address::decode(&network, &address).ok_or(ZecError::InvalidAddress(address.clone()))?;
     match recipient {
-        Address::Transparent(t) => {
-            // script() returns PubKey which is Component<Opcode>, implements Evaluable
-            let bytes = t.script().to_bytes();
-            Ok(hex::encode(bytes))
-        },
+        Address::Transparent(t) => Ok(hex::encode(t.script().to_bytes())),
         Address::Unified(u) => {
             if let Some(&t) = u.transparent() {
-                // script() returns PubKey which is Component<Opcode>, implements Evaluable
-                let bytes = t.script().to_bytes();
-                Ok(hex::encode(bytes))
+                Ok(hex::encode(t.script().to_bytes()))
             } else {
                 Err(ZecError::GenericError(
                     "Unified address has no transparent receiver".into(),
@@ -293,10 +284,7 @@ pub fn apply_signatures(
         signature_hash(&unauthed_tx, &SignableInput::Shielded, &txid_parts);
 
     // 2) Authorize Sapling (outputs-only => no spends => empty asks)
-    #[cfg(feature = "shielded")]
     let mut rng = OsRng;
-    #[cfg(not(feature = "shielded"))]
-    let rng = OsRng;
     let sapling_auth = unauthed_tx
         .sapling_bundle()
         .cloned()
@@ -307,9 +295,7 @@ pub fn apply_signatures(
         .transpose()
         .map_err(|e| ZecError::GenericError(format!("Sapling authorize failed: {e}")))?;
 
-    #[cfg(feature = "shielded")]
     let orchard_prover = crate::config::orchard_prover()?;
-    #[cfg(feature = "shielded")]
     let orchard_auth = unauthed_tx
         .orchard_bundle()
         .cloned()
@@ -320,8 +306,6 @@ pub fn apply_signatures(
         .transpose()
         .map_err(|e| ZecError::GenericError(format!("Orchard authorize failed: {e}")))?;
 
-    #[cfg(not(feature = "shielded"))]
-    let orchard_auth = None;
 
     // Reconstruct the transaction with the signed transparent bundle
     // and other bundles from the original unauthed_tx
@@ -375,7 +359,6 @@ pub fn get_ovk(pubkey: Vec<u8>) -> Result<Vec<u8>, ZecError> {
     Ok(ovk)
 }
 
-#[cfg(feature = "shielded")]
 #[derive(serde::Serialize)]
 struct PtxSeedView<'a> {
     height: u32,
@@ -386,7 +369,6 @@ struct PtxSeedView<'a> {
     network: u8, // 0=Main, 1=Test, 2=Regtest
 }
 
-#[cfg(feature = "shielded")]
 fn rng_from_ptx(ptx: &PartialTx, network: Network) -> Result<ChaCha20Rng, ZecError> {
     let network_id = match network {
         Network::Main => 0,
@@ -420,10 +402,9 @@ fn build_unauthorized_tx(
     network: Network,
 ) -> Result<TransactionData<zcash_primitives::transaction::Unauthorized>, ZecError> {
     // Use canonical subset seeding to avoid changes when PartialTx is mutated
-    #[cfg(feature = "shielded")]
     let mut tx_rng = rng_from_ptx(ptx, network)?;
-    #[cfg(feature = "shielded")]
-    let ovk = get_ovk(vault.clone())?; // used as OVK for Sapling/Orchard outputs
+    // Use all-zeros OVK for customer outputs to enable public memo recovery
+    let zero_ovk = [0u8; 32];
 
     let pk = PublicKey::from_slice(&vault).map_err(|e| ZecError::InvalidVaultPubkey(e.into()))?;
 
@@ -444,7 +425,6 @@ fn build_unauthorized_tx(
     }
 
     // Shielded outputs-only builders (no shielded spends)
-    #[cfg(feature = "shielded")]
     let mut sbuilder = sapling::builder::Builder::new(
         Zip212Enforcement::On,
         sapling::builder::BundleType::Transactional {
@@ -452,7 +432,6 @@ fn build_unauthorized_tx(
         },
         sapling::Anchor::empty_tree(), // fine if no Sapling spends
     );
-    #[cfg(feature = "shielded")]
     let mut obuilder = orchard::builder::Builder::new(
         orchard::builder::BundleType::Transactional {
             flags: Flags::ENABLED,
@@ -461,75 +440,79 @@ fn build_unauthorized_tx(
         orchard::Anchor::empty_tree(), // fine if no Orchard spends
     );
 
-    // Route each output via handle_receiver (OP_RETURN only for T; empty memos for shielded)
+    // Route each output via handle_receiver (shielded memos inline; transparent memo appended last)
+    let mut transparent_memo: Option<String> = None;
     for o in &ptx.outputs {
         let recipient = Address::decode(&network, &o.address)
             .ok_or(ZecError::InvalidAddress(o.address.clone()))?;
 
-        #[cfg(feature = "shielded")]
-        let mut hr = |rx: Receiver| {
+        let mut hr = |rx: Receiver, memo: &str| {
             handle_receiver(
                 rx,
                 o.amount,
-                &o.memo,
-                &ovk,
+                memo,
+                &zero_ovk,
                 &mut tbuilder,
                 &mut sbuilder,
                 &mut obuilder,
             )
         };
 
-        #[cfg(not(feature = "shielded"))]
-        let mut hr =
-            |rx: Receiver| handle_receiver_transparent_only(rx, o.amount, &o.memo, &mut tbuilder);
-
         match recipient {
-            Address::Tex(_) => return Err(ZecError::InvalidAddress(o.address.clone())),
-            Address::Transparent(t) => hr(Receiver::Transparent(t))?,
-            #[cfg(feature = "shielded")]
-            Address::Sapling(s) => hr(Receiver::Sapling(s))?,
-            #[cfg(not(feature = "shielded"))]
-            Address::Sapling(_) => {
-                return Err(ZecError::GenericError(
-                    "Sapling outputs not supported in production".into(),
-                ))
-            }
-            Address::Unified(u) => {
-                #[cfg(feature = "shielded")]
-                {
-                    if let Some(&o) = u.orchard() {
-                        hr(Receiver::Orchard(o))?;
-                    } else if let Some(&s) = u.sapling() {
-                        hr(Receiver::Sapling(s))?;
-                    } else if let Some(&t) = u.transparent() {
-                        hr(Receiver::Transparent(t))?;
-                    } else {
+            // it's safe to enable TEX here as caller validates recipient addresses with versioned validation
+            Address::Tex(_) | Address::Transparent(_) => {
+                let t = recipient.to_transparent_address().ok_or_else(|| {
+                    ZecError::GenericError("TEX/transparent address missing payload".into())
+                })?;
+                if !o.memo.is_empty() {
+                    if transparent_memo.is_some() {
                         return Err(ZecError::GenericError(
-                            "Unified address has no usable receiver".into(),
+                            "multiple transparent memos are not supported".into(),
                         ));
                     }
+                    transparent_memo = Some(o.memo.clone());
                 }
-                #[cfg(not(feature = "shielded"))]
-                {
-                    if let Some(&t) = u.transparent() {
-                        hr(Receiver::Transparent(t))?;
-                    } else {
-                        return Err(ZecError::GenericError(
-                            "Only transparent receivers supported in production".into(),
-                        ));
+                hr(Receiver::Transparent(t), "")?;
+            }
+            Address::Sapling(s) => hr(Receiver::Sapling(s), &o.memo)?,
+            Address::Unified(u) => {
+                if let Some(&orch) = u.orchard() {
+                    hr(Receiver::Orchard(orch), &o.memo)?;
+                } else if let Some(&sap) = u.sapling() {
+                    hr(Receiver::Sapling(sap), &o.memo)?;
+                } else if let Some(&taddr) = u.transparent() {
+                    if !o.memo.is_empty() {
+                        if transparent_memo.is_some() {
+                            return Err(ZecError::GenericError(
+                                "multiple transparent memos are not supported".into(),
+                            ));
+                        }
+                        transparent_memo = Some(o.memo.clone());
                     }
+                    hr(Receiver::Transparent(taddr), "")?;
+                } else {
+                    return Err(ZecError::GenericError(
+                        "Unified address has no usable receiver".into(),
+                    ));
                 }
             }
         }
+    }
+
+    if let Some(memo) = transparent_memo {
+        if memo.len() > 80 {
+            return Err(ZecError::GenericError("OP_RETURN memo > 80 bytes".into()));
+        }
+        tbuilder
+            .add_null_data_output(memo.as_bytes())
+            .map_err(to_zecerror(anyhow!("Cannot add transparent memo")))?;
     }
 
     // Build bundles
     let tbundle = tbuilder.build();
 
     // --- S A P L I N G ---
-    #[cfg(feature = "shielded")]
     let sapling_prover = crate::config::sapling_prover()?;
-    #[cfg(feature = "shielded")]
     let sbundle: Option<
         sapling::Bundle<
             sapling::builder::InProgress<sapling::builder::Proven, sapling::builder::Unsigned>,
@@ -546,11 +529,8 @@ fn build_unauthorized_tx(
             ubundle.create_proofs(sapling_prover, sapling_prover, &mut tx_rng, ())
         });
 
-    #[cfg(not(feature = "shielded"))]
-    let sbundle = None;
 
     // --- O R C H A R D ---
-    #[cfg(feature = "shielded")]
     let obundle: Option<
         orchard::Bundle<
             orchard::builder::InProgress<
@@ -564,11 +544,8 @@ fn build_unauthorized_tx(
         .map_err(|e| ZecError::GenericError(format!("Cannot build orchard bundle: {e}")))?
         .map(|(ubundle_unproven, _meta)| ubundle_unproven); // Just use the unproven bundle
 
-    #[cfg(not(feature = "shielded"))]
-    let obundle = None;
 
     // (Optional) static type check — only when shielded is enabled
-    #[cfg(feature = "shielded")]
     let _: Option<
         orchard::Bundle<
             <Unauthorized as Authorization>::OrchardAuth,
@@ -596,7 +573,6 @@ fn build_unauthorized_tx(
     ))
 }
 
-#[cfg(feature = "shielded")]
 fn handle_receiver(
     receiver: Receiver,
     amount: u64,
@@ -606,8 +582,6 @@ fn handle_receiver(
     sbuilder: &mut sapling::builder::Builder,
     obuilder: &mut orchard::builder::Builder,
 ) -> Result<(), ZecError> {
-    // Always empty memo for Sapling & Orchard
-    let empty_memo = zcash_protocol::memo::MemoBytes::from(zcash_protocol::memo::Memo::Empty);
     match receiver {
         Receiver::Transparent(transparent_address) => {
             let amount = Zatoshis::from_u64(amount).unwrap();
@@ -623,62 +597,57 @@ fn handle_receiver(
                     .map_err(to_zecerror(anyhow!("Cannot add transparent memo")))?;
             }
         }
-        #[cfg(feature = "shielded")]
         Receiver::Sapling(payment_address) => {
+            let ovk_bytes = to_ba(ovk)?;
+            let memo_bytes = memo_bytes_for_shielded_output(memo)?;
             sbuilder
                 .add_output(
-                    Some(sapling::keys::OutgoingViewingKey(to_ba(ovk)?)),
+                    Some(sapling::keys::OutgoingViewingKey(ovk_bytes)),
                     payment_address,
                     sapling::value::NoteValue::from_raw(amount),
-                    empty_memo.into_bytes(),
+                    memo_bytes.into_bytes(),
                 )
                 .map_err(|e| ZecError::GenericError(e.to_string()))?;
         }
-        #[cfg(feature = "shielded")]
         Receiver::Orchard(address) => {
+            let ovk_bytes = to_ba(ovk)?;
+            let memo_bytes = memo_bytes_for_shielded_output(memo)?;
             obuilder
                 .add_output(
-                    Some(OutgoingViewingKey::from(to_ba(ovk)?)),
+                    Some(OutgoingViewingKey::from(ovk_bytes)),
                     address,
                     NoteValue::from_raw(amount),
-                    empty_memo.into_bytes(),
+                    memo_bytes.into_bytes(),
                 )
                 .map_err(|e| ZecError::GenericError(e.to_string()))?;
-        } // Other variants are handled above; this arm does not compile in non-regtest builds.
+        }
     }
 
     Ok::<_, ZecError>(())
 }
 
-#[cfg(not(feature = "shielded"))]
-fn handle_receiver_transparent_only(
-    receiver: Receiver,
-    amount: u64,
-    memo: &str,
-    tbuilder: &mut TransparentBuilder,
-) -> Result<(), ZecError> {
-    match receiver {
-        Receiver::Transparent(transparent_address) => {
-            let amount = Zatoshis::from_u64(amount).unwrap();
-            tbuilder
-                .add_output(&transparent_address, amount)
-                .map_err(to_zecerror(anyhow!("Cannot add transparent output")))?;
-            if !memo.is_empty() {
-                if memo.len() > 80 {
-                    return Err(ZecError::GenericError("OP_RETURN memo > 80 bytes".into()));
-                }
-                tbuilder
-                    .add_null_data_output(memo.as_bytes())
-                    .map_err(to_zecerror(anyhow!("Cannot add transparent memo")))?;
-            }
-        }
-        _ => {
-            return Err(ZecError::GenericError(
-                "Shielded outputs not supported in production".into(),
-            ));
-        }
+fn memo_bytes_for_shielded_output(memo: &str) -> Result<MemoBytes, ZecError> {
+    if memo.is_empty() {
+        return Ok(MemoBytes::from(Memo::Empty));
     }
-    Ok(())
+
+    let memo_bytes = memo.as_bytes();
+    if memo_bytes.len() > 512 {
+        return Err(ZecError::InvalidMemo(
+            memo.to_string(),
+            anyhow!("shielded memo exceeds 512 bytes"),
+        ));
+    }
+
+    let mut padded = [0u8; 512];
+    padded[..memo_bytes.len()].copy_from_slice(memo_bytes);
+
+    MemoBytes::from_bytes(&padded).map_err(|e| {
+        ZecError::InvalidMemo(
+            memo.to_string(),
+            anyhow!("failed to encode memo bytes: {e}"),
+        )
+    })
 }
 
 pub fn compute_txid(vault: Vec<u8>, ptx: PartialTx, network: Network) -> Result<String, ZecError> {

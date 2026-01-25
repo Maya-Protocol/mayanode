@@ -448,8 +448,8 @@ func (tos *TxOutStorageV120) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			parts := strings.SplitN(inboundVoter.Tx.Tx.Memo, "|", 2)
 			if len(parts) == 2 {
 				toi.Memo = fmt.Sprintf("%s|%s", toi.Memo, parts[1])
-				if len(toi.Memo) > constants.MaxMemoSize {
-					toi.Memo = toi.Memo[:constants.MaxMemoSize]
+				if len(toi.Memo) > constants.MaxMayaMemoSizeV1 {
+					toi.Memo = toi.Memo[:constants.MaxMayaMemoSizeV1]
 				}
 			}
 		}
@@ -468,8 +468,8 @@ func (tos *TxOutStorageV120) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 	}
 
 	signingTransactionPeriod := tos.constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
-	transactionFeeRune := tos.gasManager.GetFee(ctx, toi.Chain, common.BaseAsset())
-	transactionFeeAsset := tos.gasManager.GetFee(ctx, toi.Chain, toi.Coin.Asset)
+	transactionFeeRune := tos.gasManager.GetFeeDeprecated(ctx, toi.Chain, common.BaseAsset())
+	transactionFeeAsset := tos.gasManager.GetFeeDeprecated(ctx, toi.Chain, toi.Coin.Asset)
 	maxGasAsset, err := tos.gasManager.GetMaxGas(ctx, toi.Chain)
 	if err != nil {
 		ctx.Logger().Error("fail to get max gas asset", "error", err)

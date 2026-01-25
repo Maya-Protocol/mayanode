@@ -31,7 +31,10 @@ import (
 // Config
 ////////////////////////////////////////////////////////////////////////////////////////
 
-const ContractGasLimit = 3000000
+const (
+	ContractGasLimit = 3000000
+	minGasPriceWei   = int64(20 * 1e9) // 20 gwei floor to keep insolvency burn large enough on devnets
+)
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Init
@@ -192,14 +195,23 @@ func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, 
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func (c *Client) GetAccount(pk *common.PubKey) (*common.Account, error) {
+	address := c.address
+	if pk != nil {
+		var err error
+		address, err = pk.GetAddress(c.chain)
+		if err != nil {
+			return nil, fmt.Errorf("fail to get address from pubkey(%s): %w", pk, err)
+		}
+	}
+
 	// get nonce
-	nonce, err := c.rpc.PendingNonceAt(ctx(), ecommon.HexToAddress(c.address.String()))
+	nonce, err := c.rpc.PendingNonceAt(ctx(), ecommon.HexToAddress(address.String()))
 	if err != nil {
 		return nil, fmt.Errorf("fail to get account nonce: %w", err)
 	}
 
 	// get balance
-	balance, err := c.rpc.BalanceAt(ctx(), ecommon.HexToAddress(c.address.String()), nil)
+	balance, err := c.rpc.BalanceAt(ctx(), ecommon.HexToAddress(address.String()), nil)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get account balance: %w", err)
 	}
@@ -218,7 +230,7 @@ func (c *Client) GetAccount(pk *common.PubKey) (*common.Account, error) {
 		// get balance
 		abi := ERC20ABI()
 		var data []byte
-		data, err = abi.Pack("balanceOf", ecommon.HexToAddress(c.address.String()))
+		data, err = abi.Pack("balanceOf", ecommon.HexToAddress(address.String()))
 		if err != nil {
 			log.Error().Err(err).Msg("error packing balanceOf")
 			continue
@@ -289,6 +301,10 @@ func (c *Client) signTx(txData *etypes.LegacyTx) ([]byte, error) {
 	gasPrice, err := c.rpc.SuggestGasPrice(ctx())
 	if err != nil {
 		return nil, fmt.Errorf("fail to get gas price: %w", err)
+	}
+	// enforce a gas price floor so test burns stay meaningful on low-price mocknet/devent
+	if gasPrice.Cmp(big.NewInt(minGasPriceWei)) < 0 {
+		gasPrice = big.NewInt(minGasPriceWei)
 	}
 
 	// set nonce and gas price
@@ -362,6 +378,18 @@ func (c *Client) BroadcastTx(signed []byte) (string, error) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
+// GetHeight
+////////////////////////////////////////////////////////////////////////////////////////
+
+func (c *Client) GetHeight() (int64, error) {
+	height, err := c.rpc.BlockNumber(ctx())
+	if err != nil {
+		return 0, fmt.Errorf("fail to get latest block number: %w", err)
+	}
+	return int64(height), nil
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
 // Custom EVM Client Methods
 ////////////////////////////////////////////////////////////////////////////////////////
 
@@ -422,4 +450,44 @@ func (c *Client) IsContractDeployed(address string) (bool, error) {
 		return false, fmt.Errorf("fail to get code for token address %s, err: %w", address, err)
 	}
 	return len(code) > 0, nil
+}
+
+func (c *Client) GetVaultAllowance(router, vault common.Address, asset common.Asset) (cosmos.Uint, error) {
+	// build contract read call
+	routerAddr := ecommon.HexToAddress(router.String())
+	vaultAddr := ecommon.HexToAddress(vault.String())
+	tokens := Tokens(asset.Chain)
+	token, exists := tokens[asset]
+	if !exists {
+		return cosmos.ZeroUint(), fmt.Errorf("token %s not found in chain %s token list", asset, asset.Chain)
+	}
+
+	tokenAddr := ecommon.HexToAddress(token.Address)
+	abi := RouterABI()
+	data, err := abi.Pack("vaultAllowance", vaultAddr, tokenAddr)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to pack vaultAllowance call: %w", err)
+	}
+
+	// read the contract
+	result, err := c.rpc.CallContract(ctx(), ethereum.CallMsg{
+		To:   &routerAddr,
+		Data: data,
+	}, nil)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to call contract: %w", err)
+	}
+
+	// extract the allowance
+	allowance := new(big.Int)
+	allowance.SetBytes(result)
+
+	// convert balance from decimals to 1e8
+	allowance.Mul(allowance, big.NewInt(common.One))
+	allowance.Div(allowance, big.NewInt(1).Exp(big.NewInt(10), big.NewInt(int64(token.Decimals)), nil))
+	return cosmos.NewUintFromBigInt(allowance), nil
+}
+
+func (c *Client) RPCClient() *ethclient.Client {
+	return c.rpc
 }

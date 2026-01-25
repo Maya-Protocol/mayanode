@@ -117,11 +117,13 @@ func (p *pipeline) SpawnSignings(s pipelineSigner, bridge mayaclient.MayachainBr
 				items[i].SignedTx = nil
 			}
 			log.Error().
+				Str("tag", signFlowTag).
 				Interface("items", items).
 				Msg("found multiple retry items for vault/chain")
 		} else {
 			itemsToSign = append(itemsToSign, items[0])
 			log.Warn().
+				Str("tag", signFlowTag).
 				Interface("items", items).
 				Msg("found retry items")
 		}
@@ -179,6 +181,7 @@ func (p *pipeline) SpawnSignings(s pipelineSigner, bridge mayaclient.MayachainBr
 		vault, err := bridge.GetVault(item.TxOutItem.VaultPubKey.String())
 		if err != nil {
 			log.Err(err).
+				Str("tag", signFlowTag).
 				Stringer("vault_pubkey", item.TxOutItem.VaultPubKey).
 				Stringer("vault_pubkey_eddsa", item.TxOutItem.VaultPubKeyEddsa).
 				Msg("failed to get tx out item vault")

@@ -87,6 +87,8 @@ func (h SendHandler) handle(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, er
 	ctx.Logger().Info("receive MsgSend", "from", msg.FromAddress, "to", msg.ToAddress, "coins", msg.Amount)
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // MayaAutoBuyer
+		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")): // gasless-tx
 		return h.handleV124(ctx, msg)
 	case version.GTE(semver.MustParse("0.1.0")):
@@ -96,7 +98,7 @@ func (h SendHandler) handle(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, er
 	}
 }
 
-func (h SendHandler) handleV124(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, error) {
+func (h SendHandler) handleV127(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, error) {
 	if h.mgr.Keeper().IsChainHalted(ctx, common.BASEChain) {
 		return nil, fmt.Errorf("unable to use MsgSend while chain is halted")
 	}
@@ -163,9 +165,9 @@ func (h SendHandler) handleV124(ctx cosmos.Context, msg MsgSend) (*cosmos.Result
 		ctx.Logger().Debug("swapped gas fee sent to asgard", "gas", gas, "newGas", newGas)
 	}
 
-	// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
-	newGas, mayaGas := CalculateMayaFundPercentage(newGas, h.mgr)
-	ctx.Logger().Debug("calculated gas fee", "newGas", newGas, "mayaGas", mayaGas)
+	// Calculate Maya Fund and Maya Auto Buyer -->  gasFee = 89%, Maya Fund = 10%, Maya Auto Buyer = 1%
+	newGas, mayaGas, mayaAutoBuyerGas := CalculateGasFeeDistribution(newGas, h.mgr)
+	ctx.Logger().Debug("calculated gas fee", "newGas", newGas, "mayaGas", mayaGas, "mayaAutoBuyerGas", mayaAutoBuyerGas)
 
 	// send newGas to reserve
 	sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.FromAddress, ReserveName, common.NewCoins(newGas))
@@ -177,6 +179,12 @@ func (h SendHandler) handleV124(ctx cosmos.Context, msg MsgSend) (*cosmos.Result
 	sdkErr = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.FromAddress, MayaFund, common.NewCoins(mayaGas))
 	if sdkErr != nil {
 		return nil, fmt.Errorf("unable to send gas to maya fund: %w", sdkErr)
+	}
+
+	// send corresponding fees to Maya Auto Buyer
+	sdkErr = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.FromAddress, MayaAutoBuyerName, common.NewCoins(mayaAutoBuyerGas))
+	if sdkErr != nil {
+		return nil, fmt.Errorf("unable to send gas to maya auto buyer: %w", sdkErr)
 	}
 
 	sdkErr = h.mgr.Keeper().SendCoins(ctx, msg.FromAddress, msg.ToAddress, msg.Amount)

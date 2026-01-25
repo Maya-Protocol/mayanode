@@ -38,6 +38,13 @@ import (
 const (
 	regtestVaultPrivKeyHex = "8a74dce839bc2228428ed5de3c2edbabb5c9713f5e6eeb808f9c56640921c6c9" // value from maya_zcash regtest (func TestApplySignatures) - vault_sk
 	regtestVaultPubKeyHex  = "03c622fa3be76cd25180d5a61387362181caca77242023be11775134fd37f403f7"
+	testInboundTxIDHex     = "40be04a422716946e901ee1fb758d932325811edd7321054bfb71d1a4a7fec26"
+	testOutboundTxIDHex    = "e56420fd3c149e25c9795dcc93aa97d4af780d221ae5f7d47d3063b15cf6977f"
+)
+
+var (
+	testInboundMemo  = mem.NewOutboundMemo(common.TxID(testInboundTxIDHex)).String()
+	testOutboundMemo = mem.NewOutboundMemo(common.TxID(testOutboundTxIDHex)).String()
 )
 
 func createP2PKHScript(pubKey []byte) (string, error) {
@@ -309,6 +316,8 @@ func (s *ZcashSuite) TestSignClientPK(c *C) {
 }
 
 func (s *ZcashSuite) TestSignTx(c *C) {
+	inHash := common.TxID("40be04a422716946e901ee1fb758d932325811edd7321054bfb71d1a4a7fec26")
+	memo := "OUT:" + inHash.String() // Memo must be parsable or ParseMemo will error.
 	txOutItem := stypes.TxOutItem{
 		Chain:       common.BTCChain, // invalid chain
 		ToAddress:   types2.GetRandomZECAddress(),
@@ -317,10 +326,11 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		InHash:  "",
+		InHash:  inHash,
 		OutHash: "",
+		Memo:    memo,
 	}
 	// incorrect chain should return an error
 	result, _, _, err := s.client.SignTx(txOutItem, 1)
@@ -363,7 +373,7 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "OUT:ABCD",
+		Memo: memo,
 	}, 1)
 	c.Assert(err, NotNil)
 	c.Assert(strings.Contains(err.Error(), "tx toAddress is invalid"), Equals, true)
@@ -382,7 +392,7 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "OUT:ABCD",
+		Memo: memo,
 	}, 1)
 	c.Assert(err, NotNil)
 	c.Assert(strings.Contains(err.Error(), "fail to get vault pubkey bytes: decoding Bech32 address failed: must provide a non empty address"), Equals, true)
@@ -401,7 +411,9 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "",
+		InHash:  inHash,
+		OutHash: "",
+		Memo:    memo,
 	}, 1)
 	c.Assert(err, NotNil)
 	c.Assert(strings.Contains(err.Error(), "total utxo amount") && strings.Contains(err.Error(), "is less than out amount"), Equals, true)
@@ -431,6 +443,8 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 	// release all utxos for spending again for testing
 	s.pruneAllTemporalState(c)
 
+	inHash = common.TxID("40be04a422716946e901ee1fb758d932325811edd7321054bfb71d1a4a7fec26")
+	outHash := common.TxID("e56420fd3c149e25c9795dcc93aa97d4af780d221ae5f7d47d3063b15cf6977f")
 	// Test 5: Valid refund transaction
 	signed1, signed2, obs, err = s.client.SignTx(stypes.TxOutItem{
 		Chain:       common.ZECChain,
@@ -442,8 +456,9 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
+		InHash:  inHash,
 		GasRate: 1,
-		Memo:    "REFUND:t1My73pkNMDbmTfF9HjnPHenK1EQM7jbLfS",
+		Memo:    fmt.Sprintf("REFUND:%s", outHash.String()),
 	}, 1)
 	c.Assert(err, IsNil)
 	c.Assert(signed1, NotNil)
@@ -476,6 +491,41 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 	s.pruneAllTemporalState(c)
 }
 
+func (s *ZcashSuite) TestSignTxUnifiedAddressAbsurdFee(c *C) {
+	defer func() {
+		sendRawTxOverride = nil
+	}()
+	sendRawTxOverride = func(raw string) (string, error) {
+		return "", rpcErrorResponse{code: -26, message: "256: absurdly-high-fee"}
+	}
+
+	tx := stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		ToAddress:   common.Address("uregtest1wn5rp9azhxlc8jn82s0srljy0a082fqzn0m2vzweynpk93vkgparaucteksu0mkmut5ycvp4n8kecp54ndml944ydk7pgyvnvkzsasvgntavpyxads542gll4r35hyrfepjllwsavql56q95jmtelz0r6k3hxp4eh2g2s6kv3fkjkpzztld4jw4w5del8v7kjvztw8st68gk5tsch07"),
+		VaultPubKey: s.client.nodePubKey,
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(19845021)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(127500)),
+		},
+		GasRate: 127500,
+		InHash:  common.TxID("B012585578E522B458AD43CCC70C06079CD8A092C886D1DDCEC9CD0503D64AA0"),
+		Memo:    "OUT:B012585578E522B458AD43CCC70C06079CD8A092C886D1DDCEC9CD0503D64AA0",
+		Height:  45,
+	}
+
+	payload, _, _, err := s.client.SignTx(tx, tx.Height)
+	c.Assert(err, IsNil)
+	c.Assert(payload, NotNil)
+	hexPayload := hex.EncodeToString(payload)
+	c.Logf("ua payload hex: %s", hexPayload)
+
+	_, err = s.client.BroadcastTx(tx, payload)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "absurdly-high-fee"), Equals, true)
+}
+
 func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 	if common.CurrentChainNetwork.SoftEquals(common.MainNet) {
 		return // this test is not supported on mainnet as the wallet addresses are tesnet addresses
@@ -501,6 +551,8 @@ func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 		var toAddress common.Address
 		toAddress, err = common.NewAddress(toAddressStr, types2.GetCurrentVersion())
 		c.Assert(err, IsNil)
+		inHash, _ := common.NewTxID("4D91ADAFA69765E7805B5FF2F3A0BA1DBE69E37A1CFCD20C48B99C528AA3EE87")
+		memo := "OUT:" + inHash.String()
 		txOutItem := stypes.TxOutItem{
 			Chain:       common.ZECChain,
 			ToAddress:   toAddress,
@@ -509,11 +561,11 @@ func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 				common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 			},
 			MaxGas: common.Gas{
-				common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
+				common.NewCoin(common.ZECAsset, cosmos.NewUint(45000)),
 			},
-			InHash:  "",
+			InHash:  inHash,
 			OutHash: "",
-			Memo:    "",
+			Memo:    memo,
 		}
 		var payload []byte
 		payload, _, _, err = s.client.SignTx(txOutItem, 4)
@@ -569,7 +621,7 @@ func (s *ZcashSuite) TestBuildPtx(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
 		InHash:  "",
 		OutHash: "",
@@ -588,9 +640,9 @@ func (s *ZcashSuite) TestPendingReservationLifecycle(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(1200)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "OUT:PENDING-TEST",
+		Memo: testInboundMemo,
 	}
 	reservationKey := pendingReservationKey(txOutItem)
 
@@ -626,9 +678,9 @@ func (s *ZcashSuite) TestBuildPtxFailsWhenReservationPersistenceFails(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(1500)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "OUT:PENDING-PERSIST-FAIL",
+		Memo: testInboundMemo,
 	}
 	reservationKey := pendingReservationKey(txOutItem)
 	s.client.cleanupPendingReservation(txOutItem)
@@ -671,7 +723,7 @@ func (s *ZcashSuite) TestPendingReservationWithSignAndBroadcast(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo:   "OUT:PENDING-INTEGRATION",
+		Memo:   testOutboundMemo,
 		InHash: common.TxID("pending-reservation-sign-broadcast"),
 	}
 	reservationKey := pendingReservationKey(txOutItem)
@@ -713,9 +765,9 @@ func (s *ZcashSuite) TestCleanupReservationKeyClearsPendingState(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(1200)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "OUT:PENDING-CLEAR",
+		Memo: testOutboundMemo,
 	}
 	reservationKey := pendingReservationKey(txOutItem)
 	utxoKeys := []string{
@@ -753,9 +805,9 @@ func (s *ZcashSuite) TestFinalizeReservationKeepsPendingOnCommitFailure(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(1200)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "OUT:PENDING-COMMIT-FAIL",
+		Memo: testOutboundMemo,
 	}
 	reservationKey := pendingReservationKey(txOutItem)
 	utxoKeys := []string{formatUtxoKey("deadbeef", 0)}
@@ -788,7 +840,7 @@ func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 	}
 
 	s.restartZecd(c)
-	// generated by zcashd:
+	// generated by a Zcash node:
 	testData := []struct {
 		wif, pub, to string
 		h            int64
@@ -855,6 +907,10 @@ func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 
 		toAddress, err := common.NewAddress(td.to, types2.GetCurrentVersion())
 		c.Assert(err, IsNil)
+
+		inHash := "e56420fd3c149e25c9795dcc93aa97d4af780d221ae5f7d47d3063b15cf6977f"
+		memo := "OUT:" + inHash // Memo must be parsable or ParseMemo will error.
+
 		txOutItem := stypes.TxOutItem{
 			Chain:       common.ZECChain,
 			ToAddress:   toAddress,
@@ -863,10 +919,11 @@ func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 				common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 			},
 			MaxGas: common.Gas{
-				common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
+				common.NewCoin(common.ZECAsset, cosmos.NewUint(40000)),
 			},
-			InHash:  "",
+			InHash:  common.TxID(inHash),
 			OutHash: "",
+			Memo:    memo,
 		}
 		var height int64
 		height, err = s.client.getBlockHeight()
@@ -929,7 +986,7 @@ func (s *ZcashSuite) TestBroadcastTx(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
 		InHash:  common.TxID("broadcast-tx-test"),
 		OutHash: "",

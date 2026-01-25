@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -80,10 +82,27 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 		ctx.Logger().Error("fail to process POL liquidity", "error", err)
 	}
 
-	migrateInterval, err := vm.k.GetMimir(ctx, constants.FundMigrationInterval.String())
-	if migrateInterval < 0 || err != nil {
-		migrateInterval = mgr.GetConstants().GetInt64Value(constants.FundMigrationInterval)
+	blocksPerDay := mgr.GetConfigInt64(ctx, constants.BlocksPerDay)
+	if IsPeriodLastBlock(ctx, uint64(blocksPerDay)) {
+		vm.DistributeMayaFund(ctx, mgr)
+
+		if err := vm.autoBuyerSwapCacaoToMaya(ctx, mgr); err != nil {
+			ctx.Logger().Error("fail to process maya auto buyer swap", "error", err)
+		}
 	}
+
+	if err := vm.migrateFunds(ctx, mgr); err != nil {
+		ctx.Logger().Error("fail to migrate funds", "error", err)
+	}
+
+	if err := vm.checkPoolRagnarok(ctx, mgr); err != nil {
+		ctx.Logger().Error("fail to process pool ragnarok", "error", err)
+	}
+	return nil
+}
+
+func (vm *NetworkMgrVCUR) migrateFunds(ctx cosmos.Context, mgr Manager) error {
+	migrateInterval := vm.k.GetConfigInt64(ctx, constants.FundMigrationInterval)
 
 	retiring, err := vm.k.GetAsgardVaultsByStatus(ctx, RetiringVault)
 	if err != nil {
@@ -104,9 +123,14 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 			continue
 		}
 		av.Routers = vm.k.GetChainContracts(ctx, av.GetChains())
-		if err := vm.k.SetVault(ctx, av); err != nil {
+		if err = vm.k.SetVault(ctx, av); err != nil {
 			ctx.Logger().Error("fail to update chain contract", "error", err)
 		}
+	}
+
+	// if we have no retiring asgards to move funds from, don't do anything further
+	if len(retiring) == 0 {
+		return nil
 	}
 
 	vaultsAvailableCoins := map[common.PubKey]common.Coins{}
@@ -121,18 +145,23 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 		vaultsAvailableCoins[vault.PubKey] = common.NewCoins(vault.Coins...)
 	}
 
-	migrationRounds := mgr.GetConstants().GetInt64Value(constants.ChurnMigrateRounds)
+	migrationRounds := mgr.Keeper().GetConfigInt64(ctx, constants.ChurnMigrateRounds)
+	// If vault number increases then a single migration round would not provide each gas asset to all vaults,
+	// and during vault migrations all user outbounds would fail and be swallowed from insufficient funds.
+	if migrationRounds < 2 {
+		migrationRounds = 2
+	}
+
 	signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
 	startHeight := ctx.BlockHeight() - signingTransactionPeriod
 	if startHeight < 1 {
 		startHeight = 1
 	}
-
 	txOutDelayMax := mgr.Keeper().GetConfigInt64(ctx, constants.TxOutDelayMax)
 	maxTxOutOffset := mgr.Keeper().GetConfigInt64(ctx, constants.MaxTxOutOffset)
-
 	for height := startHeight; height <= ctx.BlockHeight()+txOutDelayMax; height++ {
-		blockOut, err := mgr.Keeper().GetTxOut(ctx, height)
+		var blockOut *TxOut
+		blockOut, err = mgr.Keeper().GetTxOut(ctx, height)
 		if err != nil {
 			ctx.Logger().Error("fail to get block tx out", "error", err)
 		}
@@ -162,15 +191,15 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 
 	for _, vault := range retiring {
 		if !vault.HasFunds() {
-			vault.Status = InactiveVault
-			if err := vm.k.SetVault(ctx, vault); err != nil {
+			vault.UpdateStatus(InactiveVault, ctx.BlockHeight())
+			if err = vm.k.SetVault(ctx, vault); err != nil {
 				ctx.Logger().Error("fail to set vault to inactive", "error", err)
 			}
 			continue
 		}
 
-		availableCoins, ok := vaultsAvailableCoins[vault.PubKey]
-		if !ok {
+		availableCoins, vaultsAvailableCoinOk := vaultsAvailableCoins[vault.PubKey]
+		if !vaultsAvailableCoinOk {
 			// This should never happen.
 			ctx.Logger().Error("RetiringVault Coins not found in map", "vault_pubkey", vault.PubKey)
 			continue
@@ -192,59 +221,97 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 				if coin.Amount.Equal(cosmos.ZeroUint()) {
 					continue
 				}
-				var target Vault
-				// when migrate assets from retiring vault to a new vault , if it is gas asset, like (BNB, BTC) , make
-				// sure each new vault will get gas asset, take BNB for an example , it might get a lot of BEP2 asset
-				// into the new vault , but without any BNB, which will make the vault unavailable , as it doesn't have BNB to
-				// pay for gas. In a real production environment
+
+				targetVaults := active
+
+				// Only prioritise migration to unreceived ActiveVaults for gas assets.
 				if coin.Asset.IsGasAsset() {
+					var filteredVaults Vaults
 					for _, activeVault := range active {
-						if activeVault.HasAsset(coin.Asset) {
-							continue
+						// Do not use HasAsset function so as to use zero-amount Coins to mark scheduled migrations,
+						// without double-counting outbound item migration amounts.
+						hasAsset := false
+						for _, activeVaultCoin := range activeVault.Coins {
+							if activeVaultCoin.Asset.Equals(coin.Asset) {
+								hasAsset = true
+								break
+							}
 						}
-						target = activeVault
+						// If there are vaults that has never received (or in this block had a migration scheduled for)
+						// this Asset, prioritise them.
+						if !hasAsset {
+							filteredVaults = append(filteredVaults, activeVault)
+						}
+					}
+					if len(filteredVaults) != 0 {
+						targetVaults = filteredVaults
+					}
+				}
+
+				// GetMostSecure also takes into account migration outbound items.
+				target := vm.k.GetMostSecure(ctx, targetVaults, signingTransactionPeriod)
+				// get address of asgard pubkey
+				var addr common.Address
+				addr, err = target.GetAddress(coin.Asset.GetChain())
+				if err != nil {
+					return err
+				}
+
+				// get index of target vault in active slice
+				targetVaultIndex := -1
+				for i, activeVault := range active {
+					if target.PubKey.Equals(activeVault.PubKey) {
+						targetVaultIndex = i
 						break
 					}
 				}
-				if target.IsEmpty() {
-					// determine which active asgard vault to send funds to. Select
-					// based on which has the most security
-					signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
-					target = vm.k.GetMostSecure(ctx, active, signingTransactionPeriod)
-					if target.PubKey.Equals(vault.PubKey) {
-						continue
-					}
-				}
-				// get address of asgard pubkey
-				addr, err := target.GetAddress(coin.Asset.GetChain())
-				if err != nil {
-					return err
+				if targetVaultIndex == -1 {
+					ctx.Logger().Error("fail to identify active vault", "pubkey", target.PubKey)
+					continue
 				}
 
 				// figure the nth time, we've sent migration txs from this vault
 				nth := (ctx.BlockHeight()-vault.StatusSince)/migrateInterval + 1
 
+				// for the last migration round, only migrate the final amount
+				// of non-gas assets. For the last migration round + 1, then
+				// transfer all of the remaining gas assets. This was added
+				// because of a rare condition where during the last migration
+				// round one of the txns failed (ie stuck txn) but the other
+				// did not (ie gas asset). This left the vault with some
+				// non-gas asset but no gas asset to transfer them, hence
+				// getting churn into a stuck position until someone donated
+				// ETH to resolve it.
+				// Here we await for all non-gas assets to have left the vault
+				// before we transfer the remaining gas asset to stop this
+				// scenario from happening
+				if nth >= migrationRounds && vault.CoinLengthByChain(coin.Asset.GetChain()) > 1 && coin.Asset.IsGasAsset() {
+					continue
+				}
+
 				// Default amount set to total remaining amount. Relies on the
 				// signer, to successfully send these funds while respecting
 				// gas requirements (so it'll actually send slightly less)
 				amt := coin.Amount
-				if nth < migrationRounds { // migrate partial funds 4 times (migrationRounds is 5 in mainnet)
-					// each round of migration, we are increasing the amount 20%.
-					// Round 1 = 20%
-					// Round 2 = 40%
-					// Round 3 = 60%
-					// Round 4 = 80%
-					// Round 5 = 100%
-					amt = amt.MulUint64(uint64(nth)).QuoUint64(uint64(migrationRounds))
+				if nth < migrationRounds { // migrate partial funds prior to the final round
+					// each round of migration, about the same amount is sent.  For example, if 5 rounds:
+					// Round 1 = 1/5 ( 20% of current, 20% of start)
+					// Round 2 = 1/4 ( 25% of current, 20% of start)
+					// Round 3 = 1/3 ( 33% of current, 20% of start)
+					// Round 4 = 1/2 ( 50% of current, 20% of start)
+					// Round 5 = 1/1 (100% of current, 20% of start)
+					amt = amt.QuoUint64(uint64(1 + migrationRounds - nth)) // as nth < migrationRounds, the denominator is never zero
 				}
 				amt = cosmos.RoundToDecimal(amt, coin.Decimals)
 
+				chain := coin.Asset.GetChain()
+
 				// minus gas costs for our transactions
-				gasAsset := coin.Asset.GetChain().GetGasAsset()
+				gasAsset := chain.GetGasAsset()
 				if coin.Asset.Equals(gasAsset) {
 					gasMgr := mgr.GasMgr()
 					var gas common.Coin
-					gas, err = gasMgr.GetMaxGas(ctx, coin.Asset.GetChain())
+					gas, err = gasMgr.GetMaxGas(ctx, chain)
 					if err != nil {
 						ctx.Logger().Error("fail to get max gas: %w", err)
 						return err
@@ -254,12 +321,15 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 						amt = coin.Amount
 					}
 
-					gasAmount := gas.Amount.MulUint64(uint64(vault.CoinLengthByChain(coin.Asset.GetChain())))
+					gasAmount := gas.Amount.MulUint64(uint64(vault.CoinLengthByChain(chain)))
+
+					// deduct estimated transaction fee from send amount
 					amt = common.SafeSub(amt, gasAmount)
 
-					// the left amount is not enough to pay for gas, likely only dust left, the network can't migrate it across
-					// and this will only happen after 5th round
-					if amt.IsZero() && nth > migrationRounds {
+					// burn the remainder if amount after deducting gas is below dust threshold
+					dustThreshold := chain.DustThreshold()
+
+					if amt.LTE(dustThreshold) && nth > migrationRounds {
 						// No migration should be attempted, but only burn dust if there are no pending outbounds.
 						// (That is, truly only dust remaining in the vault for this Coin.)
 						if !coin.Amount.Equal(vault.Coins.GetCoin(coin.Asset).Amount) {
@@ -297,7 +367,7 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 					}
 				}
 				toi := TxOutItem{
-					Chain:            coin.Asset.GetChain(),
+					Chain:            chain,
 					InHash:           common.BlankTxID,
 					ToAddress:        addr,
 					VaultPubKey:      vault.PubKey,
@@ -313,6 +383,13 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 					return err
 				}
 				if ok {
+					// Migration scheduling having been successful, add a zero Amount of this Asset to the target ActiveVault
+					// (which will not be set)
+					// to prioritise target vaults without it for this block's migrations from other RetiringVaults.
+					// There is no need to initially add outbound queue migration Assets,
+					// since new migrations are skipped when there is a pending outbound (including migrations) from any RetiringVault.
+					active[targetVaultIndex].AddFunds(common.NewCoins(common.NewCoin(coin.Asset, cosmos.ZeroUint())))
+
 					vault.AppendPendingTxBlockHeights(ctx.BlockHeight(), mgr.GetConstants())
 					if err := vm.k.SetVault(ctx, vault); err != nil {
 						return fmt.Errorf("fail to save vault: %w", err)
@@ -320,9 +397,6 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 				}
 			}
 		}
-	}
-	if err := vm.checkPoolRagnarok(ctx, mgr); err != nil {
-		ctx.Logger().Error("fail to process pool ragnarok", "error", err)
 	}
 	return nil
 }
@@ -508,6 +582,72 @@ func (vm *NetworkMgrVCUR) POLCycle(ctx cosmos.Context, mgr Manager) error {
 		if err := vm.removePOLLiquidity(ctx, pool, polAddress, asgardAddress, signer, maxMovement, utilization, targetUtil, mgr); err != nil {
 			ctx.Logger().Error("fail to manage POL in pool", "pool", pool.Asset.String(), "error", err)
 		}
+	}
+
+	return nil
+}
+
+// autoBuyerSwapCacaoToMaya swaps CACAO from the Maya Auto Buyer module to MAYA token
+func (vm *NetworkMgrVCUR) autoBuyerSwapCacaoToMaya(ctx cosmos.Context, mgr Manager) error {
+	autoBuyerSwapHalt := vm.k.GetConfigInt64(ctx, constants.MayaAutoBuyerSwapHalt)
+	if autoBuyerSwapHalt > 0 {
+		ctx.Logger().Info("MAYA Auto Buyer swap is halted")
+		return nil
+	}
+
+	autoBuyerCacaoBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	if autoBuyerCacaoBalance.IsZero() {
+		ctx.Logger().Info("MAYA Auto Buyer module doesn't have CACAO to swap for MAYA")
+		return nil
+	}
+
+	pool, err := mgr.Keeper().GetPool(ctx, common.MayaNative)
+	if err != nil {
+		return err
+	}
+
+	if pool.Status != PoolAvailable {
+		return fmt.Errorf("MAYA pool is not available for Auto Buyer swap: %s", pool.Status.String())
+	}
+
+	assetDisbursement := pool.AssetDisbursementForCacaoAdd(autoBuyerCacaoBalance)
+	if assetDisbursement.IsZero() {
+		ctx.Logger().Info("skipping auto-buyer CACAO to MAYA swap: asset disbursement is zero")
+		return nil
+	}
+
+	err = mgr.Keeper().SendFromModuleToModule(ctx, MayaAutoBuyerName, AsgardName, common.NewCoins(common.NewCoin(common.BaseNative, autoBuyerCacaoBalance)))
+	if err != nil {
+		return err
+	}
+
+	pool.BalanceCacao = pool.BalanceCacao.Add(autoBuyerCacaoBalance)
+	pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, assetDisbursement)
+
+	if err = vm.k.SetPool(ctx, pool); err != nil {
+		return fmt.Errorf("failed to set pool (%s): %w", pool.Asset.String(), err)
+	}
+
+	err = mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, MayaAutoBuyerName, common.NewCoins(common.NewCoin(common.MayaNative, assetDisbursement)))
+	if err != nil {
+		return err
+	}
+
+	evt := NewEventPoolBalanceChanged(
+		NewPoolMod(pool.Asset, autoBuyerCacaoBalance, true, assetDisbursement, false),
+		"MAYA Auto Buyer swap",
+	)
+	if err = vm.eventMgr.EmitEvent(ctx, evt); err != nil {
+		ctx.Logger().Error("fail to emit pool balance changed event", "error", err)
+	}
+
+	// Emit MayaAutoBuyerSwap event
+	autoBuyerEvt := NewEventMayaAutoBuyerSwap(
+		autoBuyerCacaoBalance,
+		assetDisbursement,
+	)
+	if err = vm.eventMgr.EmitEvent(ctx, autoBuyerEvt); err != nil {
+		ctx.Logger().Error("fail to emit MAYA Auto Buyer swap event", "error", err)
 	}
 
 	return nil
@@ -779,208 +919,24 @@ func (vm *NetworkMgrVCUR) cleanupAsgardIndex(ctx cosmos.Context) error {
 	return nil
 }
 
-// // manageChains - checks to see if we have any chains that we are ragnaroking,
-// // and ragnaroks them
-// func (vm *NetworkMgrVCUR) manageChains(ctx cosmos.Context, mgr Manager) error {
-// 	chains, err := vm.findChainsToRetire(ctx)
-// 	if err != nil {
-// 		return err
-// 	}
-
-// 	active, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
-// 	if err != nil {
-// 		return err
-// 	}
-// 	vault := active.SelectByMinCoin(common.BaseAsset())
-// 	if vault.IsEmpty() {
-// 		return fmt.Errorf("unable to determine asgard vault")
-// 	}
-
-// 	migrateInterval, err := vm.k.GetMimir(ctx, constants.FundMigrationInterval.String())
-// 	if migrateInterval < 0 || err != nil {
-// 		migrateInterval = mgr.GetConstants().GetInt64Value(constants.FundMigrationInterval)
-// 	}
-// 	nth := (ctx.BlockHeight()-vault.StatusSince)/migrateInterval + 1
-// 	if nth > 10 {
-// 		nth = 10
-// 	}
-
-// 	for _, chain := range chains {
-// 		// the first round to recall fund from yggdrasil
-// 		if nth == 1 {
-// 			if err := vm.RecallChainFunds(ctx, chain, mgr, common.PubKeys{}); err != nil {
-// 				return err
-// 			}
-// 		}
-
-// 		// only refund after the first nth. This gives yggs time to send funds
-// 		// back to asgard
-// 		if nth > 1 {
-// 			if err := vm.ragnarokChain(ctx, chain, nth, mgr); err != nil {
-// 				continue
-// 			}
-// 		}
-// 	}
-// 	return nil
-// }
-
-// // findChainsToRetire - evaluates the chains associated with active asgard
-// // vaults vs retiring asgard vaults to determine if any chains need to be
-// // ragnarok'ed
-// func (vm *NetworkMgrVCUR) findChainsToRetire(ctx cosmos.Context) (common.Chains, error) {
-// 	chains := make(common.Chains, 0)
-
-// 	active, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
-// 	if err != nil {
-// 		return chains, err
-// 	}
-// 	retiring, err := vm.k.GetAsgardVaultsByStatus(ctx, RetiringVault)
-// 	if err != nil {
-// 		return chains, err
-// 	}
-
-// 	// collect all chains for active vaults
-// 	activeChains := make(common.Chains, 0)
-// 	for _, v := range active {
-// 		activeChains = append(activeChains, v.GetChains()...)
-// 	}
-// 	activeChains = activeChains.Distinct()
-
-// 	// collect all chains for retiring vaults
-// 	retiringChains := make(common.Chains, 0)
-// 	for _, v := range retiring {
-// 		retiringChains = append(retiringChains, v.GetChains()...)
-// 	}
-// 	retiringChains = retiringChains.Distinct()
-
-// 	for _, chain := range retiringChains {
-// 		// skip chain if its in active and retiring
-// 		if activeChains.Has(chain) {
-// 			continue
-// 		}
-// 		chains = append(chains, chain)
-// 	}
-// 	return chains, nil
-// }
-
-// RecallChainFunds - sends a message to bifrost nodes to send back all funds
-// associated with given chain
-func (vm *NetworkMgrVCUR) RecallChainFunds(ctx cosmos.Context, chain common.Chain, mgr Manager, excludeNodes common.PubKeys) error {
-	allNodes, err := vm.k.ListValidatorsWithBond(ctx)
-	if err != nil {
-		return fmt.Errorf("fail to list all node accounts: %w", err)
-	}
-
-	active, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
-	if err != nil {
-		return err
-	}
-
-	signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
-	vault := vm.k.GetMostSecure(ctx, active, signingTransactionPeriod)
-	if vault.IsEmpty() {
-		return fmt.Errorf("unable to determine asgard vault")
-	}
-	toAddr, err := vault.PubKey.GetAddress(chain)
-	if err != nil {
-		return err
-	}
-
-	// get yggdrasil to return funds back to asgard
-	for _, node := range allNodes {
-		if excludeNodes.Contains(node.PubKeySet.Secp256k1) {
-			continue
-		}
-		if !vm.k.VaultExists(ctx, node.PubKeySet.Secp256k1) {
-			continue
-		}
-		ygg, err := vm.k.GetVault(ctx, node.PubKeySet.Secp256k1)
-		if err != nil {
-			ctx.Logger().Error("fail to get ygg vault", "error", err)
-			continue
-		}
-		if ygg.IsAsgard() {
-			continue
-		}
-
-		if !ygg.HasFundsForChain(chain) {
-			continue
-		}
-
-		if !toAddr.IsEmpty() {
-			txOutItem := TxOutItem{
-				Chain:       chain,
-				ToAddress:   toAddr,
-				InHash:      common.BlankTxID,
-				VaultPubKey: ygg.PubKey,
-				Coin:        common.NewCoin(common.BaseAsset(), cosmos.ZeroUint()),
-				Memo:        NewYggdrasilReturn(ctx.BlockHeight()).String(),
-				GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, chain).Uint64()),
-			}
-			// yggdrasil- will not set coin field here, when signer see a
-			// TxOutItem that has memo "yggdrasil-" it will query the chain
-			// and find out all the remaining assets , and fill in the
-			// field
-			if err := vm.txOutStore.UnSafeAddTxOutItem(ctx, mgr, txOutItem, ctx.BlockHeight()); err != nil {
-				return err
-			}
-		}
-	}
-
-	return nil
+// TODO remove on hard fork
+func (vm *NetworkMgrVCUR) RecallChainFunds(_ cosmos.Context, _ common.Chain, _ Manager, _ common.PubKeys) error {
+	return fmt.Errorf("dev error: RecallChainFunds is obsolete")
 }
 
-// // ragnarokChain - ends a chain by withdrawing all liquidity providers of any pool that's
-// // asset is on the given chain
-// func (vm *NetworkMgrVCUR) ragnarokChain(ctx cosmos.Context, chain common.Chain, nth int64, mgr Manager) error {
-// 	nas, err := vm.k.ListActiveValidators(ctx)
-// 	if err != nil {
-// 		ctx.Logger().Error("can't get active nodes", "error", err)
-// 		return err
-// 	}
-// 	if chain.IsBASEChain() {
-// 		return fmt.Errorf("can't ragnarok THORChain")
-// 	}
-// 	if len(nas) == 0 {
-// 		return fmt.Errorf("can't find any active nodes")
-// 	}
-// 	na := nas[0]
-
-// 	pools, err := vm.k.GetPools(ctx)
-// 	if err != nil {
-// 		return err
-// 	}
-
-// 	// rangarok this chain
-// 	for _, pool := range pools {
-// 		if !pool.Asset.GetChain().Equals(chain) || pool.LPUnits.IsZero() {
-// 			continue
-// 		}
-// 		if err := vm.withdrawLiquidity(ctx, pool, na, mgr); err != nil {
-// 			ctx.Logger().Error("fail to ragnarok liquidity", "error", err)
-// 		}
-// 	}
-
-// 	return nil
-// }
-
-// withdrawLiquidity will process a batch of LP per iteration, the batch size is defined by constants.RagnarokProcessNumOfLPPerIteration
+// withdrawLPs will process a batch of LP per iteration, the batch size is defined by constants.RagnarokProcessNumOfLPPerIteration
 // once the all LP get processed, none-gas pool will be removed , gas pool will be set to Suspended
-func (vm *NetworkMgrVCUR) withdrawLiquidity(ctx cosmos.Context, pool Pool, na NodeAccount, mgr Manager) error {
-	if pool.Status == PoolSuspended {
-		ctx.Logger().Info("cannot further withdraw liquidity from a suspended pool", "pool", pool.Asset)
-		return nil
-	}
+func (vm *NetworkMgrVCUR) withdrawLPs(ctx cosmos.Context, pool Pool, na NodeAccount, mgr Manager) (done bool) {
 	handler := NewInternalHandler(mgr)
-	iterator := vm.k.GetLiquidityProviderIterator(ctx, pool.Asset)
-	lpPerIteration := mgr.GetConstants().GetInt64Value(constants.RagnarokProcessNumOfLPPerIteration)
+	lpPerIteration := mgr.Keeper().GetConfigInt64(ctx, constants.RagnarokProcessNumOfLPPerIteration)
 	totalCount := int64(0)
+
+	iterator := vm.k.GetLiquidityProviderIterator(ctx, pool.Asset)
 	defer iterator.Close()
 	for ; iterator.Valid(); iterator.Next() {
 		var lp LiquidityProvider
 		if err := vm.k.Cdc().Unmarshal(iterator.Value(), &lp); err != nil {
 			ctx.Logger().Error("fail to unmarshal liquidity provider", "error", err)
-			vm.k.RemoveLiquidityProvider(ctx, lp)
 			continue
 		}
 		if lp.Units.IsZero() && lp.PendingAsset.IsZero() && lp.PendingCacao.IsZero() {
@@ -991,12 +947,12 @@ func (vm *NetworkMgrVCUR) withdrawLiquidity(ctx cosmos.Context, pool Pool, na No
 		withdrawAsset := common.EmptyAsset
 		if !lp.CacaoAddress.IsEmpty() {
 			withdrawAddr = lp.CacaoAddress
-			// if liquidity provider only add RUNE , then asset address will be empty
+			// if liquidity provider only add CACAO , then asset address will be empty
 			if lp.AssetAddress.IsEmpty() {
 				withdrawAsset = common.BaseAsset()
 			}
 		} else {
-			// if liquidity provider only add Asset, then RUNE Address will be empty
+			// if liquidity provider only add Asset, then CACAO Address will be empty
 			withdrawAddr = lp.AssetAddress
 			withdrawAsset = lp.Asset
 		}
@@ -1009,38 +965,258 @@ func (vm *NetworkMgrVCUR) withdrawLiquidity(ctx cosmos.Context, pool Pool, na No
 			na.NodeAddress,
 		)
 
-		_, err := handler(ctx, withdrawMsg)
+		// withdraw is best effort only, may fail if LP has bonded units or vault has insufficient gas
+		ctx.Logger().Info("ragnarok LP", "pool", pool.Asset, "cacao_address", lp.CacaoAddress, "asset_address", lp.AssetAddress)
+		// make unbond + withdraw atomic and only persist if the withdraw succeeded.
+		cacheCtx, commit := ctx.CacheContext()
+		vm.unbondLPForRagnarok(cacheCtx, pool, &lp)
+		_, err := handler(cacheCtx, withdrawMsg)
 		if err != nil {
-			ctx.Logger().Error("fail to withdraw, remove LP", "liquidity provider", lp.CacaoAddress, "asset address", lp.AssetAddress, "error", err)
-			// in a ragnarok scenario , try best to withdraw it  ,
-			// if an LP failed to withdraw most likely it is due to not enough asset to pay for gas fee, then let's remove the LP record
-			// write a log first , so we can grep the log to deal with it manually
-			vm.k.RemoveLiquidityProvider(ctx, lp)
+			ctx.Logger().Error(
+				"fail to withdraw",
+				"liquidity provider", lp.CacaoAddress,
+				"asset address", lp.AssetAddress,
+				"error", err,
+			)
+			// Only remove LP if RagnarokForceRemoveLP is enabled (> 0)
+			// WARNING: This will cause funds to be lost if LP has bonded units
+			forceRemoveLP := mgr.Keeper().GetConfigInt64(ctx, constants.RagnarokForceRemoveLP)
+			if forceRemoveLP > 0 {
+				ctx.Logger().Info("force removing LP due to RagnarokForceRemoveLP setting",
+					"liquidity provider", lp.CacaoAddress,
+					"asset address", lp.AssetAddress)
+				// Keep pool totals aligned with LP removal to satisfy pool invariants.
+				pool.LPUnits = common.SafeSub(pool.LPUnits, lp.Units)
+				pool.PendingInboundCacao = common.SafeSub(pool.PendingInboundCacao, lp.PendingCacao)
+				pool.PendingInboundAsset = common.SafeSub(pool.PendingInboundAsset, lp.PendingAsset)
+				if err := vm.k.SetPool(ctx, pool); err != nil {
+					ctx.Logger().Error("fail to update pool after force removing LP", "error", err, "pool", pool.Asset)
+				}
+				vm.k.RemoveLiquidityProvider(ctx, lp)
+			}
+		} else {
+			commit()
+			ctx.EventManager().EmitEvents(cacheCtx.EventManager().Events())
 		}
 		totalCount++
 		if totalCount >= lpPerIteration {
 			break
 		}
 	}
-	// this means finished
-	if totalCount < lpPerIteration {
-		afterPool, err := vm.k.GetPool(ctx, pool.Asset)
-		if err != nil {
-			return fmt.Errorf("fail to get pool after ragnarok,err: %w", err)
+
+	// return true (done) if there are no more LPs to withdraw
+	return totalCount < lpPerIteration
+}
+
+// unbondLPForRagnarok clears bonded LP units so ragnarok withdrawals can proceed.
+func (vm *NetworkMgrVCUR) unbondLPForRagnarok(ctx cosmos.Context, pool Pool, lp *LiquidityProvider) {
+	// Fast-path for LPs with no bonded units or legacy bond record.
+	bondedUnits := common.SafeSub(lp.Units, lp.GetRemainingUnits())
+	if bondedUnits.IsZero() && len(lp.BondedNodes) == 0 && lp.NodeBondAddress.Empty() {
+		return
+	}
+	ctx.Logger().Info("unbonding LP units for ragnarok",
+		"pool", pool.Asset,
+		"lp", lp.CacaoAddress,
+		"bonded_units", bondedUnits.String(),
+	)
+
+	// Track bonded nodes so bond provider flags can be cleared if fully unbonded.
+	nodeAddrs := make([]cosmos.AccAddress, 0, len(lp.BondedNodes)+1)
+	seen := make(map[string]struct{}, len(lp.BondedNodes)+1)
+	addNodeAddr := func(addr cosmos.AccAddress) {
+		if addr.Empty() {
+			return
 		}
-		poolEvent := NewEventPool(pool.Asset, PoolSuspended)
-		if err := mgr.EventMgr().EmitEvent(ctx, poolEvent); err != nil {
-			ctx.Logger().Error("fail to emit pool event", "error", err)
+		key := addr.String()
+		if _, ok := seen[key]; ok {
+			return
 		}
-		if afterPool.Asset.IsGasAsset() {
-			afterPool.Status = PoolSuspended
-			return vm.k.SetPool(ctx, afterPool)
-		} else {
-			// remove the pool
-			vm.k.RemovePool(ctx, pool.Asset)
+		seen[key] = struct{}{}
+		nodeAddrs = append(nodeAddrs, addr)
+	}
+	updated := false
+	if !lp.NodeBondAddress.Empty() {
+		// Legacy bonding
+		addNodeAddr(lp.NodeBondAddress)
+		lp.Unbond(lp.NodeBondAddress, lp.Units)
+		lp.BondedNodes = nil
+		updated = true
+	} else if len(lp.BondedNodes) > 0 {
+		// New bonding system
+		// Copy the slice before iterating since Unbond mutates BondedNodes.
+		bondedNodes := append([]LPBondedNode(nil), lp.BondedNodes...)
+		for _, bond := range bondedNodes {
+			if bond.NodeAddress.Empty() || bond.Units.IsZero() {
+				continue
+			}
+			addNodeAddr(bond.NodeAddress)
+			lp.Unbond(bond.NodeAddress, bond.Units)
+			updated = true
 		}
 	}
-	return nil
+
+	if !updated {
+		return
+	}
+
+	vm.k.SetLiquidityProvider(ctx, *lp)
+	// Clean up bond provider state if this LP no longer bonds to a node.
+	vm.unbondLPBondProvidersForRagnarok(ctx, *lp, nodeAddrs)
+}
+
+// unbondLPBondProvidersForRagnarok clears bond provider flags when liquidity is fully unbonded.
+func (vm *NetworkMgrVCUR) unbondLPBondProvidersForRagnarok(ctx cosmos.Context, lp LiquidityProvider, nodeAddrs []cosmos.AccAddress) {
+	if len(nodeAddrs) == 0 {
+		return
+	}
+
+	// Use the LP address as the bond provider address.
+	bondAddr := lp.CacaoAddress
+	if bondAddr.IsEmpty() {
+		bondAddr = lp.AssetAddress
+	}
+	if bondAddr.IsEmpty() {
+		ctx.Logger().Error("fail to update bond providers for ragnarok unbond: empty bond address", "pool", lp.Asset)
+		return
+	}
+	bpAcc, err := bondAddr.AccAddress()
+	if err != nil {
+		ctx.Logger().Error("fail to parse bond provider address for ragnarok unbond", "address", bondAddr, "error", err)
+		return
+	}
+
+	for _, nodeAddr := range nodeAddrs {
+		bps, err := vm.k.GetBondProviders(ctx, nodeAddr)
+		if err != nil {
+			ctx.Logger().Error("fail to get bond providers for ragnarok unbond", "node", nodeAddr, "error", err)
+			continue
+		}
+		// Only unbond the provider if no bonded liquidity remains for this node.
+		providerBond, err := vm.k.CalcLPLiquidityBond(ctx, bondAddr, nodeAddr)
+		if err != nil {
+			ctx.Logger().Error("fail to calc bond provider liquidity for ragnarok unbond", "node", nodeAddr, "bond_provider", bondAddr, "error", err)
+			continue
+		}
+		if providerBond.IsZero() {
+			bps.Unbond(bpAcc)
+			if ok := bps.Remove(bpAcc); ok {
+				ctx.Logger().Info("removing bond provider after ragnarok unbond", "bond_provider", bondAddr, "node", nodeAddr)
+			}
+			if err := vm.k.SetBondProviders(ctx, bps); err != nil {
+				ctx.Logger().Error("fail to save bond providers after ragnarok unbond", "node", nodeAddr, "error", err)
+			}
+		}
+	}
+}
+
+// withdrawLiquidity will process a batch of LP per iteration, the batch size is defined by constants.RagnarokProcessNumOfLPPerIteration
+// once the all LP get processed, none-gas pool will be removed , gas pool will be set to Suspended
+func (vm *NetworkMgrVCUR) withdrawLiquidity(ctx cosmos.Context, pool Pool, na NodeAccount, mgr Manager) error {
+	if pool.Status == PoolSuspended {
+		ctx.Logger().Info("cannot further withdraw liquidity from a suspended pool", "pool", pool.Asset)
+		return nil
+	}
+
+	// withdraw savers first
+	// done, err := vm.withdrawSavers(ctx, pool, na, mgr)
+	// if err != nil || !done {
+	// 	return err
+	// }
+
+	var err error
+	// if saver withdraws are complete, set the pool status to staged and redeem synths
+	if pool.Status == PoolAvailable {
+		// redeem all synth asset from the pool, and send RUNE to reserve
+		ctx.Logger().Info("redeeming synth to reserve", "pool", pool.Asset)
+		if err = vm.redeemSynthAssetToReserve(ctx, pool); err != nil {
+			ctx.Logger().Error("fail to redeem synth to reserve, continue to ragnarok", "error", err)
+		}
+
+		// Before updating the Status, get the pool with deducted BalanceRune from synth redemption.
+		pool, err = vm.k.GetPool(ctx, pool.Asset)
+		if err != nil {
+			return fmt.Errorf("fail to get pool after synth redemption,err: %w", err)
+		}
+
+		ctx.Logger().Info("setting pool to staged", "pool", pool.Asset)
+		pool.Status = PoolStaged
+		if err = vm.k.SetPool(ctx, pool); err != nil {
+			return fmt.Errorf("fail to set pool to stage,err: %w", err)
+		}
+		poolEvent := NewEventPool(pool.Asset, PoolStaged)
+		if err = mgr.EventMgr().EmitEvent(ctx, poolEvent); err != nil {
+			ctx.Logger().Error("fail to emit pool event", "error", err)
+		}
+	}
+
+	done := vm.withdrawLPs(ctx, pool, na, mgr)
+	if !done {
+		return nil
+	}
+
+	// update with the deducted balances
+	pool, err = vm.k.GetPool(ctx, pool.Asset)
+	if err != nil {
+		return fmt.Errorf("fail to get pool after ragnarok,err: %w", err)
+	}
+
+	// If any CACAO remains in the pool (such as if the last withdraw were Asset-address-only),
+	// transfer it to the Reserve to prevent broken-invariant Pool Module oversolvency.
+	remainingCacao := common.NewCoin(common.BaseAsset(), pool.BalanceCacao)
+	pool.BalanceCacao = cosmos.ZeroUint()
+	remainingCacao.Amount = remainingCacao.Amount.Add(pool.PendingInboundCacao)
+	pool.PendingInboundCacao = cosmos.ZeroUint()
+	if !remainingCacao.IsEmpty() {
+		if err = vm.k.SendFromModuleToModule(ctx, AsgardName, ReserveName, common.NewCoins(remainingCacao)); err != nil {
+			// Still proceed to suspend the pool, but log the error.
+			ctx.Logger().Error("fail to transfer remaining pool ragnarok cacao from asgard to reserve", "error", err)
+		}
+	}
+
+	// suspend the pool
+	poolEvent := NewEventPool(pool.Asset, PoolSuspended)
+	if err = mgr.EventMgr().EmitEvent(ctx, poolEvent); err != nil {
+		ctx.Logger().Error("fail to emit pool event", "error", err)
+	}
+
+	// store gas asset pools as suspended, remove token pools
+	if pool.Asset.IsGasAsset() {
+		pool.Status = PoolSuspended
+		err = vm.k.SetPool(ctx, pool)
+		if err != nil {
+			ctx.Logger().Error("fail to set pool to suspended", "error", err)
+		}
+	} else {
+		vm.k.RemovePool(ctx, pool.Asset)
+	}
+
+	// Now that the pool has been suspended or removed, clear PoolRagnarokStart
+	// (used to treat synth supply as 0)
+	// in case the pool is ever recreated.
+	vm.k.DeletePoolRagnarokStart(ctx, pool.Asset)
+
+	// burn coin from the lending module
+	// derivedAsset := pool.Asset.GetDerivedAsset()
+	// balance := vm.k.GetBalanceOfModule(ctx, LendingName, derivedAsset.Native())
+	// if !balance.IsZero() {
+	// 	coins := []common.Coin{common.NewCoin(derivedAsset, balance)}
+	// 	if err = vm.k.SendFromModuleToModule(ctx, LendingName, ModuleName, coins); err != nil {
+	// 		ctx.Logger().Error("failed to send derived asset to minter for burning", "error", err)
+	// 	} else {
+	// 		for i := range coins {
+	// 			if err = mgr.Keeper().BurnFromModule(ctx, ModuleName, coins[i]); err != nil {
+	// 				ctx.Logger().Error("failed to burn derived asset from minter module", "error", err, "coin", coins[i].String())
+	// 			}
+	// 		}
+	// 	}
+	// }
+
+	// remove synth and derived asset pools
+	vm.k.RemovePool(ctx, pool.Asset.GetSyntheticAsset())
+	// vm.k.RemovePool(ctx, pool.Asset.GetDerivedAsset())
+
+	return err
 }
 
 // UpdateNetwork Update the network data to reflect changing in this block
@@ -1082,7 +1258,8 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 		return fmt.Errorf("fail to get total active bond: %w", err)
 	}
 
-	// only take 80% of the total liquidity fees. 10% goes to maya fund and 10% to reserve
+	// only take 80% of the total liquidity fees. 10% goes to maya fund, 5% to cacao pool (if enabled),
+	// 4% to reserve and 1% to maya auto buyer
 	tenPercentLiquidityFees := common.GetSafeShare(cosmos.NewUint(1000), cosmos.NewUint(10_000), totalLiquidityFees)
 	rewardsLiquidityFees := totalLiquidityFees.Sub(tenPercentLiquidityFees.MulUint64(2))
 
@@ -1148,7 +1325,23 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 		}
 	}
 
-	rewardEvt := NewEventRewards(bondReward, evtPools, cacaoPoolRewards, mayaFundRewards)
+	// Move 1% of liquidity fees from Reserve to Maya Auto Buyer module
+	mayaAutoBuyerRewards := cosmos.ZeroUint()
+	mayaAutoBuyerPerc := vm.k.GetConfigInt64(ctx, constants.MayaAutoBuyerPerc)
+	if mayaAutoBuyerPerc > 0 {
+		autoBuyerLiquidityFees := common.GetSafeShare(cosmos.NewUint(uint64(mayaAutoBuyerPerc*100)), cosmos.NewUint(10_000), totalLiquidityFees)
+		reserveBalance = vm.k.GetRuneBalanceOfModule(ctx, ReserveName)
+		if !autoBuyerLiquidityFees.IsZero() && reserveBalance.GTE(autoBuyerLiquidityFees) {
+			coin = common.NewCoin(common.BaseNative, autoBuyerLiquidityFees)
+			if err = vm.k.SendFromModuleToModule(ctx, ReserveName, MayaAutoBuyerName, common.NewCoins(coin)); err != nil {
+				ctx.Logger().Error("fail to transfer funds from Reserve to MayaAutoBuyer module", "error", err)
+				return fmt.Errorf("fail to transfer funds from Reserve to MayaAutoBuyer module: %w", err)
+			}
+			mayaAutoBuyerRewards = autoBuyerLiquidityFees
+		}
+	}
+
+	rewardEvt := NewEventRewards(bondReward, evtPools, cacaoPoolRewards, mayaFundRewards, mayaAutoBuyerRewards)
 	if err = eventMgr.EmitEvent(ctx, rewardEvt); err != nil {
 		return fmt.Errorf("fail to emit reward event: %w", err)
 	}
@@ -1286,7 +1479,11 @@ func (vm *NetworkMgrVCUR) deductPoolRewardDeficit(ctx cosmos.Context, pools Pool
 // this function will only run in an interval , defined by constants.FundMigrationInterval
 func (vm *NetworkMgrVCUR) checkPoolRagnarok(ctx cosmos.Context, mgr Manager) error {
 	// check whether pool need to be ragnarok per constants.FundMigrationInterval
-	if ctx.BlockHeight()%mgr.GetConstants().GetInt64Value(constants.FundMigrationInterval) > 0 {
+	migrateInterval := vm.k.GetConfigInt64(ctx, constants.FundMigrationInterval)
+	if migrateInterval <= 0 {
+		return nil
+	}
+	if ctx.BlockHeight()%migrateInterval > 0 {
 		return nil
 	}
 	pools, err := vm.k.GetPools(ctx)
@@ -1295,16 +1492,16 @@ func (vm *NetworkMgrVCUR) checkPoolRagnarok(ctx cosmos.Context, mgr Manager) err
 	}
 
 	for _, pool := range pools {
-		// The Ragnarok key for the TERRA.UST pool would be RAGNAROK-TERRA-UST .
-		k := "RAGNAROK-" + pool.Asset.MimirString()
-		v, err := vm.k.GetMimir(ctx, k)
-		if err != nil {
-			ctx.Logger().Error("fail to get mimir value", "mimir", k, "error", err)
+		// skip synthetic pool records
+		if pool.Asset.IsSyntheticAsset() {
 			continue
 		}
-		if v < 1 {
+
+		// The Ragnarok key for the ETH.FOO pool would be RAGNAROK-ETH-FOO.
+		if !vm.k.IsRagnarok(ctx, []common.Asset{pool.Asset}) {
 			continue
 		}
+
 		if pool.Asset.IsGasAsset() && !vm.canRagnarokGasPool(ctx, pool.Asset.GetChain(), pools) {
 			continue
 		}
@@ -1338,22 +1535,46 @@ func (vm *NetworkMgrVCUR) redeemSynthAssetToReserve(ctx cosmos.Context, p Pool) 
 	if totalSupply.IsZero() {
 		return nil
 	}
-	runeValue := p.AssetValueInRune(totalSupply)
-	p.BalanceCacao = common.SafeSub(p.BalanceCacao, runeValue)
+	cacaoValue := p.AssetValueInRune(totalSupply)
+
+	// Never send more CACAO from the Pool Module than the Pool has available to send.
+	if cacaoValue.GT(p.BalanceCacao) {
+		cacaoValue = p.BalanceCacao
+	}
+
+	p.BalanceCacao = common.SafeSub(p.BalanceCacao, cacaoValue)
 	// Here didn't set synth unit to zero , but `GetTotalSupply` will check pool ragnarok status
-	// when Pool Ragnarok started , then the synth supply will return zero.
+	// with GetPoolRagnarokStart, then the synth supply will return zero.
 	if err := vm.k.SetPool(ctx, p); err != nil {
 		return fmt.Errorf("fail to save pool,err: %w", err)
 	}
+	vm.k.SetPoolRagnarokStart(ctx, p.Asset)
 	if err := vm.k.SendFromModuleToModule(ctx, AsgardName, ReserveName,
-		common.NewCoins(common.NewCoin(common.BaseNative, runeValue))); err != nil {
+		common.NewCoins(common.NewCoin(common.BaseNative, cacaoValue))); err != nil {
 		ctx.Logger().Error("fail to send redeemed synth RUNE to reserve", "error", err)
 	}
 	ctx.Logger().
 		With("synth_supply", totalSupply.String()).
-		With("cacao_amount", runeValue).
+		With("cacao_amount", cacaoValue).
 		Info("sending synth redeem RUNE to Reserve")
 	return nil
+}
+
+// poolHasBondedLiquidity returns true if any LP in the pool has bonded units.
+func (vm *NetworkMgrVCUR) poolHasBondedLiquidity(ctx cosmos.Context, asset common.Asset) (bool, error) {
+	iterator := vm.k.GetLiquidityProviderIterator(ctx, asset)
+	defer iterator.Close()
+	for ; iterator.Valid(); iterator.Next() {
+		var lp LiquidityProvider
+		if err := vm.k.Cdc().Unmarshal(iterator.Value(), &lp); err != nil {
+			return false, err
+		}
+		bondedUnits := common.SafeSub(lp.Units, lp.GetRemainingUnits())
+		if !bondedUnits.IsZero() {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (vm *NetworkMgrVCUR) ragnarokPool(ctx cosmos.Context, mgr Manager, p Pool) error {
@@ -1361,39 +1582,16 @@ func (vm *NetworkMgrVCUR) ragnarokPool(ctx cosmos.Context, mgr Manager, p Pool) 
 		ctx.Logger().Info("cannot further ragnarok a suspended pool", "pool", p.Asset)
 		return nil
 	}
-	startBlockHeight, err := vm.k.GetPoolRagnarokStart(ctx, p.Asset)
-	if err != nil || startBlockHeight == 0 {
+
+	withBondEnabled := mgr.Keeper().GetConfigInt64(ctx, constants.RagnarokWithBondEnabled) > 0
+	if !withBondEnabled {
+		hasBonded, err := vm.poolHasBondedLiquidity(ctx, p.Asset)
 		if err != nil {
-			ctx.Logger().Error("fail to get pool ragnarok start block height", "error", err)
+			return err
 		}
-
-		// redeem all synth asset from the pool , and send RUNE to reserve
-		if err = vm.redeemSynthAssetToReserve(ctx, p); err != nil {
-			ctx.Logger().Error("fail to redeem synth to reserve, continue to ragnarok", "error", err)
+		if hasBonded {
+			return fmt.Errorf("ragnarok blocked for pool %s: bonded liquidity exists", p.Asset)
 		}
-		// set it to current block height
-		vm.k.SetPoolRagnarokStart(ctx, p.Asset)
-		startBlockHeight = ctx.BlockHeight()
-	}
-	nth := (ctx.BlockHeight()-startBlockHeight)/mgr.GetConstants().GetInt64Value(constants.FundMigrationInterval) + 1
-
-	// set the pool status to stage , thus the network will not send asset to yggdrasil vault
-	if p.Status != PoolStaged {
-		p.Status = PoolStaged
-		if err = vm.k.SetPool(ctx, p); err != nil {
-			return fmt.Errorf("fail to set pool to stage,err: %w", err)
-		}
-		poolEvent := NewEventPool(p.Asset, PoolStaged)
-		if err = mgr.EventMgr().EmitEvent(ctx, poolEvent); err != nil {
-			ctx.Logger().Error("fail to emit pool event", "error", err)
-		}
-
-	}
-
-	// first round , let's set the pool to stage , and recall yggdrasil fund
-	// staged pool will not fund yggdrasil again
-	if nth == 1 {
-		return vm.RecallChainFunds(ctx, p.Asset.GetChain(), mgr, common.PubKeys{})
 	}
 
 	nas, err := vm.k.ListActiveValidators(ctx)
@@ -1407,4 +1605,228 @@ func (vm *NetworkMgrVCUR) ragnarokPool(ctx cosmos.Context, mgr Manager, p Pool) 
 	na := nas[0]
 
 	return vm.withdrawLiquidity(ctx, p, na, mgr)
+}
+
+// DistributeMayaFund distributes the tokens that are in the MayaFund in MinRuneForMayaFundDist multiples,
+// the rest should stay on the MayaFund and should be distributed until it reaches another multiple.
+// Loss of precision in token.Amount is desired and expected.
+func (vm *NetworkMgrVCUR) DistributeMayaFund(ctx cosmos.Context, mgr Manager) {
+	// Efficiently iterate only accounts with MayaToken balances
+	mgrs, ok := mgr.(*Mgrs)
+	if !ok {
+		ctx.Logger().Error("failed to cast manager to Mgrs")
+		return
+	}
+	coinKeeper := mgrs.coinKeeper
+	mayaFundCacaoBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaFund)
+	mayaFundCacaoCoin := common.NewCoin(common.BaseNative, mayaFundCacaoBalance)
+	totalAmountOfMayaOnChain := mgr.Keeper().GetTotalSupply(ctx, common.MayaNative)
+
+	minMultiple := mgr.Keeper().GetConfigInt64(ctx, constants.MinCacaoForMayaFundDist)
+	minMultipleUint := cosmos.NewUint(uint64(minMultiple))
+
+	ctx.Logger().Info("starting MayaFund distribution", "maya_fund_balance", mayaFundCacaoBalance.String(),
+		"total_maya_supply", totalAmountOfMayaOnChain.String(), "min_multiple", minMultiple)
+
+	// Distribute only if the amount of cacao is at least MinMultiple
+	if !mayaFundCacaoCoin.Amount.GTE(minMultipleUint) {
+		ctx.Logger().Info("MayaFund balance below minimum threshold, skipping distribution",
+			"balance", mayaFundCacaoBalance.String(), "min_required", minMultipleUint.String())
+		return
+	}
+
+	// Compute the distributable amount once: floor to nearest multiple
+	multiples := mayaFundCacaoCoin.Amount.Quo(minMultipleUint)
+	cacaoOnMayaFund := minMultipleUint.Mul(multiples)
+
+	if cacaoOnMayaFund.IsZero() || totalAmountOfMayaOnChain.IsZero() {
+		ctx.Logger().Info("MayaFund distribution skipped: zero distributable amount or zero maya supply",
+			"distributable", cacaoOnMayaFund.String(), "maya_supply", totalAmountOfMayaOnChain.String())
+		return
+	}
+
+	coinKeeper.IterateAllBalances(ctx, func(accAddress sdk.AccAddress, coin sdk.Coin) bool {
+		// Filter: only process accounts with MayaToken
+		if coin.Denom != common.MayaNative.Native() || coin.Amount.IsZero() {
+			return false // Continue to next balance
+		}
+
+		address, err := common.NewAddress(accAddress.String(), mgr.Keeper().GetVersion())
+		if err != nil {
+			ctx.Logger().Error("fail to create address", "error", err)
+			return false
+		}
+
+		// Avoid uint64 truncation by converting using BigInt
+		part := cosmos.NewUintFromBigInt(coin.Amount.BigInt())
+		mayaAmt := common.GetSafeShare(part, totalAmountOfMayaOnChain, cacaoOnMayaFund)
+		if mayaAmt.IsZero() {
+			return false
+		}
+
+		mayaCoins := common.NewCoins(common.NewCoin(mayaFundCacaoCoin.Asset, mayaAmt))
+
+		// If the address is a module account, redirect to MayaAutoBuyer (skip MayaFund itself)
+		if IsModuleAccAddress(mgr.Keeper(), accAddress) {
+			// Skip MayaFund to avoid sending from MayaFund to itself
+			if accAddress.Equals(mgr.Keeper().GetModuleAccAddress(MayaFund)) {
+				return false
+			}
+			if err := mgr.Keeper().SendFromModuleToModule(ctx, MayaFund, MayaAutoBuyerName, mayaCoins); err != nil {
+				ctx.Logger().Error("fail to send CACAO from MayaFund to MayaAutoBuyer", "module_address", address.String(),
+					"amount", mayaAmt.String(), "error", err)
+			} else {
+				ctx.Logger().Info("MayaFund distribution redirected to MayaAutoBuyer", "module_address", address.String(),
+					"cacao_amount", mayaAmt.String(), "maya_balance", part.String())
+			}
+			return false
+		}
+
+		if err := mgr.Keeper().SendFromModuleToAccount(ctx, MayaFund, accAddress, mayaCoins); err != nil {
+			ctx.Logger().Error("fail to send CACAO on MayaFund", "address", address.String(),
+				"amount", mayaAmt.String(), "error", err)
+		} else {
+			ctx.Logger().Info("MayaFund distribution successful", "address", address.String(),
+				"cacao_amount", mayaAmt.String(), "maya_balance", part.String())
+
+			// Emit DistributeMayaFund event for each successful distribution
+			evt := NewEventDistributeMayaFund(address, mayaAmt)
+			if err := vm.eventMgr.EmitEvent(ctx, evt); err != nil {
+				ctx.Logger().Error("fail to emit distribute maya fund event", "error", err)
+			}
+		}
+		return false // Continue to next balance
+	})
+}
+
+// DynamicInflation mints some percentage of the inflation and distributes it to the pools and system income
+// in case a threshold is not reached.
+func (vm *NetworkMgrVCUR) DynamicInflation(ctx cosmos.Context, mgr Manager, constAccessor constants.ConstantValues) error {
+	reserveBalance := vm.k.GetRuneBalanceOfModule(ctx, ReserveName)
+	amtCacaoOnChain := vm.k.GetTotalSupply(ctx, common.BaseNative).Sub(reserveBalance)
+	amtCacaoOnPools, err := vm.getCacaoOnPools(ctx, allPoolStatus())
+	if err != nil {
+		return err
+	}
+	if amtCacaoOnPools.IsZero() {
+		ctx.Logger().Info("DynamicInflation: No cacao on pools")
+		return nil
+	}
+
+	mulValue, err := vm.k.GetMimir(ctx, constants.InflationFormulaMulValue.String())
+	if err != nil || mulValue < 0 || mulValue > 10000 {
+		mulValue = constAccessor.GetInt64Value(constants.InflationFormulaMulValue)
+	}
+	sumValue, err := vm.k.GetMimir(ctx, constants.InflationFormulaSumValue.String())
+	if err != nil || sumValue < 0 || mulValue > 10000 {
+		sumValue = constAccessor.GetInt64Value(constants.InflationFormulaSumValue)
+	}
+	yThold, err := vm.k.GetMimir(ctx, constants.InflationPercentageThreshold.String())
+	if err != nil || yThold < 0 || mulValue > 10000 {
+		yThold = constAccessor.GetInt64Value(constants.InflationPercentageThreshold)
+	}
+
+	// y = CACAO in Pools divided by CACAO total supply minus CACAO on Reserve			[multiplied by 10000 to get decimals]
+	y := amtCacaoOnPools.Mul(cosmos.NewUint(10000)).Quo(amtCacaoOnChain)
+	// inflation = ((1-y) * 40%) + 1%							                                  [multiplied by 10000 to get decimals]
+	inflation := ((cosmos.NewUint(10000).Sub(y)).Mul(cosmos.NewUint(uint64(mulValue)))).Add(cosmos.NewUint(uint64(10000 * sumValue)))
+
+	// If 'y' is over a threshold or equal to zero it should not mint anything,
+	// when ratio between cacao in pools and total supply is below 1 we won't distribute
+	if y.GTE(cosmos.NewUint(uint64(yThold))) || y.IsZero() {
+		return nil
+	}
+
+	// Get the amount of cacao to mint based on the inflation, divied by BlocksPerYear to get value PerBlock.	[dividied by 10000*10000 from previous multiplications]
+	ctx.Logger().Info("DynamicInflation", "Inflation value", float32(inflation.Uint64())/float32(1000000))
+	cacaoToMint := amtCacaoOnChain.Mul(inflation).Quo(cosmos.NewUint(uint64(constAccessor.GetInt64Value(constants.BlocksPerYear))).Mul(cosmos.NewUint(100000000)))
+	return vm.distributeDynamicInflation(ctx, constAccessor, cacaoToMint)
+}
+
+// Helper function to get AllPoolStatus value
+func allPoolStatus() PoolStatus {
+	return PoolAvailable & PoolStaged & PoolSuspended
+}
+
+// getCacaoOnPools returns the total amount of CACAO in pools with the given status
+func (vm *NetworkMgrVCUR) getCacaoOnPools(ctx cosmos.Context, poolStatus PoolStatus) (cosmos.Uint, error) {
+	cacao := cosmos.ZeroUint()
+	pools, err := vm.k.GetPools(ctx)
+	if err != nil {
+		return cacao, err
+	}
+	// AllPoolStatus is defined as a combination of all statuses (PoolAvailable & PoolStaged & PoolSuspended)
+	allStatus := allPoolStatus()
+	for _, pool := range pools {
+		if poolStatus != allStatus && pool.Status != poolStatus {
+			continue
+		}
+		cacao = cacao.Add(pool.BalanceCacao)
+	}
+
+	return cacao, nil
+}
+
+// distributeDynamicInflation distributes the amount of cacao specified by the DynamicInflation calculation
+func (vm *NetworkMgrVCUR) distributeDynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues, cacaoToMint cosmos.Uint) error {
+	if cacaoToMint.IsZero() {
+		return errors.New("nothing to mint on distributeDynamicInflation")
+	}
+
+	if err := vm.k.MintToModule(ctx, ModuleName, common.NewCoin(common.BaseNative, cacaoToMint)); err != nil {
+		return err
+	}
+
+	poolPerc, err := vm.k.GetMimir(ctx, constants.InflationPoolPercentage.String())
+	if err != nil || poolPerc < 0 {
+		poolPerc = constAccessor.GetInt64Value(constants.InflationPoolPercentage)
+	}
+
+	// Distribute the cacao minted into the pools
+	cacaoForPools := cacaoToMint.Mul(cosmos.NewUint(uint64(poolPerc))).Quo((cosmos.NewUint(100)))
+	if !cacaoForPools.IsZero() {
+		var amtCacaoOnPools cosmos.Uint
+		amtCacaoOnPools, err = vm.getCacaoOnPools(ctx, PoolAvailable)
+		if err != nil {
+			return err
+		}
+		var pools Pools
+		pools, err = vm.k.GetPools(ctx)
+		if err != nil {
+			return err
+		}
+		for _, pool := range pools {
+			if pool.Status != PoolAvailable {
+				continue
+			}
+			perc := pool.BalanceCacao.Mul(cosmos.NewUint(100)).Quo(amtCacaoOnPools)
+			pool.BalanceCacao = pool.BalanceCacao.Add(cacaoForPools.Mul(perc).Quo(cosmos.NewUint(100)))
+			if err = vm.k.SetPool(ctx, pool); err != nil {
+				ctx.Logger().Error("fail to set pool on DynamicInflation", "error", err)
+			}
+		}
+	}
+
+	// Distribute the cacao minted into system income (90% Reserve, 10% MayaFund)
+	cacaoForSystemIncome := cacaoToMint.Sub(cacaoForPools)
+	if !cacaoForSystemIncome.IsZero() {
+		mayaAmt := cacaoForSystemIncome.Mul(cosmos.NewUint(uint64(constAccessor.GetInt64Value(constants.MayaFundPerc)))).Quo(cosmos.NewUint(100))
+		reserveAmt := cacaoForSystemIncome.Sub(mayaAmt)
+		err = vm.k.SendFromModuleToModule(ctx, ModuleName, ReserveName, common.NewCoins(common.NewCoin(common.BaseNative, reserveAmt)))
+		if err != nil {
+			return err
+		}
+		err = vm.k.SendFromModuleToModule(ctx, ModuleName, MayaFund, common.NewCoins(common.NewCoin(common.BaseNative, mayaAmt)))
+		if err != nil {
+			return err
+		}
+	}
+
+	ctx.EventManager().EmitEvent(
+		cosmos.NewEvent("dynamic_inflation",
+			cosmos.NewAttribute("cacao to mint", cacaoToMint.String()),
+			cosmos.NewAttribute("cacao for pools", cacaoForPools.String()),
+			cosmos.NewAttribute("cacao for system income", cacaoForSystemIncome.String())))
+
+	return nil
 }

@@ -5,8 +5,11 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math/big"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	rpcclient "github.com/cometbft/cometbft/rpc/client/http"
@@ -83,8 +86,9 @@ type KujiBlockScanner struct {
 	// gas price paid in each observed transaction multiplied by the default GasLimit.
 	// Fees are stored at 100x the values on the observed chain due to compensate for the
 	// difference in base chain decimals (thorchain:1e8, kuji:1e6).
-	feeCache []ctypes.Uint
-	lastFee  ctypes.Uint
+	feeCacheMu sync.RWMutex
+	feeCache   []ctypes.Uint
+	lastFee    atomic.Pointer[ctypes.Uint]
 }
 
 // NewKujiBlockScanner create a new instance of BlockScan
@@ -133,7 +137,7 @@ func NewKujiBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 		logger.Fatal().Err(err).Msg("fail to create tendemrint rpcclient")
 	}
 
-	return &KujiBlockScanner{
+	scanner := &KujiBlockScanner{
 		cfg:              cfg,
 		logger:           logger,
 		db:               scanStorage,
@@ -142,11 +146,12 @@ func NewKujiBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 		txService:        rpcClient,
 		tmService:        tmService,
 		feeCache:         make([]ctypes.Uint, 0),
-		lastFee:          ctypes.NewUint(0),
 		grpc:             grpcConn,
 		bridge:           bridge,
 		solvencyReporter: solvencyReporter,
-	}, nil
+	}
+	scanner.setLastFee(ctypes.NewUint(0))
+	return scanner, nil
 }
 
 // GetHeight returns the height from the latest block minus 1
@@ -163,6 +168,11 @@ func (c *KujiBlockScanner) GetHeight() (int64, error) {
 	}
 
 	return resultHeight.Block.Header.Height - 1, nil
+}
+
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (c *KujiBlockScanner) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return 1, c.getLastFee().Uint64()
 }
 
 // FetchMemPool returns nothing since we are only concerned about finalized transactions in Cosmos
@@ -220,27 +230,40 @@ func (c *KujiBlockScanner) updateGasCache(tx ctypes.FeeTx) {
 	price := amount.Quo(ctypes.NewUint(tx.GetGas()))          // divide by gas to get the price
 	fee := price.Mul(ctypes.NewUint(GasLimit))                // tx fee for default gas limit
 	fee = fee.Quo(ctypes.NewUint(GasPriceFactor))             // unroll the multiple
+	c.feeCacheMu.Lock()
+
+	// gas rate from MAYAChain decimals to gas rate units
+	fee = c.cfg.ChainID.MayachainToNativeGas(fee)
+	if fee.IsZero() {
+		fee = cosmos.OneUint()
+	}
+
 	c.feeCache = append(c.feeCache, fee)
 
 	// truncate gas prices older than our max cached transactions
 	if len(c.feeCache) > GasCacheTransactions {
 		c.feeCache = c.feeCache[(len(c.feeCache) - GasCacheTransactions):]
 	}
+	c.feeCacheMu.Unlock()
 }
 
 func (c *KujiBlockScanner) averageFee() ctypes.Uint {
+	return c.averageFeeFromCache(c.snapshotFeeCache())
+}
+
+func (c *KujiBlockScanner) averageFeeFromCache(cache []ctypes.Uint) ctypes.Uint {
 	// avoid divide by zero
-	if len(c.feeCache) == 0 {
+	if len(cache) == 0 {
 		return ctypes.NewUint(0)
 	}
 
-	c.logger.Debug().Str("fees", fmt.Sprintf("%v", c.feeCache)).Msg("averageFee")
+	c.logger.Debug().Str("fees", fmt.Sprintf("%v", cache)).Msg("averageFee")
 	// compute mean
 	sum := ctypes.NewUint(0)
-	for _, val := range c.feeCache {
+	for _, val := range cache {
 		sum = sum.Add(val)
 	}
-	mean := sum.Quo(ctypes.NewUint(uint64(len(c.feeCache))))
+	mean := sum.QuoUint64(uint64(len(cache)))
 
 	// round the price up to avoid fee noise
 	resolution := ctypes.NewUint(GasPriceResolution)
@@ -256,9 +279,10 @@ func (c *KujiBlockScanner) averageFee() ctypes.Uint {
 }
 
 func (c *KujiBlockScanner) updateGasFees(height int64) error {
+	cache := c.snapshotFeeCache()
 	// post the gas fee over every cache period when we have a full gas cache
-	if height%GasUpdatePeriodBlocks == 0 && len(c.feeCache) == GasCacheTransactions {
-		gasFee := c.averageFee()
+	if height%GasUpdatePeriodBlocks == 0 && len(cache) == GasCacheTransactions {
+		gasFee := c.averageFeeFromCache(cache)
 
 		// sanity check the fee is not zero
 		if gasFee.IsZero() {
@@ -266,21 +290,22 @@ func (c *KujiBlockScanner) updateGasFees(height int64) error {
 		}
 
 		// skip fee if less than 1 resolution away from the last
-		feeDelta := ctypes.MaxUint(c.lastFee, gasFee).Sub(ctypes.MinUint(c.lastFee, gasFee))
+		lastFee := c.getLastFee()
+		feeDelta := ctypes.MaxUint(lastFee, gasFee).Sub(ctypes.MinUint(lastFee, gasFee))
 		if feeDelta.LTE(ctypes.NewUint(GasPriceResolution)) {
 			return nil
 		}
 
-		// NOTE: We post the fee to the network instead of the transaction rate, and set the
-		// transaction size 1 to ensure the MaxGas in the generated TxOut contains the
-		// correct fee. We cannot pass the proper size and rate without a deeper change to
-		// Thornode, as the rate on Cosmos chains is less than 1 and cannot be represented
-		// by the uint. This follows the pattern set in the BNB chain client.
+		// NOTE: We post the fee to the network as the transaction rate (in gas rate units),
+		// and set the transaction size 1 to ensure the MaxGas in the generated TxOut
+		// contains the correct fee. We previously could not pass the proper size and rate
+		// without a deeper change to Thornode, as the rate on Cosmos chains can be less
+		// than 1.
 		feeTx, err := c.bridge.PostNetworkFee(height, c.cfg.ChainID, 1, gasFee.Uint64())
 		if err != nil {
 			return err
 		}
-		c.lastFee = gasFee
+		c.setLastFee(gasFee)
 		c.logger.Info().
 			Str("tx", feeTx.String()).
 			Uint64("fee", gasFee.Uint64()).
@@ -289,6 +314,30 @@ func (c *KujiBlockScanner) updateGasFees(height int64) error {
 	}
 
 	return nil
+}
+
+func (c *KujiBlockScanner) snapshotFeeCache() []ctypes.Uint {
+	c.feeCacheMu.RLock()
+	defer c.feeCacheMu.RUnlock()
+	if len(c.feeCache) == 0 {
+		return nil
+	}
+	snapshot := make([]ctypes.Uint, len(c.feeCache))
+	copy(snapshot, c.feeCache)
+	return snapshot
+}
+
+func (c *KujiBlockScanner) getLastFee() ctypes.Uint {
+	feePtr := c.lastFee.Load()
+	if feePtr == nil {
+		return ctypes.NewUint(0)
+	}
+	return ctypes.NewUintFromBigInt(new(big.Int).Set(feePtr.BigInt()))
+}
+
+func (c *KujiBlockScanner) setLastFee(fee ctypes.Uint) {
+	feeCopy := ctypes.NewUintFromBigInt(new(big.Int).Set(fee.BigInt()))
+	c.lastFee.Store(&feeCopy)
 }
 
 func (c *KujiBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]*types.TxInItem, error) {

@@ -285,6 +285,10 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	ctx.Logger().Info("receive MsgSwap", "request tx hash", msg.Tx.ID, "source asset", msg.Tx.Coins[0].Asset, "target asset", msg.TargetAsset, "signer", msg.Signer.String())
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/tc/GasRate-in-gas_rate_units
+		return h.handleV127(ctx, msg)
+	case version.GTE(semver.MustParse("1.127.0")):
+		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return h.handleV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -300,7 +304,7 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	}
 }
 
-func (h SwapHandler) handleV118(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
+func (h SwapHandler) handleV127(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
 	// We use TargetAsset instead of Destination since Address.GetChain() iterates over all chains bumping ETH
 	// before ARB
 	destinationChain := msg.TargetAsset.GetChain()
@@ -417,10 +421,9 @@ func (h SwapHandler) handleV118(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		if err != nil {
 			return nil, err
 		}
-		transactionFee := h.mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseAsset())
-		addCacaoAmt := common.SafeSub(emit, transactionFee)
+		// we don't charge fees for affiliate swaps to collector
 		swapIndex := 0
-		err = updateAffiliateCollector(ctx, h.mgr, addCacaoAmt, mayaname, &swapIndex)
+		err = updateAffiliateCollector(ctx, h.mgr, emit, mayaname, &swapIndex)
 		if err != nil {
 			return &cosmos.Result{}, fmt.Errorf("failed to update affiliate collector, err: %w", err)
 		}
@@ -458,7 +461,7 @@ func (h SwapHandler) handleV118(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 
 	if parseMemoErr != nil {
 		ctx.Logger().Error("swap handler failed to parse memo", "memo", msg.Tx.Memo, "error", parseMemoErr)
-		return nil, err
+		return nil, parseMemoErr
 	}
 	if mem.IsType(TxAdd) {
 		m, ok := mem.(AddLiquidityMemo)

@@ -447,7 +447,7 @@ func (s *RadixTestSuite) TestShouldReportSolvency(c *C) {
 	}
 
 	for _, tc := range testCases {
-		s.client.lastSolvencyCheckHeight = tc.lastSolvencyCheckHeight
+		s.client.lastSolvencyCheckHeight.Store(tc.lastSolvencyCheckHeight)
 		result := s.client.ShouldReportSolvency(tc.height)
 		c.Assert(tc.shouldReport, Equals, result)
 	}
@@ -509,7 +509,7 @@ func (s *RadixTestSuite) TestReportSolvency(c *C) {
 		tc.mockSetup(mockBridge)
 
 		s.client.mayaBridge = mockBridge
-		s.client.lastSolvencyCheckHeight = tc.lastSolvencyCheckHeight
+		s.client.lastSolvencyCheckHeight.Store(tc.lastSolvencyCheckHeight)
 		s.client.globalSolvencyQueue = make(chan stypes.Solvency, 1)
 
 		// consume from the queue to prevent timeouts
@@ -529,9 +529,9 @@ func (s *RadixTestSuite) TestReportSolvency(c *C) {
 		}
 
 		if tc.expectSolvencyReport {
-			c.Assert(tc.height, Equals, s.client.lastSolvencyCheckHeight)
+			c.Assert(tc.height, Equals, s.client.lastSolvencyCheckHeight.Load())
 		} else {
-			c.Assert(tc.lastSolvencyCheckHeight, Equals, s.client.lastSolvencyCheckHeight)
+			c.Assert(tc.lastSolvencyCheckHeight, Equals, s.client.lastSolvencyCheckHeight.Load())
 		}
 	}
 }

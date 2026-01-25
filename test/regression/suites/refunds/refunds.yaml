@@ -27,7 +27,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499996000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499998000000000
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/block
@@ -51,7 +51,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499993000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499996000000000
 ---
 ########################################################################################
 type: tx-deposit
@@ -68,7 +68,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499990000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499994000000000
 ---
 ########################################################################################
 type: tx-deposit
@@ -85,7 +85,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499987000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499992000000000
 ---
 ########################################################################################
 # inbound bad memo

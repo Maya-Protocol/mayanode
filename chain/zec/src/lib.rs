@@ -22,8 +22,10 @@ pub mod sapling_sender;
 pub mod tx;
 
 pub use crate::keys::{
+    build_unified_address_from_components, derive_account_from_mnemonic,
     derive_inbound_shielded_info, derive_ivks_from_uivk, derive_uivk_from_ufvk,
-    uivk_matches_unified_address, InboundShieldedInfo, ShieldedIvks,
+    derive_unified_address_components, shielded_features_enabled, uivk_matches_unified_address,
+    BranchId, InboundShieldedInfo, ShieldedIvks, UnifiedAddressComponents, ZecAccount,
 };
 
 #[cfg(feature = "e2e")]
@@ -42,14 +44,23 @@ pub mod test_napi;
 pub use napi_bindings::*;
 
 // Import the functions needed by the UniFFI scaffolding
-use crate::addr::{validate_address_v124, validate_address_v1, is_transparent_address as is_transparent_address_impl, is_or_has_transparent as is_or_has_transparent_impl};
+use crate::addr::{
+    is_or_has_transparent_v125 as is_or_has_transparent_v125_impl,
+    is_or_has_transparent_v127 as is_or_has_transparent_v127_impl,
+    is_transparent_address_v124 as is_transparent_address_v124_impl,
+    normalize_address_for_outbound as normalize_address_for_outbound_impl,
+    validate_address_v1,
+    validate_address_v124,
+    validate_address_v127, // feat/tex-zec-new
+};
+use crate::config::{init_logger, init_zec};
+use crate::error::ZecError;
+pub use crate::memo_decrypt::{
+    decrypt_shielded_outputs, try_decrypt_orchard_memo, try_decrypt_sapling_memo,
+    DecryptedShieldedOutput, ShieldedPool,
+};
 use crate::tx::transparent_script as transparent_script_impl;
 use crate::network::Network;
-use crate::error::ZecError;
-use crate::tx::{UTXO, Output, Sighash, PartialTx, Sighashes, build_ptx, apply_signatures, compute_txid, get_ovk};
-use crate::config::{init_logger, init_zec};
-use crate::keys::{derive_account_from_mnemonic, BranchId, ZecAccount};
-use crate::memo_decrypt::{try_decrypt_orchard_memo, try_decrypt_sapling_memo};
 #[cfg(feature = "shielded")]
 use crate::orchard_sender::{
     build_orchard_witness_from_blocks, decrypt_orchard_notes_in_tx,
@@ -60,6 +71,9 @@ use crate::orchard_sender::{
 use crate::sapling_sender::{
     build_witness_from_blocks, decrypt_notes_in_tx, send_from_sapling_to_transparent,
     send_sapling_shielded_memo, DecryptedNote, SpendableNote, WitnessParts,
+};
+use crate::tx::{
+    apply_signatures, build_ptx, compute_txid, get_ovk, Output, PartialTx, Sighash, Sighashes, UTXO,
 };
 
 // Stub functions for when shielded feature is not enabled
@@ -251,14 +265,27 @@ pub fn validate_shielded_source(address: String, network: Network) -> Result<boo
 
 // Wrapper function for UniFFI
 #[cfg(feature = "uniffi")]
-pub fn is_transparent_address(address: String, network: Network) -> bool {
-    is_transparent_address_impl(&address, &network)
+pub fn is_transparent_address_v124(address: String, network: Network) -> bool {
+    is_transparent_address_v124_impl(&address, &network)
 }
 
 // Wrapper function for UniFFI
 #[cfg(feature = "uniffi")]
-pub fn is_or_has_transparent(address: String, network: Network) -> Result<bool, ZecError> {
-    is_or_has_transparent_impl(&address, &network)
+pub fn is_or_has_transparent_v127(address: String, network: Network) -> Result<bool, ZecError> {
+    // feat/tex-zec-new
+    is_or_has_transparent_v127_impl(&address, &network)
+}
+
+// Wrapper function for UniFFI
+#[cfg(feature = "uniffi")]
+pub fn is_or_has_transparent_v125(address: String, network: Network) -> Result<bool, ZecError> {
+    is_or_has_transparent_v125_impl(&address, &network)
+}
+
+// Wrapper function for UniFFI
+#[cfg(feature = "uniffi")]
+pub fn normalize_address_for_outbound(address: String, network: Network) -> Result<String, ZecError> {
+    normalize_address_for_outbound_impl(address, network)
 }
 
 pub fn transparent_script(address: String, network: Network) -> Result<String, ZecError> {

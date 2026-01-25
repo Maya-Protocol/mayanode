@@ -70,6 +70,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			PoolDepthForYggFundingMin:           50_000_000_00000000, // the minimum pool depth in CACAO required for ygg funding
 			MaxNodeToChurnOutForLowVersion:      1,                   // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                        10,                  // The percentage for the Maya Fund when the gas is distribute
+			MayaAutoBuyerPerc:                   1,                   // The percentage for the Maya Auto Buyer when the gas is distribute
 			MinCacaoForMayaFundDist:             100_00000000,        // The minimum amount of tokens needed to distribute on MayaFund
 			WithdrawLimitTier1:                  50,                  // Withdraw limit value for tier 1 (0.5%)
 			WithdrawLimitTier2:                  150,                 // Withdraw limit value for tier 2 (1.5%)
@@ -89,6 +90,8 @@ func NewConstantValueVCUR() *ConstantVals {
 			POLSynthUtilization:                 0,                   // target synth utilization for POL (basis points)
 			POLBuffer:                           0,                   // buffer around the POL synth utilization (basis points added to/subtracted from POLSynthUtilization basis points)
 			RagnarokProcessNumOfLPPerIteration:  200,                 // the number of LP to be processed per iteration during ragnarok pool
+			RagnarokForceRemoveLP:               0,                   // if > 0, force remove LP on ragnarok withdrawal failure (use with caution, funds may be lost)
+			RagnarokWithBondEnabled:             0,                   // if > 0, Ragnarok will automatically unbond bonded LPs
 			SynthYieldBasisPoints:               6000,                // amount of the yield the capital earns the synth holder receives
 			SynthYieldCycle:                     0,                   // number of blocks when the network pays out rewards to yield bearing synths
 			MinimumL1OutboundFeeUSD:             1,                   // Minimum fee in USD to charge for LP swap, default to $0.01 , nodes need to vote it to a larger value
@@ -130,6 +133,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			ZECShieldedMemoTrialDecryption:      0,                   // enable/disable trial decryption of shielded memos (disabled by default)
 			ZECMaxTrialDecryptionsPerBlock:      100,                 // maximum number of shielded memo trial decryptions per block (0 = unlimited)
 			CheckTVLCapForPendingLiquidity:      1,                   // Enable/disable TVL cap check
+			MayaAutoBuyerSwapHalt:               1,                   // Enable/disable Maya Auto Buyer swap halt
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

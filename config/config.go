@@ -552,7 +552,12 @@ type Bifrost struct {
 	Metrics         BifrostMetricsConfiguration                `mapstructure:"metrics"`
 	Chains          map[common.Chain]BifrostChainConfiguration `mapstructure:"chains"`
 	TSS             BifrostTSSConfiguration                    `mapstructure:"tss"`
+	ExInfo          BifrostExInfoConfiguration                 `mapstructure:"exinfo"`
 	ObserverLevelDB LevelDBOptions                             `mapstructure:"observer_leveldb"`
+}
+
+type BifrostExInfoConfiguration struct {
+	HaltChainKnownThorchainChains []string `mapstructure:"haltchain_known_thorchain_chains"`
 }
 
 // LevelDBOptions are a superset of the options passed to the LevelDB constructor.
@@ -616,6 +621,54 @@ type BifrostSignerConfiguration struct {
 	PreParamTimeout time.Duration `mapstructure:"pre_param_timeout"`
 }
 
+// DashVerificationMode controls how quorum/lock verification is performed.
+// 0 = rpc (dashd verified), 1 = local (future BLS-local verification).
+type DashVerificationMode int8
+
+const (
+	// DashVerificationModeRPC trusts dashd to validate LLMQ signatures and
+	// reports lock status via RPC flags or `quorum verify`.
+	DashVerificationModeRPC DashVerificationMode = 0
+	// DashVerificationModeLocal is intended for local BLS verification (not yet wired).
+	DashVerificationModeLocal DashVerificationMode = 1
+)
+
+type DashInstantSendConfiguration struct {
+	// Enabled indicates if InstantSend (ISLock) processing is enabled.
+	Enabled bool `mapstructure:"enabled"`
+	// MaxLockAge bounds how long an ISLock stays valid in cache before fallback.
+	MaxLockAge time.Duration `mapstructure:"max_lock_age"`
+	// USDThreshold enforces CL for txs at/above this USD value (0 disables).
+	USDThreshold uint64 `mapstructure:"usd_threshold"`
+	// MinFeeRateSatPerVByte requires IS txs to meet a fee rate (0 disables).
+	MinFeeRateSatPerVByte float64 `mapstructure:"min_fee_rate_sat_per_vbyte"`
+	// MaxMempoolAge bounds how long an IS tx can sit in mempool before fallback.
+	// If age > MaxMempoolAge then we wait for block confirmation instead of IS path.
+	MaxMempoolAge time.Duration `mapstructure:"max_mempool_age"`
+}
+
+const (
+	// Default max age for an InstantSend lock before we fall back.
+	defaultDashInstantSendLockAge = 10 * time.Minute
+	// Default minimum fee rate to accept InstantSend mempool txs (sat/vbyte).
+	defaultDashInstantSendMinFeeRateSatPerVByte = 8
+	// Default max mempool age for an InstantSend lock before falling back to blocks.
+	defaultDashInstantSendMaxMempoolAge = 2 * time.Minute
+)
+
+func (d DashInstantSendConfiguration) WithDefaults() DashInstantSendConfiguration {
+	if d.MaxLockAge <= 0 {
+		d.MaxLockAge = defaultDashInstantSendLockAge
+	}
+	if d.MaxMempoolAge <= 0 {
+		d.MaxMempoolAge = defaultDashInstantSendMaxMempoolAge
+	}
+	if d.MinFeeRateSatPerVByte <= 0 {
+		d.MinFeeRateSatPerVByte = defaultDashInstantSendMinFeeRateSatPerVByte
+	}
+	return d
+}
+
 type BifrostChainConfiguration struct {
 	ChainID             common.Chain                     `mapstructure:"chain_id"`
 	ChainHost           string                           `mapstructure:"chain_host"`
@@ -660,6 +713,10 @@ type BifrostChainConfiguration struct {
 	// aggregator swaps outs use more than the configured MaxGasLimit gas units.
 	AggregatorMaxGasMultiplier int64  `mapstructure:"aggregator_max_gas_multiplier"`
 	MaxPendingNonces           uint64 `mapstructure:"max_pending_nonces"`
+
+	// DashInstantSendConfiguration captures Dash specific InstantSend/ChainLock controls.
+	// Other chains may safely ignore these settings.
+	DashInstantSend DashInstantSendConfiguration `mapstructure:"instant_send"`
 }
 
 func (b *BifrostChainConfiguration) Validate() {

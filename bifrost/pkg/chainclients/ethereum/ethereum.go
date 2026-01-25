@@ -9,6 +9,7 @@ import (
 	"math/big"
 	"strings"
 	"sync"
+	stdsync "sync/atomic"
 	"time"
 
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
@@ -36,6 +37,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -63,14 +65,13 @@ type Client struct {
 	vaultABI                *abi.ABI
 	pubkeyMgr               pubkeymanager.PubKeyValidator
 	poolMgr                 mayaclient.PoolManager
-	asgardAddresses         []common.Address
-	lastAsgard              time.Time
+	asgardCache             stdsync.Pointer[utxo.AsgardCache]
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
 	stopchan                chan struct{}
 	globalSolvencyQueue     chan stypes.Solvency
 	signerCacheManager      *signercache.CacheManager
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight stdsync.Int64
 }
 
 // NewClient create new instance of Ethereum client
@@ -194,11 +195,11 @@ func IsETH(token string) bool {
 }
 
 // Start to monitor Ethereum block chain
-func (c *Client) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency) {
+func (c *Client) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency, exInfoDispatcher btypes.ExInfoDispatcher) {
 	c.ethScanner.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
 	c.tssKeySigner.Start()
-	c.blockScanner.Start(globalTxsQueue)
+	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go c.unstuck()
 	c.wg.Add(1)
@@ -520,16 +521,20 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 		return nil, nil, nil, fmt.Errorf("fail to marshal nonce: %w", err)
 	}
 
+	// Convert TxOutItem gas rate units to Wei.
+	_, gasRateUnitsPerOne := c.cfg.ChainID.GetGasUnits()
+	toiGasRateWei := cosmos.NewUint(uint64(tx.GasRate)).MulUint64(common.WeiPerOne).Quo(gasRateUnitsPerOne).BigInt()
+
 	gasRate := c.GetGasPrice()
 	if c.cfg.BlockScanner.FixedGasRate > 0 || gasRate.Cmp(big.NewInt(0)) == 0 {
 		// if chain gas is zero we are still filling our gas price buffer, use outbound rate
-		gasRate = common.ConvertMayachainAmountToWei(big.NewInt(tx.GasRate))
+		gasRate = toiGasRateWei
 	} else {
 		// Thornode uses a gas rate 1.5x the reported network fee for the rate and computed
 		// max gas to ensure the rate is sufficient when it is signed later. Since we now know
 		// the more recent rate, we will use our current rate with a lower bound on 2/3 the
 		// outbound rate (the original rate we reported to Thornode in the network fee).
-		lowerBound := common.ConvertMayachainAmountToWei(big.NewInt(tx.GasRate))
+		lowerBound := toiGasRateWei
 		lowerBound.Mul(lowerBound, big.NewInt(2))
 		lowerBound.Div(lowerBound, big.NewInt(3))
 
@@ -552,7 +557,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 
 	c.logger.Info().
 		Stringer("inHash", tx.InHash).
-		Str("outboundRate", common.ConvertMayachainAmountToWei(big.NewInt(tx.GasRate)).String()).
+		Str("outboundRate", toiGasRateWei.String()).
 		Str("currentRate", c.GetGasPrice().String()).
 		Str("effectiveRate", gasRate.String()).
 		Msg("gas rate")
@@ -688,7 +693,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 	// create the observation to be sent by the signer before broadcast
 	chainHeight, err := c.GetHeight()
 	if err != nil { // fall back to the scanner height, thornode voter does not use height
-		chainHeight = c.ethScanner.currentBlockHeight
+		chainHeight = c.ethScanner.currentBlockHeight.Load()
 	}
 	coin := tx.Coins[0]
 	gas := common.MakeEVMGas(c.GetChain(), createdTx.GasPrice(), createdTx.Gas())
@@ -886,8 +891,8 @@ func (c *Client) ConfirmationCountReady(txIn stypes.TxIn) bool {
 		Int("transactions", len(txIn.TxArray)).
 		Msg("pending confirmations")
 
-	// every tx in txIn already have at least 1 confirmation
-	return (c.ethScanner.currentBlockHeight - blockHeight) >= confirm
+		// every tx in txIn already have at least 1 confirmation
+	return (c.ethScanner.currentBlockHeight.Load() - blockHeight) >= confirm
 }
 
 func (c *Client) getBlockReward(height int64) (*big.Int, error) {
@@ -937,13 +942,12 @@ func (c *Client) getTotalTransactionValue(txIn stypes.TxIn, excludeFrom []common
 
 // getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to MAYAChain
 func (c *Client) getBlockRequiredConfirmation(txIn stypes.TxIn, height int64) (int64, error) {
-	asgards, err := c.getAsgardAddresses()
+	asgardAddresses, err := c.getAsgardAddresses()
 	if err != nil {
-		c.logger.Err(err).Msg("fail to get asgard addresses")
-		asgards = c.asgardAddresses
+		return 0, fmt.Errorf("fail to get asgard addresses: %w", err)
 	}
-	c.logger.Debug().Msgf("asgards: %+v", asgards)
-	totalTxValue := c.getTotalTransactionValue(txIn, asgards)
+	c.logger.Debug().Msgf("asgards: %+v", asgardAddresses)
+	totalTxValue := c.getTotalTransactionValue(txIn, asgardAddresses)
 	totalTxValueInWei := common.ConvertMayachainAmountToWei(totalTxValue.BigInt())
 	confMul, err := utxo.GetConfMulBasisPoint(c.GetChain().String(), c.bridge)
 	if err != nil {
@@ -993,18 +997,32 @@ func (c *Client) GetConfirmationCount(txIn stypes.TxIn) int64 {
 }
 
 func (c *Client) getAsgardAddresses() ([]common.Address, error) {
-	if time.Since(c.lastAsgard) < constants.MayachainBlockTime && c.asgardAddresses != nil {
-		return c.asgardAddresses, nil
+	cache := c.asgardCache.Load()
+	if cache != nil && time.Since(cache.FetchedAt) < constants.MayachainBlockTime {
+		return cache.Addresses, nil
 	}
-	newAddresses, err := utxo.GetAsgardAddresses(common.ETHChain, c.bridge)
+
+	newAddresses, err := utxo.GetAsgardAddresses(c.cfg.ChainID, c.bridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgards: %w", err)
 	}
-	if len(newAddresses) > 0 { // ensure we don't overwrite with empty list
-		c.asgardAddresses = newAddresses
+
+	if len(newAddresses) > 0 {
+		c.asgardCache.Store(&utxo.AsgardCache{
+			Addresses: newAddresses,
+			FetchedAt: time.Now(),
+		})
+		// Use the newly fetched addresses
+		return newAddresses, nil
 	}
-	c.lastAsgard = time.Now()
-	return c.asgardAddresses, nil
+
+	if cache != nil {
+		// Keep using the last known addresses when the fetch returns empty
+		return cache.Addresses, nil
+	}
+
+	// Return empty slice if no asgard address found
+	return []common.Address{}, nil
 }
 
 // OnObservedTxIn gets called from observer when we have a valid observation
@@ -1034,7 +1052,7 @@ func (c *Client) ReportSolvency(ethBlockHeight int64) error {
 
 	// when block scanner is not healthy, only report from auto-unhalt SolvencyCheckRunner
 	// (FetchTxs passes currentBlockHeight, while SolvencyCheckRunner passes chainHeight)
-	if !c.IsBlockScannerHealthy() && ethBlockHeight == c.ethScanner.currentBlockHeight {
+	if !c.IsBlockScannerHealthy() && ethBlockHeight == c.ethScanner.currentBlockHeight.Load() {
 		return nil
 	}
 
@@ -1043,29 +1061,69 @@ func (c *Client) ReportSolvency(ethBlockHeight int64) error {
 	if err != nil {
 		return fmt.Errorf("fail to get asgards,err: %w", err)
 	}
-	for _, asgard := range asgardVaults {
-		acct, err := c.GetAccount(asgard.PubKey, new(big.Int).SetInt64(ethBlockHeight))
+
+	// 3x MaxGas breathing room, from gas rate units gas price to MAYAChain (1e8) format
+	_, gasRateUnitsPerOne := c.cfg.ChainID.GetGasUnits()
+	currentGasFee := cosmos.NewUint(c.cfg.BlockScanner.MaxGasLimit).MulUint64(3).MulUint64(c.ethScanner.lastReportedGasPrice.Load()).MulUint64(common.One).Quo(gasRateUnitsPerOne)
+
+	// report insolvent asgard vaults,
+	// or else all if the chain is halted and all are solvent
+	msgs := make([]stypes.Solvency, 0, len(asgardVaults))
+	solventMsgs := make([]stypes.Solvency, 0, len(asgardVaults))
+	checkedVaults := 0
+	for i := range asgardVaults {
+		var acct common.Account
+		acct, err = c.GetAccount(asgardVaults[i].PubKey, new(big.Int).SetInt64(ethBlockHeight))
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*c.cfg.BlockScanner.MaxGasLimit*c.ethScanner.lastReportedGasPrice)) && c.IsBlockScannerHealthy() {
-			// when vault is solvent , don't need to report solvency
-			// when block scanner is not healthy , usually that means the chain is halted , in that scenario , we continue to report solvency
+		checkedVaults++
+
+		msg := stypes.Solvency{
+			Height: ethBlockHeight,
+			Chain:  c.cfg.ChainID,
+			PubKey: asgardVaults[i].PubKey,
+			Coins:  acct.Coins,
+		}
+
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgardVaults[i], currentGasFee) {
+			solventMsgs = append(solventMsgs, msg) // Solvent-vault message
 			continue
 		}
+		msgs = append(msgs, msg) // Insolvent-vault message
+	}
+
+	// Only if the block scanner is unhealthy (e.g. solvency-halted) and all vaults are solvent,
+	// report that all the vaults are solvent.
+	// If there are any insolvent vaults, report only them.
+	// Not reporting both solvent and insolvent vaults is to avoid noise (spam):
+	// Reporting both could halt-and-unhalt SolvencyHalt in the same MAYA block
+	// (resetting its height), plus making it harder to know at a glance from solvency reports which vaults were insolvent.
+	//
+	// Note: only report "all solvent" when every vault was successfully checked,
+	// to avoid clearing a solvency halt on partial data.
+	solvent := false
+	if !c.IsBlockScannerHealthy() && checkedVaults == len(asgardVaults) && len(solventMsgs) == len(asgardVaults) {
+		msgs = solventMsgs
+		solvent = true
+	}
+
+	for i := range msgs {
+		c.logger.Info().
+			Stringer("asgard", msgs[i].PubKey).
+			Interface("coins", msgs[i].Coins).
+			Bool("solvent", solvent).
+			Msg("reporting solvency")
+
+		// send solvency to thorchain via global queue consumed by the observer
 		select {
-		case c.globalSolvencyQueue <- stypes.Solvency{
-			Height: ethBlockHeight,
-			Chain:  common.ETHChain,
-			PubKey: asgard.PubKey,
-			Coins:  acct.Coins,
-		}:
+		case c.globalSolvencyQueue <- msgs[i]:
 		case <-time.After(constants.MayachainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
+			c.logger.Info().Msgf("fail to send solvency info to MAYAChain, timeout")
 		}
 	}
-	c.lastSolvencyCheckHeight = ethBlockHeight
+	c.lastSolvencyCheckHeight.Store(ethBlockHeight)
 	return nil
 }
 

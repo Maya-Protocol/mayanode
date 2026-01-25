@@ -44,6 +44,17 @@
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
           "base_account": {
+            "account_number": "8",
+            "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
+            "pub_key": null,
+            "sequence": "0"
+          },
+          "name": "maya_auto_buyer",
+          "permissions": []
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.ModuleAccount",
+          "base_account": {
             "account_number": "1",
             "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
             "pub_key": null,
@@ -54,14 +65,14 @@
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "10",
+          "account_number": "11",
           "address": "tmaya1f4l5dlqhaujgkxxqmug4stfvmvt58vx2t8l2rc",
           "pub_key": null,
           "sequence": "0"
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "account_number": "9",
+          "account_number": "10",
           "address": "tmaya1tqn0l6spm9fukjv6az9nhffm40k0003rmhsylw",
           "pub_key": null,
           "sequence": "0"
@@ -90,7 +101,7 @@
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
           "base_account": {
-            "account_number": "11",
+            "account_number": "12",
             "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
             "pub_key": null,
             "sequence": "0"
@@ -101,7 +112,7 @@
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
           "base_account": {
-            "account_number": "12",
+            "account_number": "13",
             "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
             "pub_key": null,
             "sequence": "0"
@@ -119,7 +130,7 @@
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
           "base_account": {
-            "account_number": "8",
+            "account_number": "9",
             "address": "tmaya17xpfvakm2amg962yls6f84z3kell8c5lj7483h",
             "pub_key": null,
             "sequence": "0"
@@ -163,10 +174,19 @@
           ]
         },
         {
+          "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
+          "coins": [
+            {
+              "amount": "64950010",
+              "denom": "cacao"
+            }
+          ]
+        },
+        {
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "20097505393962",
+              "amount": "20098898910994",
               "denom": "cacao"
             }
           ]
@@ -193,11 +213,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "100",
-              "denom": "btc/btc"
-            },
-            {
-              "amount": "3500007425356038",
+              "amount": "3500005854801055",
               "denom": "cacao"
             }
           ]
@@ -206,11 +222,11 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "970172",
+              "amount": "989974",
               "denom": "btc/btc"
             },
             {
-              "amount": "2499893999000000",
+              "amount": "2499894111086978",
               "denom": "cacao"
             }
           ]
@@ -219,7 +235,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "649500000",
+              "amount": "649500101",
               "denom": "cacao"
             }
           ]
@@ -228,7 +244,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "24750000",
+              "amount": "24750050",
               "denom": "cacao"
             }
           ]
@@ -246,7 +262,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "396000000",
+              "amount": "396000812",
               "denom": "cacao"
             }
           ]
@@ -259,7 +275,7 @@
       },
       "supply": [
         {
-          "amount": "970272",
+          "amount": "989974",
           "denom": "btc/btc"
         },
         {
@@ -398,7 +414,7 @@
       "msg_swaps": [],
       "network": {
         "NodeIncomeSplit": "10000",
-        "bond_reward_rune": "396000000",
+        "bond_reward_rune": "396000812",
         "total_bond_units": "6"
       },
       "network_fees": [
@@ -409,7 +425,7 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         }
       ],
@@ -431,17 +447,19 @@
       ],
       "observed_tx_in_voters": null,
       "observed_tx_out_voters": null,
+      "outbound_fee_spent_cacao": [],
+      "outbound_fee_withheld_cacao": [],
       "pools": [
         {
           "LP_units": "10000000000000",
           "asset": "BTC.BTC",
-          "balance_asset": "100000000",
-          "balance_cacao": "10097505393962",
+          "balance_asset": "100001000",
+          "balance_cacao": "10098898910994",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
-          "synth_units": "49749980812"
+          "synth_units": "49744930941"
         },
         {
           "LP_units": "10000000000000",
@@ -460,9 +478,15 @@
       "swap_queue_items": [],
       "swapper_clout": [
         {
+          "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
+          "reclaimed": "0",
+          "score": "504",
+          "spent": "0"
+        },
+        {
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "reclaimed": "0",
-          "score": "495000000",
+          "score": "495000510",
           "spent": "0"
         }
       ],

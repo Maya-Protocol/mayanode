@@ -535,7 +535,7 @@ func findLackingObservation(txid, address, mayanodeAPI string, outbound bool) (*
 
 		// skip if we already signed
 		if signed {
-			fmt.Printf("[%s] %s already observed tx with %d others\n", txid, shortAddress, len(tx.Signers))
+			fmt.Printf("[%s] %s already observed tx with %d others\n", txid, shortAddress, len(tx.Signers)-1)
 			continue
 		}
 

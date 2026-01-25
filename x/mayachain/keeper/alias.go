@@ -71,6 +71,7 @@ type (
 	RagnarokWithdrawPosition = types.RagnarokWithdrawPosition
 	ChainContract            = types.ChainContract
 	SolvencyVoter            = types.SolvencyVoter
+	HaltChainExInfoVoter     = types.HaltChainExInfoVoter
 	MAYAName                 = types.MAYAName
 	AffiliateFeeCollector    = types.AffiliateFeeCollector
 	SwapperClout             = types.SwapperClout

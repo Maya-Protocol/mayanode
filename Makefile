@@ -16,7 +16,14 @@ endif
 
 # compiler flags
 NOW=$(shell date +'%Y-%m-%d_%T')
-COMMIT:=$(shell git log -1 --format='%H')
+# Some build targets run outside a git checkout (e.g. inside Docker).
+# Guard git metadata lookups to avoid noisy fatal messages.
+GIT_AVAILABLE := $(shell git rev-parse --is-inside-work-tree 2>/dev/null)
+ifeq ($(GIT_AVAILABLE),true)
+COMMIT:=$(shell git log -1 --format='%H' 2>/dev/null)
+else
+COMMIT:=unknown
+endif
 VERSION:=$(shell cat version)
 TAG?=mocknet
 ldflags = -X gitlab.com/mayachain/mayanode/constants.Version=$(VERSION) \
@@ -38,10 +45,10 @@ ZEC_DIR?=${PWD}/lib
 LIB_DIR:=${PWD}/lib
 
 ifeq ($(KERNEL_NAME), Linux)
-	CGO_VARS=CGO_LDFLAGS="-L$(ZEC_DIR) -L$(LIB_DIR) -Wl,-rpath,$(ZEC_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec" LD_LIBRARY_PATH="$(ZEC_DIR):$(LIB_DIR)" CGO_ENABLED=1 
+	CGO_VARS=CGO_LDFLAGS="-L$(LIB_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec" LD_LIBRARY_PATH="$(LIB_DIR)" CGO_ENABLED=1
     LIB_EXT=so
 else ifeq ($(KERNEL_NAME), Darwin)
-	CGO_VARS=CGO_LDFLAGS="-L$(ZEC_DIR) -L$(LIB_DIR) -Wl,-rpath,$(ZEC_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec" DYLD_LIBRARY_PATH="$(ZEC_DIR):$(LIB_DIR)" CGO_ENABLED=1 
+	CGO_VARS=CGO_LDFLAGS="-L$(LIB_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec -w" DYLD_LIBRARY_PATH="$(LIB_DIR)" CGO_ENABLED=1
     LIB_EXT=dylib
 else
 	@echo "Invalid kernel, can't set CGO_VARS"
@@ -58,13 +65,22 @@ BIFROST_UTXO_CLIENT_PKGS := ./bifrost/pkg/chainclients/bitcoin/... \
 
 # docker tty args are disabled in CI
 ifndef CI
+ifneq ($(shell test -t 0 && echo yes),)
 DOCKER_TTY_ARGS=-it
+endif
 endif
 
 # image build settings
-BRANCH?=$(shell git rev-parse --abbrev-ref HEAD | sed -e 's/master/mocknet/g')
-GITREF=$(shell git rev-parse --short HEAD)
-BUILDTAG?=$(shell git rev-parse --abbrev-ref HEAD | sed -e 's/master/mocknet/g;s/develop/mocknet/g;s/testnet-multichain/testnet/g')
+# Use git metadata when available, otherwise fall back to reasonable defaults.
+ifeq ($(GIT_AVAILABLE),true)
+BRANCH?=$(shell git rev-parse --abbrev-ref HEAD 2>/dev/null | sed -e 's/master/mocknet/g')
+GITREF=$(shell git rev-parse --short HEAD 2>/dev/null)
+BUILDTAG?=$(shell git rev-parse --abbrev-ref HEAD 2>/dev/null | sed -e 's/master/mocknet/g;s/develop/mocknet/g;s/testnet-multichain/testnet/g')
+else
+BRANCH?=mocknet
+GITREF=
+BUILDTAG?=mocknet
+endif
 ifdef CI_COMMIT_BRANCH # pull branch name from CI, if available
 	BRANCH=$(shell echo ${CI_COMMIT_BRANCH} | sed 's/master/mocknet/g')
 	BUILDTAG=$(shell echo ${CI_COMMIT_BRANCH} | sed -e 's/master/mocknet/g;s/develop/mocknet/g;s/testnet-multichain/testnet/g')
@@ -218,7 +234,7 @@ docker-gitlab-build:
 
 test-simulation: build-simulation stop-mocknet run-simulation-mocknet
 	@docker run --rm ${DOCKER_TTY_ARGS} \
-		-e PARALLELISM --network host -w /app \
+		-e PARALLELISM -e THOR_SIGNER_SEED_PHRASE --network host -w /app \
 		mayanode-simtest sh -c 'make _test-simulation'
 
 
@@ -330,6 +346,7 @@ run-mocknet:
 
 run-simulation-mocknet:
 	@BTC_MASTER_ADDR="bcrt1qf4l5dlqhaujgkxxqmug4stfvmvt58vx2h44c39" \
+		THOR_SIGNER_SEED_PHRASE="cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat crawl" \
 		docker compose -f build/docker/docker-compose.yml --profile mocknet up -d
 
 stop-mocknet:

@@ -45,8 +45,8 @@ func (gm *GasMgrV123) BeginBlock(mgr Manager) {
 }
 
 // AddGasAsset to the EventGas
-func (gm *GasMgrV123) AddGasAsset(gas common.Gas, increaseTxCount bool) {
-	gm.gas = gm.gas.Add(gas)
+func (gm *GasMgrV123) AddGasAsset(_ common.Asset, gas common.Gas, increaseTxCount bool) {
+	gm.gas = gm.gas.Adds_deprecated(gas)
 	if !increaseTxCount {
 		return
 	}
@@ -60,9 +60,13 @@ func (gm *GasMgrV123) GetGas() common.Gas {
 	return gm.gas
 }
 
+func (gm *GasMgrV123) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset, inRune bool) (cosmos.Uint, error) {
+	return cosmos.ZeroUint(), nil
+}
+
 // GetFee retrieve the network fee information from kv store, and calculate the dynamic fee customer should pay
 // the return value is the amount of fee in RUNE
-func (gm *GasMgrV123) GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
+func (gm *GasMgrV123) GetFeeDeprecated(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
 	outboundTxFee, err := gm.keeper.GetMimir(ctx, constants.OutboundTransactionFee.String())
 	if outboundTxFee < 0 || err != nil {
 		outboundTxFee = gm.constantsAccessor.GetInt64Value(constants.OutboundTransactionFee)
@@ -107,7 +111,7 @@ func (gm *GasMgrV123) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 	oneDollarRune := cosmos.ZeroUint()
 	// since gm.mgr get set at BeginBlock , so here add a safeguard in case gm.mgr is nil
 	if gm.mgr != nil {
-		oneDollarRune = DollarInRune(ctx, gm.mgr)
+		oneDollarRune = DollarInRuneDeprecated(ctx, gm.mgr)
 	}
 	minAsset := cosmos.ZeroUint()
 	if !oneDollarRune.IsZero() {
@@ -243,7 +247,7 @@ func (gm *GasMgrV123) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.
 
 	return cosmos.RoundToDecimal(
 		cosmos.NewUint(networkFee.TransactionFeeRate*3/2),
-		chain.GetGasAssetDecimal(),
+		chain.GetGasAssetDecimalV1(),
 	)
 }
 
@@ -277,15 +281,10 @@ func (gm *GasMgrV123) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.
 	}
 
 	gasCoin := common.NewCoin(gasAsset, amount)
-	chainGasAssetPrecision := chain.GetGasAssetDecimal()
+	chainGasAssetPrecision := chain.GetGasAssetDecimalV1()
 	gasCoin.Amount = cosmos.RoundToDecimal(amount, chainGasAssetPrecision)
 	gasCoin.Decimals = chainGasAssetPrecision
 	return gasCoin, nil
-}
-
-// SubGas will subtract the gas from the gas manager
-func (gm *GasMgrV123) SubGas(gas common.Gas) {
-	gm.gas = gm.gas.Sub(gas)
 }
 
 // EndBlock emit the events
@@ -370,4 +369,8 @@ func (gm *GasMgrV123) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 	if err := keeper.SetNetwork(ctx, network); err != nil {
 		ctx.Logger().Error("fail to set network data", "error", err)
 	}
+}
+
+func (m *GasMgrV123) GetGasDetails(ctx cosmos.Context, chain common.Chain) (common.Coin, int64, error) {
+	return common.NoCoin, 1, nil
 }

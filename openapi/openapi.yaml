@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: Mayanode API
-  version: 1.126.3
+  version: 1.127.0
   contact:
     email: devs@mayachain.org
   description: Mayanode REST API.
@@ -433,6 +433,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NetworkResponse"
+
+  /mayachain/outbound_fees:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+    get:
+      description: Returns the last block information for all chains.
+      operationId: outboundFees
+      tags:
+        - Network
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutboundFeesResponse"
+
+  /mayachain/outbound_fee/{asset}:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+      - $ref: "#/components/parameters/asset"
+    get:
+      description: Returns the outbound fee information for the provided asset.
+      operationId: outboundFeeAsset
+      tags:
+        - Network
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutboundFeesResponse"
 
   # ------------------------------ POL ------------------------------
 
@@ -1937,6 +1970,37 @@ components:
           example: 7581334
           description: the finalised height of the observed transaction on the source chain, not provided if chain is MAYA
 
+    OutboundFee:
+      type: object
+      required:
+        - asset
+        - outbound_fee
+      properties:
+        asset:
+          type: string
+          example: "ETH.ETH"
+          description: the asset to display the outbound fee for
+        outbound_fee:
+          type: string
+          example: "300000"
+          description: the asset's outbound fee, in (1e8-format) units of the asset
+        fee_withheld_cacao:
+          type: string
+          example: "30000000000000"
+          description: Total CACAO the network has withheld as fees to later cover gas costs for this asset's outbounds
+        fee_spent_cacao:
+          type: string
+          example: "20000000000000"
+          description: Total CACAO the network has spent to reimburse gas costs for this asset's outbounds
+        surplus_cacao:
+          type: string
+          example: "10000000000000"
+          description: amount of CACAO by which the fee_withheld_cacao exceeds the fee_spent_cacao
+        dynamic_multiplier_basis_points:
+          type: string
+          example: "15000"
+          description: dynamic multiplier basis points, based on the surplus_cacao, affecting the size of the outbound_fee
+
     MsgSwap:
       type: object
       required:
@@ -2858,6 +2922,7 @@ components:
         - total_bond_units
         - total_reserve
         - total_asgard
+        - vaults_migrating
         - gas_spent_cacao
         - gas_withheld_cacao
       properties:
@@ -2877,6 +2942,10 @@ components:
           type: string
           example: "21999180112172346"
           description: total asgard cacao
+        vaults_migrating:
+          type: boolean
+          example: false
+          description: Returns true if there exist RetiringVaults which have not finished migrating funds to new ActiveVaults
         gas_spent_cacao:
           type: string
           example: "1000000000"
@@ -2889,6 +2958,11 @@ components:
           type: string
           example: "15000"
           description: Current outbound fee multiplier, in basis points
+
+    OutboundFeesResponse:
+      type: array
+      items:
+        $ref: "#/components/schemas/OutboundFee"
 
     POLResponse:
       type: object
@@ -2954,6 +3028,10 @@ components:
             type: boolean
             example: false
             description: "Returns true if LP actions are paused for this chain"
+          observed_fee_rate:
+            type: string
+            example: "114"
+            description: "The chain's observed fee rate in gas_rate_units (see gas_rate_units), before the 1.5x that makes an outbound more likely to have a sufficient gas rate.  Used by validators to check whether they need to report a fee change."
           gas_rate:
             type: string
             example: "214"

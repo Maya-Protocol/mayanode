@@ -58,15 +58,15 @@ class EVMSetupTool:
             # fund simulation account
             coinbase_addr = self.web3.eth.accounts[0]
             self.fund_account(
-                coinbase_addr, self.simulation_master, int(1000e18)
-            )  # 1k ETH
+                coinbase_addr, self.simulation_master, int(2000e18)
+            )  # 2k ETH
             if self.web3.eth.get_balance(self.addr) == 0:
-                self.fund_account(coinbase_addr, self.addr, int(1000e18))  # 1k ETH
+                self.fund_account(coinbase_addr, self.addr, int(2000e18))  # 2k ETH
         else:
             # ARB: fund simulation master from admin account
             if self.web3.eth.get_balance(self.simulation_master) == 0:
-                # Send 950 ETH (12 users x 100 ETH + gas buffer, admin has 1000 ETH total)
-                self.fund_account(self.addr, self.simulation_master, int(950e18))
+                # Send 900 ETH (admin has 1000 ETH total in dev mode, leave buffer for gas)
+                self.fund_account(self.addr, self.simulation_master, int(900e18))
             balance = self.web3.eth.get_balance(self.addr)
             print(f"{self.addr} balance: {balance}")
         # setup default account signing

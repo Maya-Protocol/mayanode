@@ -319,10 +319,9 @@ func (s *BinancechainSuite) TestGetGasFee(c *C) {
 	}, nil, b, s.m)
 	c.Assert(err2, IsNil)
 	c.Assert(b2, NotNil)
-	b2.bnbScanner = &BinanceBlockScanner{
-		singleFee: 37500,
-		multiFee:  30000,
-	}
+	b2.bnbScanner = &BinanceBlockScanner{}
+	b2.bnbScanner.singleFee.Store(37500)
+	b2.bnbScanner.multiFee.Store(30000)
 
 	gas := b2.getGasFee(0)
 	c.Check(gas, HasLen, 0)

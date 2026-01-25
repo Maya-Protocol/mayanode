@@ -11,6 +11,13 @@ import (
 	kvTypes "gitlab.com/mayachain/mayanode/x/mayachain/keeper/types"
 )
 
+type VaultSecurity struct {
+	Vault      Vault
+	TotalBond  cosmos.Uint
+	TotalValue cosmos.Uint
+	Diff       cosmos.Int
+}
+
 func (k KVStore) setVault(ctx cosmos.Context, key string, record Vault) {
 	store := ctx.KVStore(k.storeKey)
 	buf := k.cdc.MustMarshal(&record)
@@ -65,11 +72,16 @@ func (k KVStore) SortBySecurity(ctx cosmos.Context, vaults Vaults, signingTransP
 		return vaults
 	}
 
-	type VaultSecurity struct {
-		Vault Vault
-		Diff  int64
+	vaultSecurity := k.getSortedVaultSecurity(ctx, vaults, signingTransPeriod)
+	final := make(Vaults, len(vaultSecurity))
+	for i, v := range vaultSecurity {
+		final[i] = v.Vault
 	}
 
+	return final
+}
+
+func (k KVStore) getSortedVaultSecurity(ctx cosmos.Context, vaults Vaults, signingTransPeriod int64) []VaultSecurity {
 	vaultSecurity := make([]VaultSecurity, len(vaults))
 
 	for i, vault := range vaults {
@@ -155,29 +167,30 @@ func (k KVStore) SortBySecurity(ctx cosmos.Context, vaults Vaults, signingTransP
 		}
 
 		if totalValue.GT(totalBond) {
+			diff := totalValue.Sub(totalBond).BigInt()
 			vaultSecurity[i] = VaultSecurity{
-				Vault: vault,
-				Diff:  -(int64(common.SafeSub(totalValue, totalBond).Uint64())),
+				Vault:      vault,
+				TotalBond:  totalBond,
+				TotalValue: totalValue,
+				Diff:       cosmos.NewIntFromBigInt(diff).MulRaw(-1),
 			}
 		} else {
+			diff := totalBond.Sub(totalValue).BigInt()
 			vaultSecurity[i] = VaultSecurity{
-				Vault: vault,
-				Diff:  int64(common.SafeSub(totalBond, totalValue).Uint64()),
+				Vault:      vault,
+				TotalBond:  totalBond,
+				TotalValue: totalValue,
+				Diff:       cosmos.NewIntFromBigInt(diff),
 			}
 		}
 	}
 
 	// sort by how far total bond and total value are from each other
 	sort.SliceStable(vaultSecurity, func(i, j int) bool {
-		return vaultSecurity[i].Diff < vaultSecurity[j].Diff
+		return vaultSecurity[i].Diff.LT(vaultSecurity[j].Diff)
 	})
 
-	final := make(Vaults, len(vaultSecurity))
-	for i, v := range vaultSecurity {
-		final[i] = v.Vault
-	}
-
-	return final
+	return vaultSecurity
 }
 
 // GetPendingOutbounds selects txouts in the outbound and scheduled outbound queues (for deduction to leave only 'available' balances),

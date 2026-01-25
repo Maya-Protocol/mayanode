@@ -1,6 +1,7 @@
 package types
 
 import (
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -22,13 +23,21 @@ func (m MsgRefundTx) Type() string { return "set_tx_refund" }
 
 // ValidateBasic runs stateless checks on the message
 func (m *MsgRefundTx) ValidateBasic() error {
+	return m.ValidateBasicVersioned(common.LatestVersion)
+}
+
+func (m *MsgRefundTx) ValidateBasicVersioned(version semver.Version) error {
+	return m.ValidateBasicV1(version)
+}
+
+func (m *MsgRefundTx) ValidateBasicV1(version semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
 	if m.InTxID.IsEmpty() {
 		return cosmos.ErrUnknownRequest("In Tx ID cannot be empty")
 	}
-	if err := m.Tx.Valid(); err != nil {
+	if err := m.Tx.Valid(version); err != nil {
 		return cosmos.ErrUnknownRequest(err.Error())
 	}
 	return nil

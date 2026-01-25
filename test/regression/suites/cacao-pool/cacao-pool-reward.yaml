@@ -44,8 +44,8 @@ asserts:
   - .name == "reserve"
   - .address == "{{ addr_module_reserve }}" # "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7"
   - .coins|length == 1
-  - .coins[0].amount|tonumber == 35000000000000 + ${RESERVE_GAS=1800000000} + ${TEN_PERCENT_REWARD=980200000} + ${OTHER=14277967428}
-  - .coins[0].amount|tonumber == ${RESERVE_BAL=35017058167428}
+  - .coins[0].amount|tonumber == 35000000000000 + ${RESERVE_GAS=1800000000} + ${TEN_PERCENT_REWARD=980200000} + ${OTHER=23960561758}
+  - .coins[0].amount|tonumber == ${RESERVE_BAL=35026740761758}
 ---
 ########################################################################################
 # now enable CACAOPool Rewards
@@ -85,7 +85,7 @@ asserts:
   - .name == "cacao_pool"
   - .address == "{{ addr_module_cacao_pool }}" # "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg"
   - .coins|length == 1
-  - .coins[0].amount|tonumber == ${FIVE_PERCENT_REWARD=485488095}
+  - .coins[0].amount|tonumber == ${FIVE_PERCENT_REWARD=485542925}
 ---
 ########################################################################################
 # check Reserve - should receive 5% of rewards
@@ -96,5 +96,4 @@ asserts:
   - .name == "reserve"
   - .address == "{{ addr_module_reserve }}" # "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7"
   - .coins|length == 1
-  - .coins[0].amount|tonumber == ${RESERVE_BAL} + ${RESERVE_GAS} + ${FIVE_PERCENT_REWARD} + ${OTHER=14503228284}
-
+  - .coins[0].amount|tonumber == ${RESERVE_BAL} + ${RESERVE_GAS} + ${FIVE_PERCENT_REWARD} + ${OTHER=24094216849}

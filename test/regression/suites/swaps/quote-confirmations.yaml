@@ -324,7 +324,7 @@ endpoint: http://localhost:1317/mayachain/quote/swap
 params:
   from_asset: MAYA.CACAO
   to_asset: ARB.ETH
-  amount: 1000000000  # 10 CACAO - small amount within pool capacity
+  amount: 100000000000  # 1000 CACAO - small amount within pool capacity
   destination: {{ addr_arb_fox }}
 asserts:
   - .inbound_address == null  # no inbound address for native CACAO

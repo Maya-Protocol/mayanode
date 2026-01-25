@@ -17,6 +17,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
+	"gitlab.com/mayachain/mayanode/bifrost/exinfo"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
@@ -61,6 +62,9 @@ type Observer struct {
 	// manually observed after completion of signing and should be filtered from future
 	// mempool and block observations.
 	signedTxOutCache *lru.Cache
+
+	// exinfo runners wg
+	wg *sync.WaitGroup
 }
 
 // NewObserver create a new instance of Observer for chain
@@ -102,6 +106,7 @@ func NewObserver(pubkeyMgr *pubkeymanager.PubKeyManager,
 		storage:             storage,
 		tssKeysignMetricMgr: tssKeysignMetricMgr,
 		signedTxOutCache:    signedTxOutCache,
+		wg:                  &sync.WaitGroup{},
 	}, nil
 }
 
@@ -115,9 +120,10 @@ func (o *Observer) getChain(chainID common.Chain) (chainclients.ChainClient, err
 }
 
 func (o *Observer) Start() error {
+	exInfoDispatcher := exinfo.NewDispatcher(o.chains, o.mayachainBridge, o.errCounter, o.stopChan, o.wg)
 	o.restoreDeck()
 	for _, chain := range o.chains {
-		chain.Start(o.globalTxsQueue, o.globalErrataQueue, o.globalSolvencyQueue)
+		chain.Start(o.globalTxsQueue, o.globalErrataQueue, o.globalSolvencyQueue, exInfoDispatcher)
 	}
 	go o.processTxIns()
 	go o.processErrataTx()
@@ -610,7 +616,7 @@ func (o *Observer) getThorchainTxIns(txIn types.TxIn) (stypes.ObservedTxs, error
 			o.logger.Info().Msgf("item(%+v) , coins are empty , so ignore", item)
 			continue
 		}
-		if len([]byte(item.Memo)) > constants.MaxMemoSize {
+		if len([]byte(item.Memo)) > constants.MaxMayaMemoSize {
 			o.logger.Info().Msgf("tx (%s) memo (%s) too long", item.Tx, item.Memo)
 			continue
 		}
@@ -727,5 +733,7 @@ func (o *Observer) Stop() error {
 	if err := o.storage.Close(); err != nil {
 		o.logger.Err(err).Msg("fail to close observer storage")
 	}
+	// wait for exinfo runners to stop
+	o.wg.Wait()
 	return o.m.Stop()
 }

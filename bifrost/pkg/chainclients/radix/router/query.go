@@ -36,7 +36,8 @@ func GetVaultBalanceInRouter(
 		return nil, fmt.Errorf("method call preview failed: %v", err)
 	}
 
-	outputValue, ok := output.GetProgrammaticJson().GetAdditionalData()["value"].(*string)
+	data := output.GetProgrammaticJson().GetAdditionalData()
+	outputValue, ok := data["value"].(*string)
 	if !ok {
 		return nil, fmt.Errorf("missing output value")
 	}

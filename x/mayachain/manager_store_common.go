@@ -712,6 +712,18 @@ type failedOutbound struct {
 	toAddress common.Address
 	asset     common.Asset
 	amount    cosmos.Uint
+	memo      string
+}
+
+func makeFailedOutbound(txID common.TxID, chain common.Chain, toAddress common.Address, asset common.Asset, amount cosmos.Uint) failedOutbound {
+	return failedOutbound{
+		txID:      txID,
+		chain:     chain,
+		toAddress: toAddress,
+		asset:     asset,
+		amount:    amount,
+		memo:      NewOutboundMemo(txID).String(),
+	}
 }
 
 func retryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs, failedOutbounds []failedOutbound) {
@@ -741,6 +753,7 @@ func retryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs, failedOutbounds []faile
 			MaxGas:      common.Gas{maxGas},
 			GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, outbound.chain).Uint64()),
 			VaultPubKey: vaultPubKey,
+			Memo:        outbound.memo,
 		}
 
 		if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi, ctx.BlockHeight()); err != nil {
@@ -750,4 +763,39 @@ func retryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs, failedOutbounds []faile
 
 		ctx.Logger().Info("Successfully retried failed outbound", "txID", outbound.txID, "chain", outbound.chain, "amount", outbound.amount)
 	}
+}
+
+// migrateLegacy1e8TransactionFeeRate updates all KVStore network fees from legacy 1e8 TransactionFeeRate
+// to gas rate units TransactionFeeRate.
+func migrateLegacy1e8TransactionFeeRate(ctx cosmos.Context, mgr *Mgrs) error {
+	for _, chain := range common.AllChains {
+		_, gasRateUnitsPerOne := chain.GetGasUnits()
+
+		if gasRateUnitsPerOne.Equal(cosmos.NewUint(common.One)) {
+			// This is already in the right units.
+			continue
+		}
+
+		if chain.IsBASEChain() {
+			// GetGasUnits doesn't have a MAYAChain entry, skip this.
+			continue
+		}
+
+		networkFee, err := mgr.Keeper().GetNetworkFee(ctx, chain)
+		if networkFee.TransactionFeeRate == 0 || gasRateUnitsPerOne.IsZero() {
+			ctx.Logger().Error("invalid legacy network fee", "chain", chain, "TransactionFeeRate", networkFee.TransactionFeeRate, "gasRateUnitsPerOne", gasRateUnitsPerOne)
+			continue
+		}
+		if err != nil {
+			ctx.Logger().Error("fail to get network fee", "error", err, "chain")
+			continue
+		}
+		networkFee.TransactionFeeRate = cosmos.NewUint(networkFee.TransactionFeeRate).Mul(gasRateUnitsPerOne).QuoUint64(common.One).Uint64()
+		if err := mgr.Keeper().SaveNetworkFee(ctx, chain, networkFee); err != nil {
+			ctx.Logger().Error("fail to save network fee", "error", err, "chain", chain, "TransactionFeeRate", networkFee.TransactionFeeRate, "gasRateUnitsPerOne", gasRateUnitsPerOne)
+			continue
+		}
+	}
+
+	return nil
 }

@@ -2,11 +2,12 @@ package actors
 
 import (
 	"fmt"
+	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/mayachain/mayanode/constants"
+	. "gitlab.com/mayachain/mayanode/test/simulation/actors/common"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 )
@@ -33,17 +34,22 @@ type SwapActor struct {
 	expectedOut sdk.Uint
 	tolerance   sdk.Uint
 	swapTxID    string
+
+	memoBuilder func() (string, error)
 }
 
 func NewSwapActor(from, to common.Asset) *Actor {
 	a := &SwapActor{
 		Actor: Actor{
-			Name: fmt.Sprintf("Swap %s => %s", from, to),
-			Ops:  []Op{},
+			Name:    fmt.Sprintf("Swap %s => %s", from, to),
+			Ops:     []Op{},
+			Timeout: 3 * time.Minute,
 		},
 		from: from,
 		to:   to,
 	}
+
+	a.memoBuilder = a.buildDefaultMemo
 
 	// lock an account with from balance
 	a.Ops = append(a.Ops, a.acquireUser)
@@ -58,6 +64,21 @@ func NewSwapActor(from, to common.Asset) *Actor {
 	a.Ops = append(a.Ops, a.verifyOutbound)
 
 	return &a.Actor
+}
+
+func (a *SwapActor) buildDefaultMemo() (string, error) {
+	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
+	a.Log().Debug().Msgf("memo: %s", memo)
+	fromMaxMemoLen := a.from.Chain.MaxMemoLength(a.toAddress)
+	if len(memo) > fromMaxMemoLen {
+		return memo, newMemoExceedsMaxChainMemoSizeError(fromMaxMemoLen, memo)
+	}
+	toMaxMemoLen := a.to.Chain.MaxMemoLength(a.toAddress)
+	if len(memo) > toMaxMemoLen {
+		return memo, newMemoExceedsMaxChainMemoSizeError(toMaxMemoLen, memo)
+	}
+
+	return memo, nil
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -154,18 +175,28 @@ func (a *SwapActor) getQuote(config *OpConfig) OpResult {
 		}
 	}
 
-	// store expected range to fail if received amount is outside 5% tolerance
+	// store expected range to fail if received amount is outside tolerance.
+	// ExpectedAmountOut already has outbound fee deducted
 	quoteOut := sdk.NewUintFromString(quote.ExpectedAmountOut)
-	tolerance := quoteOut.QuoUint64(10)
+	tolerance := quoteOut.QuoUint64(10) // 10% base tolerance
+
+	// add extra tolerance for outbound fee fluctuations
+	// the outbound fee can fluctuate up to 3x, so we add 2x the fee to tolerance.
+	// We will verify the expectedOut against the actual L1 balance received (not the scheduled outbound)
+	if quote.Fees.Outbound != nil {
+		outboundFee := sdk.NewUintFromString(*quote.Fees.Outbound)
+		tolerance = tolerance.Add(outboundFee.MulUint64(2))
+	}
+
 	a.expectedOut = quoteOut
 	a.tolerance = tolerance
-	a.minExpected = quoteOut.Sub(tolerance)
+	a.minExpected = common.SafeSub(quoteOut, tolerance)
 	a.maxExpected = quoteOut.Add(tolerance)
 
-	// utxo chains may give excess gas to user
-	if a.to.Chain.IsUTXO() {
-		a.maxExpected = a.maxExpected.Add(sdk.NewUintFromString(*quote.Fees.Outbound))
-	}
+	// // utxo chains may give excess gas to user
+	// if a.to.Chain.IsUTXO() {
+	// 	a.maxExpected = a.maxExpected.Add(sdk.NewUintFromString(*quote.Fees.Outbound))
+	// }
 
 	return OpResult{
 		Continue: true,
@@ -174,32 +205,35 @@ func (a *SwapActor) getQuote(config *OpConfig) OpResult {
 
 func (a *SwapActor) sendSwap(config *OpConfig) OpResult {
 	// get inbound address
-	inboundAddr, err := mayanode.GetInboundAddress(a.from.Chain)
+	inboundAddr, routerAddr, err := mayanode.GetInboundAddress(a.from.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get inbound address")
 		return OpResult{
 			Continue: false,
 		}
 	}
-	if inboundAddr.Address == nil {
+	if inboundAddr.IsEmpty() {
 		a.Log().Fatal().Msg("missing inbound address")
 	}
-	destAddr := common.Address(*inboundAddr.Address)
+	destAddr := inboundAddr
 
 	// For XRD, we need to use the router address instead of the inbound address
-	if a.from.Chain.Equals(common.XRDChain) && inboundAddr.Router != nil {
-		destAddr = common.Address(*inboundAddr.Router)
+	if a.from.Chain.Equals(common.XRDChain) && routerAddr != nil && !routerAddr.IsEmpty() {
+		destAddr = *routerAddr
+	}
+
+	// Skip simulation if the final memo would be too large
+	var memo string
+	memo, err = a.memoBuilder()
+	if err != nil {
+		a.account.Release()
+		return OpResult{
+			Error:  err,
+			Finish: true,
+		}
 	}
 
 	// create tx out
-	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
-	a.Log().Debug().Msgf("memo: %s", memo)
-	if len(memo) > constants.MaxMemoSize {
-		a.Log().Error().Msg("memo exceeds max length")
-		return OpResult{
-			Continue: false,
-		}
-	}
 	tx := SimTx{
 		Chain:     a.from.Chain,
 		ToAddress: destAddr,
@@ -262,49 +296,7 @@ func (a *SwapActor) verifyOutbound(config *OpConfig) OpResult {
 
 	// check received amount
 	received := toAcct.Coins.GetCoin(a.to).Amount.Sub(a.toBalance)
-	a.Log().Info().
-		Stringer("received", received).
-		Stringer("minExpected", a.minExpected).
-		Stringer("maxExpected", a.maxExpected).
-		Msg("swap complete")
-
-	// fail if received amount is outside expected range
-	if received.LT(a.minExpected) || received.GT(a.maxExpected) {
-		expected := a.expectedOut
-		tolerancePctStr := "n/a"
-		diffPctStr := "n/a"
-
-		if !expected.IsZero() {
-			expectedDec := sdk.NewDecFromBigInt(expected.BigInt())
-			tolerancePct := sdk.NewDecFromBigInt(a.tolerance.BigInt()).Quo(expectedDec).MulInt64(100).MustFloat64()
-			var diffAbs sdk.Uint
-			diffIsNegative := false
-			if received.GT(expected) {
-				diffAbs = received.Sub(expected)
-			} else {
-				diffAbs = expected.Sub(received)
-				diffIsNegative = true
-			}
-			diffPct := 0.0
-			if !diffAbs.IsZero() {
-				diffPct = sdk.NewDecFromBigInt(diffAbs.BigInt()).Quo(expectedDec).MulInt64(100).MustFloat64()
-			}
-			if diffIsNegative {
-				diffPct = -diffPct
-			}
-			tolerancePctStr = fmt.Sprintf("%.2f", tolerancePct)
-			diffPctStr = fmt.Sprintf("%.2f", diffPct)
-		}
-
-		err = fmt.Errorf("received amount outside of tolerance: expected within [%s, %s] (±%s%% around %s) but received %s (%s%% deviation)",
-			a.minExpected.String(),
-			a.maxExpected.String(),
-			tolerancePctStr,
-			expected.String(),
-			received.String(),
-			diffPctStr,
-		)
-	}
+	err = CheckReceivedAmount(received, a.minExpected, a.maxExpected, a.Log())
 
 	// release user
 	a.account.Release()

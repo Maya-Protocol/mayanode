@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -36,6 +37,7 @@ import (
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -61,7 +63,7 @@ type Binance struct {
 	signerCacheManager      *signercache.CacheManager
 	wg                      *sync.WaitGroup
 	stopchan                chan struct{}
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight atomic.Int64
 }
 
 // NewBinance create new instance of binance client
@@ -138,10 +140,10 @@ func NewBinance(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration,
 }
 
 // Start Binance chain client
-func (b *Binance) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency) {
+func (b *Binance) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency, exInfoDispatcher btypes.ExInfoDispatcher) {
 	b.globalSolvencyQueue = globalSolvencyQueue
 	b.tssKeyManager.Start()
-	b.blockScanner.Start(globalTxsQueue)
+	b.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	b.wg.Add(1)
 	// Binance has 300ms block time , which is way faster than BASEChain block time , thus , discover block height in solvency runner should be more aggressive
 	go runners.SolvencyCheckRunner(b.GetChain(), b, b.mayachainBridge, b.stopchan, b.wg, b.GetConfig().BlockScanner.BlockHeightDiscoverBackoff)
@@ -297,8 +299,8 @@ func (b *Binance) GetAddress(poolPubKey common.PubKey) string {
 func (b *Binance) getGasFee(count uint64) common.Gas {
 	coins := make(common.Coins, count)
 	gasInfo := []cosmos.Uint{
-		cosmos.NewUint(b.bnbScanner.singleFee),
-		cosmos.NewUint(b.bnbScanner.multiFee),
+		cosmos.NewUint(b.bnbScanner.singleFee.Load()),
+		cosmos.NewUint(b.bnbScanner.multiFee.Load()),
 	}
 	return common.CalcBinanceGasPrice(common.Tx{Coins: coins}, common.BNBAsset, gasInfo)
 }
@@ -617,12 +619,14 @@ func (b *Binance) GetConfirmationCount(txIn stypes.TxIn) int64 {
 	return 0
 }
 
-func (b *Binance) ReportSolvency(bnbBlockHeight int64) error {
-	if !b.ShouldReportSolvency(bnbBlockHeight) {
+func (b *Binance) ReportSolvency(height int64) error {
+	if !b.ShouldReportSolvency(height) {
 		return nil
 	}
-	// blockchain scanner is catching up , no solvency check messages
-	if !b.IsBlockScannerHealthy() && bnbBlockHeight == b.bnbScanner.currentScanningHeight {
+
+	// when block scanner is not healthy, only report from auto-unhalt SolvencyCheckRunner
+	// (FetchTxs passes currentScanningHeight, while SolvencyCheckRunner passes chainHeight)
+	if !b.IsBlockScannerHealthy() && height == b.bnbScanner.currentScanningHeight.Load() {
 		return nil
 	}
 
@@ -630,28 +634,68 @@ func (b *Binance) ReportSolvency(bnbBlockHeight int64) error {
 	if err != nil {
 		return fmt.Errorf("fail to get asgards,err: %w", err)
 	}
-	for _, asgard := range asgardVaults {
-		acct, err := b.GetAccount(asgard.PubKey, nil)
+
+	// 3x  gas cost (singleFee) breathing room (transaction size 1), from gas rate units gas price to THORChain (1e8) format
+	currentGasFee := cosmos.NewUint(3 * b.bnbScanner.singleFee.Load())
+
+	// report insolvent asgard vaults,
+	// or else all if the chain is halted and all are solvent
+	msgs := make([]stypes.Solvency, 0, len(asgardVaults))
+	solventMsgs := make([]stypes.Solvency, 0, len(asgardVaults))
+	checkedVaults := 0
+	for i := range asgardVaults {
+		var acct common.Account
+		acct, err = b.GetAccount(asgardVaults[i].PubKey, nil)
 		if err != nil {
 			b.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(b.cfg.ChainID, acct, asgard, cosmos.NewUint(3*b.bnbScanner.singleFee)) && b.IsBlockScannerHealthy() {
-			// when vault is solvent , don't need to report solvency
+		checkedVaults++
+
+		msg := stypes.Solvency{
+			Height: height,
+			Chain:  b.cfg.ChainID,
+			PubKey: asgardVaults[i].PubKey,
+			Coins:  acct.Coins,
+		}
+
+		if runners.IsVaultSolvent(b.cfg.ChainID, acct, asgardVaults[i], currentGasFee) {
+			solventMsgs = append(solventMsgs, msg) // Solvent-vault message
 			continue
 		}
+		msgs = append(msgs, msg) // Insolvent-vault message
+	}
+
+	// Only if the block scanner is unhealthy (e.g. solvency-halted) and all vaults are solvent,
+	// report that all the vaults are solvent.
+	// If there are any insolvent vaults, report only them.
+	// Not reporting both solvent and insolvent vaults is to avoid noise (spam):
+	// Reporting both could halt-and-unhalt SolvencyHalt in the same MAYA block
+	// (resetting its height), plus making it harder to know at a glance from solvency reports which vaults were insolvent.
+	//
+	// Note: only report "all solvent" when every vault was successfully checked,
+	// to avoid clearing a solvency halt on partial data.
+	solvent := false
+	if !b.IsBlockScannerHealthy() && checkedVaults == len(asgardVaults) && len(solventMsgs) == len(asgardVaults) {
+		msgs = solventMsgs
+		solvent = true
+	}
+
+	for i := range msgs {
+		b.logger.Info().
+			Stringer("asgard", msgs[i].PubKey).
+			Interface("coins", msgs[i].Coins).
+			Bool("solvent", solvent).
+			Msg("reporting solvency")
+
+		// send solvency to mayachain via global queue consumed by the observer
 		select {
-		case b.globalSolvencyQueue <- stypes.Solvency{
-			Height: bnbBlockHeight,
-			Chain:  common.BNBChain,
-			PubKey: asgard.PubKey,
-			Coins:  acct.Coins,
-		}:
+		case b.globalSolvencyQueue <- msgs[i]:
 		case <-time.After(constants.MayachainBlockTime):
-			b.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
+			b.logger.Warn().Msgf("timeout sending solvency to mayachain")
 		}
 	}
-	b.lastSolvencyCheckHeight = bnbBlockHeight
+	b.lastSolvencyCheckHeight.Store(height)
 	return nil
 }
 

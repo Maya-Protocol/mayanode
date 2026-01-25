@@ -1,7 +1,6 @@
 package types
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
@@ -85,7 +84,7 @@ func NewAccount(mnemonic string, constructors map[common.Chain]LiteChainClientCo
 	mayaKeys := mayaclient.NewKeysWithKeybase(kr, name, "")
 	keys := NewExKeys(mayaKeys)
 	// for master use the old (maya HDPath) keys / address for ZEC
-	if name != "master" {
+	if !keys.IsMasterOrValidatorKey() {
 		// Set ZEC account keys
 		err = keys.DeriveZecAccountFromMnemonic(mnemonic)
 		if err != nil {
@@ -146,6 +145,14 @@ func (a *Account) Release() {
 	<-a.lock
 }
 
+// PubKey returns the public key of the client.
+func (a *Account) PubKey(chain common.Chain) common.PubKey {
+	if chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
+		return a.eddsaPubkey
+	}
+	return a.pubkey
+}
+
 // Address returns the address of the client for the given chain.
 func (a *Account) GetAddress(chain common.Chain) (common.Address, error) {
 	switch {
@@ -167,24 +174,13 @@ func (a *Account) GetMayaAddress() (cosmos.AccAddress, error) {
 }
 
 func (a *Account) GetZECAddress(zecAddressKind zec.AddressKind) (common.Address, error) {
-	if a.keys.ZecAccount == nil {
-		return common.NoAddress, errors.New("ZEC account not initialized")
-	} else {
-		switch zecAddressKind {
-		case zec.Transparent:
-			return common.NewAddress(a.keys.ZecAccount.Transparent, common.LatestVersion)
-		case zec.Unified:
-			return common.Address(a.keys.ZecAccount.Unified), nil // forced cast as common.Address.NewAddres() supports only transparent addresses
-		case zec.Sapling:
-			return common.Address(a.keys.ZecAccount.Sapling), nil
-		case zec.Orchard:
-			return common.Address(a.keys.ZecAccount.Orchard), nil
-		}
-	}
-	return common.NoAddress, errors.New("invalid ZEC address type")
+	return a.keys.GetZECAddress(zecAddressKind)
 }
 
-// Name returns the name of the account.
 func (a *Account) GetZECMnemonic() string {
 	return a.mnemonic
+}
+
+func (a *Account) GetZECKeys() *ExKeys {
+	return a.keys
 }

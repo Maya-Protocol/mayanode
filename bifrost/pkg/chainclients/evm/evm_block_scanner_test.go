@@ -35,9 +35,11 @@ import (
 	. "gopkg.in/check.v1"
 )
 
-const TestGasPriceResolution = 50_000_000_000
-
-const Mainnet = 1
+const (
+	TestGasPriceResolution = 50  // 50 nAVAX
+	weiPerNanoAvax         = 1e9 // For .gasPrice checks.
+	Mainnet                = 1
+)
 
 var (
 	//go:embed test/deposit_evm_transaction.json
@@ -708,61 +710,61 @@ func (s *BlockScannerTestSuite) TestUpdateGasPrice(c *C) {
 	// almost fill gas cache
 	for i := 0; i < 99; i++ {
 		bs.updateGasPrice([]*big.Int{
-			big.NewInt(1 * TestGasPriceResolution),
-			big.NewInt(2 * TestGasPriceResolution),
-			big.NewInt(3 * TestGasPriceResolution),
-			big.NewInt(4 * TestGasPriceResolution),
+			big.NewInt(1 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(2 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(3 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(4 * TestGasPriceResolution * weiPerNanoAvax),
 		})
 	}
 
 	// empty blocks should not count
 	bs.updateGasPrice([]*big.Int{})
 	c.Assert(len(bs.gasCache), Equals, 99)
-	c.Assert(bs.gasPrice.Cmp(big.NewInt(0)), Equals, 0)
+	c.Assert(bs.GetGasPrice().Cmp(big.NewInt(0)), Equals, 0)
 
 	// now we should get the average of the 25th percentile gas (2)
 	bs.updateGasPrice([]*big.Int{
-		big.NewInt(1 * TestGasPriceResolution),
-		big.NewInt(2 * TestGasPriceResolution),
-		big.NewInt(3 * TestGasPriceResolution),
-		big.NewInt(4 * TestGasPriceResolution),
+		big.NewInt(1 * TestGasPriceResolution * weiPerNanoAvax),
+		big.NewInt(2 * TestGasPriceResolution * weiPerNanoAvax),
+		big.NewInt(3 * TestGasPriceResolution * weiPerNanoAvax),
+		big.NewInt(4 * TestGasPriceResolution * weiPerNanoAvax),
 	})
 	c.Assert(len(bs.gasCache), Equals, 100)
-	c.Assert(bs.gasPrice.String(), Equals, big.NewInt(3*TestGasPriceResolution).String())
+	c.Assert(bs.GetGasPrice().String(), Equals, big.NewInt(3*TestGasPriceResolution*weiPerNanoAvax).String())
 
 	// add 50 more blocks with 2x the 25th percentile and we should get 6 (3 + 3x stddev)
 	for i := 0; i < 50; i++ {
 		bs.updateGasPrice([]*big.Int{
-			big.NewInt(2 * TestGasPriceResolution),
-			big.NewInt(4 * TestGasPriceResolution),
-			big.NewInt(6 * TestGasPriceResolution),
-			big.NewInt(8 * TestGasPriceResolution),
+			big.NewInt(2 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(4 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(6 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(8 * TestGasPriceResolution * weiPerNanoAvax),
 		})
 	}
 	c.Assert(len(bs.gasCache), Equals, 100)
-	c.Assert(bs.gasPrice.String(), Equals, big.NewInt(6*TestGasPriceResolution).String())
+	c.Assert(bs.GetGasPrice().String(), Equals, big.NewInt(6*TestGasPriceResolution*weiPerNanoAvax).String())
 
 	// add 50 more blocks with 2x the 25th percentile and we should get 4
 	for i := 0; i < 50; i++ {
 		bs.updateGasPrice([]*big.Int{
-			big.NewInt(2 * TestGasPriceResolution),
-			big.NewInt(4 * TestGasPriceResolution),
-			big.NewInt(6 * TestGasPriceResolution),
-			big.NewInt(8 * TestGasPriceResolution),
+			big.NewInt(2 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(4 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(6 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(8 * TestGasPriceResolution * weiPerNanoAvax),
 		})
 	}
 	c.Assert(len(bs.gasCache), Equals, 100)
-	c.Assert(bs.gasPrice.String(), Equals, big.NewInt(6*TestGasPriceResolution).String())
+	c.Assert(bs.GetGasPrice().String(), Equals, big.NewInt(6*TestGasPriceResolution*weiPerNanoAvax).String())
 
 	// add 50 more blocks with 2x the 25th percentile and we should get 12 (6 + 3x stddev)
 	for i := 0; i < 50; i++ {
 		bs.updateGasPrice([]*big.Int{
-			big.NewInt(4 * TestGasPriceResolution),
-			big.NewInt(8 * TestGasPriceResolution),
-			big.NewInt(12 * TestGasPriceResolution),
-			big.NewInt(16 * TestGasPriceResolution),
+			big.NewInt(4 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(8 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(12 * TestGasPriceResolution * weiPerNanoAvax),
+			big.NewInt(16 * TestGasPriceResolution * weiPerNanoAvax),
 		})
 	}
 	c.Assert(len(bs.gasCache), Equals, 100)
-	c.Assert(bs.gasPrice.String(), Equals, big.NewInt(12*TestGasPriceResolution).String())
+	c.Assert(bs.GetGasPrice().String(), Equals, big.NewInt(12*TestGasPriceResolution*weiPerNanoAvax).String())
 }

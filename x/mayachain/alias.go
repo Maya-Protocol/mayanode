@@ -19,6 +19,7 @@ const (
 	StoreKey               = types.StoreKey
 	DefaultCodespace       = types.DefaultCodespace
 	MayaFund               = types.MayaFund
+	MayaAutoBuyerName      = types.MayaAutoBuyerName
 
 	// pool status
 	PoolAvailable = types.PoolStatus_Available
@@ -67,21 +68,25 @@ const (
 	LimitOrder  = types.OrderType_limit
 
 	// Memos
-	TxSwap            = mem.TxSwap
-	TxLimitOrder      = mem.TxLimitOrder
-	TxAdd             = mem.TxAdd
-	TxBond            = mem.TxBond
-	TxYggdrasilFund   = mem.TxYggdrasilFund
-	TxYggdrasilReturn = mem.TxYggdrasilReturn
-	TxMigrate         = mem.TxMigrate
-	TxRagnarok        = mem.TxRagnarok
-	TxReserve         = mem.TxReserve
-	TxOutbound        = mem.TxOutbound
-	TxRefund          = mem.TxRefund
-	TxUnBond          = mem.TxUnbond
-	TxLeave           = mem.TxLeave
-	TxWithdraw        = mem.TxWithdraw
-	TxMAYAName        = mem.TxMAYAName
+	TxSwap              = mem.TxSwap
+	TxLimitOrder        = mem.TxLimitOrder
+	TxAdd               = mem.TxAdd
+	TxBond              = mem.TxBond
+	TxYggdrasilFund     = mem.TxYggdrasilFund
+	TxYggdrasilReturn   = mem.TxYggdrasilReturn
+	TxMigrate           = mem.TxMigrate
+	TxRagnarok          = mem.TxRagnarok
+	TxReserve           = mem.TxReserve
+	TxOutbound          = mem.TxOutbound
+	TxRefund            = mem.TxRefund
+	TxUnBond            = mem.TxUnbond
+	TxLeave             = mem.TxLeave
+	TxWithdraw          = mem.TxWithdraw
+	TxMAYAName          = mem.TxMAYAName
+	TxCacaoPoolWithdraw = mem.TxCacaoPoolWithdraw
+
+	// Exinfo
+	HaltChainExInfoReasonId = types.HaltChainExInfoReasonId
 )
 
 var (
@@ -121,6 +126,7 @@ var (
 	NewMsgManageMAYAName           = types.NewMsgManageMAYAName
 	NewTxOut                       = types.NewTxOut
 	NewEventRewardsV1              = types.NewEventRewardsV1
+	NewEventRewardsV125            = types.NewEventRewardsV125
 	NewEventRewards                = types.NewEventRewards
 	NewEventPool                   = types.NewEventPool
 	NewEventDonate                 = types.NewEventDonate
@@ -158,6 +164,8 @@ var (
 	NewEventCACAOPoolWithdraw      = types.NewEventCACAOPoolWithdraw
 	NewEventTradeAccountDeposit    = types.NewEventTradeAccountDeposit
 	NewEventTradeAccountWithdraw   = types.NewEventTradeAccountWithdraw
+	NewEventDistributeMayaFund     = types.NewEventDistributeMayaFund
+	NewEventMayaAutoBuyerSwap      = types.NewEventMayaAutoBuyerSwap
 	NewPoolMod                     = types.NewPoolMod
 	NewMsgRefundTx                 = types.NewMsgRefundTx
 	NewMsgOutboundTx               = types.NewMsgOutboundTx
@@ -218,8 +226,11 @@ var (
 	DefaultGenesis                 = types.DefaultGenesis
 	NewSolvencyVoter               = types.NewSolvencyVoter
 	NewMsgSolvency                 = types.NewMsgSolvency
+	NewHaltChainExInfoVoter        = types.NewHaltChainExInfoVoter
+	NewMsgExInfo                   = types.NewMsgExInfo
 	GetLiquidityPools              = types.GetLiquidityPools
 	EmptyBps                       = types.EmptyBps
+	NewExInfo                      = types.NewExInfo
 
 	// Memo
 	ParseMemo                  = mem.ParseMemo
@@ -270,6 +281,7 @@ type (
 	MsgNetworkFee             = types.MsgNetworkFee
 	MsgManageMAYAName         = types.MsgManageMAYAName
 	MsgSolvency               = types.MsgSolvency
+	MsgExInfo                 = types.MsgExInfo
 	MsgCacaoPoolDeposit       = types.MsgCacaoPoolDeposit
 	MsgCacaoPoolWithdraw      = types.MsgCacaoPoolWithdraw
 	MsgTradeAccountDeposit    = types.MsgTradeAccountDeposit
@@ -345,6 +357,8 @@ type (
 	TradeAccount              = types.TradeAccount
 	TradeUnit                 = types.TradeUnit
 	SwapperClout              = types.SwapperClout
+	ExInfo                    = types.ExInfo
+	ExInfoHaltChain           = types.ExInfoHaltChain
 
 	// Memo
 	SwapMemo                   = mem.SwapMemo

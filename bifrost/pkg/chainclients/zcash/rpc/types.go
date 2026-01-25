@@ -166,7 +166,7 @@ type TxVerbose struct {
 	BlockTime     int64  `json:"blocktime,omitempty"`
 	Hex           string `json:"hex"` // The raw tx hex
 
-	// Zcash specific fields (match JSON keys from zcashd)
+	// Zcash specific fields (match JSON keys from Zcash RPC)
 	Vjoinsplit      []interface{} `json:"vjoinsplit,omitempty"`
 	ValueBalance    float64       `json:"valueBalance,omitempty"`
 	ValueBalanceZat int64         `json:"valueBalanceZat,omitempty"`

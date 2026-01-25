@@ -12,12 +12,14 @@ import (
 
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/evm"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/radix"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/utxo"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -87,7 +89,7 @@ func InitConfig(parallelism int) *OpConfig {
 	config.Init()
 
 	// validators
-	for _, mnemonic := range mocknetValidatorMnemonics {
+	for i, mnemonic := range mocknetValidatorMnemonics {
 		wg.Add(1)
 		sem <- struct{}{}
 		go func(mnemonic string) {
@@ -96,12 +98,57 @@ func InitConfig(parallelism int) *OpConfig {
 			c.NodeAccounts = append(c.NodeAccounts, a)
 			mu.Unlock()
 
-			// NOTE: We don't post THOR network fees here - bifrost handles this automatically
-			// as it scans blocks (every 10 blocks). Posting here causes sequence number races
-			// with bifrost's regular network fee submissions.
+			defer func() {
+				<-sem
+				wg.Done()
+			}()
 
-			<-sem
-			wg.Done()
+			// halt churning
+			accAddr, err := a.PubKey(common.THORChain).GetMayaAddress()
+			if err != nil {
+				log.Error().Err(err).Msg("failed to get thor address")
+			}
+			mimir := mayachain.NewMsgMimir("HALTCHURNING", 1, accAddr)
+			_, err = a.Mayachain.Broadcast(mimir)
+			if err != nil {
+				log.Error().Err(err).Msg("failed to broadcast mimir")
+			}
+
+			// only the first mnemonic is an active node at init
+			if i != 0 {
+				return
+			}
+
+			// default network fees on chains needing a window of blocks before bifrost sends
+			defaultFees := []struct {
+				chain common.Chain
+				size  uint64
+				rate  uint64
+			}{
+				{common.ETHChain, 80000, 300},
+				{common.ARBChain, 70000, 100},
+				{common.BTCChain, 1000, 4},
+				{common.DASHChain, 1000, 4},
+				{common.THORChain, 1, 2_000_000},
+				{common.KUJIChain, 1, 200_000_000},
+				{common.XRDChain, 1, 500_000_000_000_000_000},
+				{common.ZECChain, 1, 85_000},
+			}
+			for _, fee := range defaultFees {
+				log.Info().Msgf("posting %s network fee", fee.chain)
+				for {
+					_, err := a.Mayachain.PostNetworkFee(1, fee.chain, fee.size, fee.rate)
+					if err == nil {
+						break
+					}
+					if strings.Contains(err.Error(), "account sequence mismatch") {
+						time.Sleep(2 * time.Second)
+						continue
+					}
+					log.Error().Err(err).Msg("failed to post network fee")
+					time.Sleep(2 * time.Second)
+				}
+			}
 		}(mnemonic)
 	}
 
@@ -134,28 +181,16 @@ func InitConfig(parallelism int) *OpConfig {
 	// wait for EVM chains to be funded by genesis script
 	for chain := range liteClientConstructors {
 		if chain.IsEVM() {
-			log.Info().Stringer("chain", chain).Msg("waiting for master account to be funded")
-			deadline := time.Now().Add(2 * time.Minute)
-			for {
-				account, err := master.ChainClients[chain].GetAccount(nil)
-				if err != nil {
-					log.Fatal().Stringer("chain", chain).Err(err).Msg("failed to get master account")
-				}
-				// check if master has gas asset balance
-				for _, coin := range account.Coins {
-					if coin.Asset.IsGasAsset() && coin.Amount.GT(sdk.ZeroUint()) {
-						log.Info().Stringer("chain", chain).Msg("master account funded")
-						goto funded
-					}
-				}
-				if time.Now().After(deadline) {
-					log.Fatal().Stringer("chain", chain).Msg("timed out waiting for genesis funding")
-				}
-
-				time.Sleep(5 * time.Second)
-			}
-		funded:
+			waitForMasterFunding(master, chain, 2*time.Minute, sdk.ZeroUint())
 		}
+	}
+
+	// wait for DASH to be funded by the Dash genesis script (it happens after quorum setup)
+	if len(c.UserAccounts) > 0 {
+		requiredDash := sdk.NewUint(uint64(len(c.UserAccounts)) * 200 * common.One)
+		waitForMasterFunding(master, common.DASHChain, 10*time.Minute, requiredDash)
+	} else {
+		waitForMasterFunding(master, common.DASHChain, 10*time.Minute, sdk.ZeroUint())
 	}
 
 	// Fund XRD master account from faucet if needed
@@ -228,9 +263,20 @@ func InitConfig(parallelism int) *OpConfig {
 				}
 
 				var isDeployed bool
-				isDeployed, err = evmClient.IsContractDeployed(token.Address)
-				if err != nil {
-					log.Fatal().Err(err).Msg("failed to get token decimals")
+				for range 30 {
+					isDeployed, err = evmClient.IsContractDeployed(token.Address)
+					if err != nil {
+						log.Fatal().Err(err).Msg("failed to check contract deployment")
+					}
+					if isDeployed {
+						break
+					}
+					log.Info().
+						Str("token", token.Address).
+						Stringer("asset", coin.Asset).
+						Stringer("chain", chain).
+						Msg("contract not deployed ... waiting 2 sec")
+					time.Sleep(2 * time.Second)
 				}
 				if !isDeployed {
 					log.Fatal().Str("token", token.Address).Stringer("asset", coin.Asset).Stringer("chain", chain).Msg("contract not deployed")
@@ -272,20 +318,20 @@ func InitConfig(parallelism int) *OpConfig {
 	// fund user accounts with one goroutine per chain
 	wg = &sync.WaitGroup{}
 	for _, chain := range common.AllChains {
-		chainSeedAmount := sdk.ZeroUint()
+		var chainSeedAmount cosmos.Uint
 		switch chain {
 		case common.BTCChain:
-			chainSeedAmount = sdk.NewUint(200 * common.One)
+			chainSeedAmount = sdk.NewUint(400 * common.One)
 		case common.ARBChain:
 			chainSeedAmount = sdk.NewUint(75 * common.One) // 12 users × 75 = 900 ETH (fits in 950 ETH master balance)
 		case common.ETHChain:
-			chainSeedAmount = sdk.NewUint(75 * common.One) // 12 users × 75 = 900 ETH (fits in 1000 ETH master balance)
+			chainSeedAmount = sdk.NewUint(150 * common.One) // 12 users × 150 = 1800 ETH (fits in 2000 ETH master balance)
 		case common.DASHChain, common.ZECChain:
-			chainSeedAmount = sdk.NewUint(200 * common.One)
+			chainSeedAmount = sdk.NewUint(400 * common.One)
 		case common.THORChain:
-			chainSeedAmount = sdk.NewUint(1000 * common.One)
+			chainSeedAmount = sdk.NewUint(2000 * common.One)
 		case common.XRDChain:
-			chainSeedAmount = sdk.NewUint(1000 * common.One)
+			chainSeedAmount = sdk.NewUint(2000 * common.One)
 		default:
 			continue // all other chains currently unsupported
 		}
@@ -293,7 +339,7 @@ func InitConfig(parallelism int) *OpConfig {
 		wg.Add(1)
 		go func(chain common.Chain, amount sdk.Uint) {
 			defer wg.Done()
-			fundUserChainAccounts(master, c.UserAccounts, chain, chainSeedAmount)
+			fundUserChainAccounts(master, c.UserAccounts, chain, amount)
 		}(chain, chainSeedAmount)
 	}
 	wg.Wait()
@@ -305,6 +351,52 @@ func InitConfig(parallelism int) *OpConfig {
 ////////////////////////////////////////////////////////////////////////////////////////
 // Helpers
 ////////////////////////////////////////////////////////////////////////////////////////
+
+func waitForMasterFunding(master *Account, chain common.Chain, timeout time.Duration, minAmount sdk.Uint) {
+	client, ok := master.ChainClients[chain]
+	if !ok {
+		log.Warn().Stringer("chain", chain).Msg("no chain client found for chain, skipping funding wait")
+		return
+	}
+
+	log.Info().Stringer("chain", chain).Msg("waiting for master account to be funded")
+	deadline := time.Now().Add(timeout)
+	for {
+		account, err := client.GetAccount(nil)
+		if err == nil {
+			for _, coin := range account.Coins {
+				if coin.Asset.IsGasAsset() {
+					if minAmount.IsZero() && coin.Amount.GT(sdk.ZeroUint()) {
+						log.Info().Stringer("chain", chain).Msg("master account funded")
+						return
+					}
+					if !minAmount.IsZero() && coin.Amount.GTE(minAmount) {
+						log.Info().
+							Stringer("chain", chain).
+							Stringer("have", coin.Amount).
+							Stringer("need", minAmount).
+							Msg("master account funded")
+						return
+					}
+					if !minAmount.IsZero() {
+						log.Info().
+							Stringer("chain", chain).
+							Stringer("have", coin.Amount).
+							Stringer("need", minAmount).
+							Msg("waiting for master account funding")
+					}
+				}
+			}
+		} else {
+			log.Debug().Stringer("chain", chain).Err(err).Msg("failed to get master account; retrying")
+		}
+
+		if time.Now().After(deadline) {
+			log.Fatal().Stringer("chain", chain).Msg("timed out waiting for genesis funding")
+		}
+		time.Sleep(5 * time.Second)
+	}
+}
 
 func fundUserChainAccounts(master *Account, users []*Account, chain common.Chain, amount sdk.Uint) {
 	for _, user := range users {
@@ -388,18 +480,43 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 		Memo:      fmt.Sprintf("SIMULATION:%s", user.Name()),
 	}
 
-	// sign tx
-	log.Debug().
-		Stringer("chain", chain).
-		Stringer("from", from).
-		Stringer("to", tx.ToAddress).
-		Str("amount", amount.String()).
-		Msg("signing funding transaction")
+	// sign tx (with a small retry loop for DASH while wallet rescan catches up)
+	maxAttempts := 1
+	if chain.Equals(common.DASHChain) {
+		maxAttempts = 5
+	}
 
-	signed, err := client.SignTx(tx)
-	if err != nil {
-		log.Error().Err(err).Stringer("chain", chain).Msgf("failed to sign master tx, skipping funding: %s → %s (%d)", from, tx.ToAddress, tx.Coin.Amount.Uint64())
-		return
+	var signed []byte
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		if attempt > 1 {
+			time.Sleep(2 * time.Second)
+		}
+
+		log.Debug().
+			Stringer("chain", chain).
+			Stringer("from", from).
+			Stringer("to", tx.ToAddress).
+			Str("amount", amount.String()).
+			Int("attempt", attempt).
+			Msg("signing funding transaction")
+
+		signed, err = client.SignTx(tx)
+		if err == nil {
+			break
+		}
+
+		if attempt == maxAttempts {
+			log.Error().Err(err).Stringer("chain", chain).Msgf("failed to sign master tx, skipping funding: %s → %s (%d)", from, tx.ToAddress, tx.Coin.Amount.Uint64())
+			return
+		}
+
+		log.Warn().
+			Err(err).
+			Stringer("chain", chain).
+			Stringer("from", from).
+			Stringer("to", tx.ToAddress).
+			Int("attempt", attempt).
+			Msg("retrying funding transaction signing")
 	}
 
 	// broadcast tx

@@ -198,18 +198,18 @@ func (a *ArbActor) bootstrapTradeAssets(config *OpConfig) OpResult {
 			txid, err = DepositL1Token(a.Log(), client, asset, memo, depositAmount)
 		case asset.Chain.Equals(common.XRDChain):
 			// Special handling for XRD - need to use router address
-			inboundAddr, newerr := mayanode.GetInboundAddress(asset.Chain)
+			inboundAddr, routerAddr, newerr := mayanode.GetInboundAddress(asset.Chain)
 			if newerr != nil {
 				a.Log().Fatal().Err(newerr).Msg("failed to get inbound address")
 			}
-			if inboundAddr.Address == nil {
+			if inboundAddr.IsEmpty() {
 				a.Log().Fatal().Err(newerr).Msg("missing inbound address")
 			}
 
 			// For XRD, we need to use the router address instead of the inbound address
-			toAddress := *inboundAddr.Address
-			if inboundAddr.Router != nil {
-				toAddress = *inboundAddr.Router
+			toAddress := inboundAddr
+			if routerAddr != nil && !routerAddr.IsEmpty() {
+				toAddress = *routerAddr
 			}
 
 			// create tx out

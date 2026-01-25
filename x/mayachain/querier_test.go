@@ -17,6 +17,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/tendermint/tendermint/crypto"
 
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
@@ -1443,6 +1444,7 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
 		common.NewCoin(common.ETHAsset, cosmos.NewUint(1_000_000*common.One)),
+		common.NewCoin(common.RUNEAsset, cosmos.NewUint(1_000_000*common.One)),
 		common.NewCoin(common.BaseAsset(), cosmos.NewUint(1_000_000*common.One)),
 	}
 	c.Assert(s.mgr.Keeper().SetVault(s.ctx, vault), IsNil)
@@ -1455,14 +1457,28 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 		pool.BalanceCacao = cosmos.NewUint(1_000_000 * common.One)
 		pool.LPUnits = cosmos.NewUint(1_000_000 * common.One)
 		c.Assert(s.mgr.Keeper().SetPool(s.ctx, pool), IsNil)
+
+		pool = NewPool()
+		pool.Asset = common.RUNEAsset
+		pool.BalanceAsset = cosmos.NewUint(1_000_000 * common.One)
+		pool.BalanceCacao = cosmos.NewUint(1_000_000 * common.One)
+		pool.LPUnits = cosmos.NewUint(1_000_000 * common.One)
+		c.Assert(s.mgr.Keeper().SetPool(s.ctx, pool), IsNil)
 	}
 	resetPool()
-	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.ETHChain, NetworkFee{Chain: common.ETHChain, TransactionSize: 1, TransactionFeeRate: 75_000}), IsNil)
+	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.ETHChain, NetworkFee{Chain: common.ETHChain, TransactionSize: 1, TransactionFeeRate: 7_500_000}), IsNil) // 750k gwei legacy -> 7.5M gwei gas-rate units
+	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.THORChain, NetworkFee{Chain: common.THORChain, TransactionSize: 1, TransactionFeeRate: 2000000}), IsNil)
 
 	fromAddr := GetRandomETHAddress()
 	toAddr := GetRandomETHAddress()
-	destination := GetRandomBaseAddress()
-	memo := fmt.Sprintf("=:c:%s::edge-aff:200", destination)
+	getRandomTHORAddress := func() common.Address {
+		name := common.RandHexString(10)
+		str, _ := common.ConvertAndEncode("tthor", crypto.AddressHash([]byte(name)))
+		base, _ := common.NewAddress(str, s.mgr.GetVersion())
+		return base
+	}
+	destination := getRandomTHORAddress()
+	memo := fmt.Sprintf("=:r:%s::edge-aff:200", destination)
 
 	getSwapMsg := func(amount cosmos.Uint) *types.MsgSwap {
 		tx := common.Tx{
@@ -1477,7 +1493,7 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 
 		msg := NewMsgSwap(
 			tx,
-			common.BaseAsset(),
+			common.RUNEAsset,
 			destination,
 			cosmos.ZeroUint(),
 			common.NoAddress,
@@ -1504,7 +1520,7 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 		UseNewObservedTxVoterInSimulation = useNew
 		params := url.Values{}
 		params.Add(fromAssetParam, common.ETHAsset.String())
-		params.Add(toAssetParam, common.BaseAsset().String())
+		params.Add(toAssetParam, common.RUNEAsset.String())
 		params.Add(amountParam, amount.String())
 		params.Add(destinationParam, string(destination))
 		params.Add(affiliateParam, mayaname.Name)
@@ -1531,6 +1547,7 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 	// voter) believes is safe.
 	useNewVoter := false
 	am1 := cosmos.NewUint(uint64(20 * common.One))
+	am1 = cosmos.ZeroUint()
 	am2 := cosmos.NewUint(uint64(21 * common.One))
 	for am2.Sub(am1).GT(cosmos.NewUint(1)) {
 		mid := am1.Add(am2).QuoUint64(2)
@@ -1546,6 +1563,7 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 	// Repeat with the new voter enabled; this reflects the real minimum.
 	useNewVoter = true
 	am1 = cosmos.NewUint(uint64(20 * common.One))
+	am1 = cosmos.ZeroUint()
 	am2 = cosmos.NewUint(uint64(21 * common.One))
 	for am2.Sub(am1).GT(cosmos.NewUint(1)) {
 		mid := am1.Add(am2).QuoUint64(2)
@@ -1603,16 +1621,16 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 
 	// The calculation above works correctly with any configuration (asset, pool amounts, fees)
 	// With the current setup the values are:
-	c.Assert(smallestWorkingAmountIgnoreAff.String(), Equals, "2000080006")
-	c.Assert(smallestWorkingAmountIncludeAff.String(), Equals, "2040899631")
+	c.Assert(smallestWorkingAmountIgnoreAff.String(), Equals, "4000003")
+	c.Assert(smallestWorkingAmountIncludeAff.String(), Equals, "4081636")
 
 	// Legacy querier simulation still claims the smaller amount is fine, but the real swap fails.
 	UseNewObservedTxVoterInSimulation = false
 	resetPool()
 	var quote openapi.QuoteSwapResponse
-	quote, err = quoteSwap(false, smallestWorkingAmountIgnoreAff) // 2000080006
+	quote, err = quoteSwap(false, smallestWorkingAmountIgnoreAff)
 	c.Assert(err, IsNil)
-	msg = getSwapMsg(smallestWorkingAmountIgnoreAff) // 2000080006
+	msg = getSwapMsg(smallestWorkingAmountIgnoreAff)
 	msg.Tx.Memo = *quote.Memo
 	txIn = ObservedTx{Tx: msg.Tx}
 	txInVoter = NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})
@@ -1623,9 +1641,9 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 
 	// With the new voter enabled, the quote reflects the real requirement and the swap succeeds.
 	resetPool()
-	quote, err = quoteSwap(true, smallestWorkingAmountIncludeAff) // 2040899631
+	quote, err = quoteSwap(true, smallestWorkingAmountIncludeAff)
 	c.Assert(err, IsNil)
-	msg = getSwapMsg(smallestWorkingAmountIncludeAff) // 2040899631
+	msg = getSwapMsg(smallestWorkingAmountIncludeAff)
 	msg.Tx.Memo = *quote.Memo
 	txIn = ObservedTx{Tx: msg.Tx}
 	txInVoter = NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})

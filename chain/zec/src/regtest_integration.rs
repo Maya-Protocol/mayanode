@@ -1,4 +1,4 @@
-use crate::addr::{is_transparent_address, validate_address_v124};
+use crate::addr::{is_or_has_transparent_v125, is_or_has_transparent_v127, validate_address_v124}; // feat/tex-zec-new
 use crate::config::init_zec;
 use crate::error::ZecError;
 use crate::keys::BranchId;
@@ -20,9 +20,9 @@ use std::time::Duration;
 #[cfg(feature = "e2e")]
 use reqwest;
 
-/// Configuration for zcashd regtest daemon
+/// Configuration for zebrad regtest daemon
 #[derive(Clone)]
-pub struct ZcashdConfig {
+pub struct ZebradConfig {
     pub rpc_user: String,
     pub rpc_password: String,
     pub rpc_host: String,
@@ -30,7 +30,7 @@ pub struct ZcashdConfig {
     pub master_addr: String,
 }
 
-impl Default for ZcashdConfig {
+impl Default for ZebradConfig {
     fn default() -> Self {
         Self {
             rpc_user: "mayachain".to_string(),
@@ -42,16 +42,16 @@ impl Default for ZcashdConfig {
     }
 }
 
-/// RPC client for communicating with zcashd
+/// RPC client for communicating with zebrad
 #[cfg(feature = "e2e")]
-pub struct ZcashdRpcClient {
-    config: ZcashdConfig,
+pub struct ZebradRpcClient {
+    config: ZebradConfig,
     reqwest_client: reqwest::blocking::Client,
 }
 
 #[cfg(feature = "e2e")]
-impl ZcashdRpcClient {
-    pub fn new(config: ZcashdConfig) -> Self {
+impl ZebradRpcClient {
+    pub fn new(config: ZebradConfig) -> Self {
         Self {
             config,
             reqwest_client: reqwest::blocking::Client::new(),
@@ -61,7 +61,7 @@ impl ZcashdRpcClient {
     fn rpc_call(&self, method: &str, params: Value) -> Result<Value, Box<dyn std::error::Error>> {
         let url = format!("http://{}:{}", self.config.rpc_host, self.config.rpc_port);
         let request_body = json!({
-            "jsonrpc": "1.0",
+            "jsonrpc": "2.0",
             "id": "test",
             "method": method,
             "params": params
@@ -142,7 +142,14 @@ impl ZcashdRpcClient {
         address: &str,
         rescan: bool,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let _result = self.rpc_call("importaddress", json!([address, "", rescan]))?;
+        let result = self.rpc_call("importaddress", json!([address, "", rescan]));
+        if let Err(err) = result {
+            let msg = err.to_string();
+            if msg.contains("Method not found") {
+                return Ok(());
+            }
+            return Err(err);
+        }
         Ok(())
     }
 
@@ -179,17 +186,33 @@ impl ZcashdRpcClient {
         }
         Err("Timeout waiting for confirmations".into())
     }
+
+    pub fn supports_nu5(&self) -> Result<bool, Box<dyn std::error::Error>> {
+        let info = self.rpc_call("getblockchaininfo", json!([]))?;
+        let upgrades = info.get("upgrades").and_then(|v| v.as_object());
+        if let Some(upgrades) = upgrades {
+            for upgrade in upgrades.values() {
+                let name = upgrade.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                if name.eq_ignore_ascii_case("NU5") {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
 }
 
 /// Test the full transparent -> sapling -> transparent flow
 #[cfg(feature = "e2e")]
 pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::error::Error>> {
     let network = Network::Regtest; // Regtest mode
-                                    // Initialize the ZEC library
+    let config = ZebradConfig::default();
+    let rpc = ZebradRpcClient::new(config);
+    if !rpc.supports_nu5()? {
+        return Err("zebrad regtest does not advertise NU5; set [network.testnet_parameters.activation_heights] NU5 = 1".into());
+    }
+    // Initialize the ZEC library
     init_zec()?;
-
-    let config = ZcashdConfig::default();
-    let rpc = ZcashdRpcClient::new(config);
 
     // Test mnemonic (BIP39)
     let mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -202,7 +225,12 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
     println!("Derived sapling address: {}", account.sapling);
 
     // Validate addresses
-    assert!(is_transparent_address(&account.transparent, &network));
+    assert!(is_or_has_transparent_v127(&account.transparent, &network) // feat/tex-zec-new
+        .expect("regtest transparent address should decode"));
+    assert!(is_or_has_transparent_v127(&account.tex, &network)
+        .expect("regtest TEX address should decode"));
+    assert!(is_or_has_transparent_v125(&account.tex, &network)
+        .is_err(), "TEX address should be rejected by v125 validator");
     assert!(validate_address_v124(account.sapling.clone(), network).is_ok());
 
     // Import our address for tracking (non-wallet mode)
@@ -224,9 +252,9 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
     println!("Found {} UTXOs for our address", utxos.len());
 
     if utxos.is_empty() {
-        println!("⚠️ No UTXOs found. This means the mineraddress in zcashd config doesn't match our derived address.");
+        println!("⚠️ No UTXOs found. This means the mineraddress in zebrad config doesn't match our derived address.");
         println!("   Expected: {}", account.transparent);
-        println!("   Make sure zcashd was started with the correct -mineraddress parameter.");
+        println!("   Make sure zebrad was started with the correct -mineraddress parameter.");
         return Err("No funds available for testing".into());
     }
 
@@ -320,8 +348,8 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
         transparent_raw_tx.len()
     );
 
-    // Send the transaction to zcashd
-    println!("Sending T→T transaction to zcashd...");
+    // Send the transaction to zebrad
+    println!("Sending T→T transaction to zebrad...");
     let tt_tx_hex = hex::encode(&transparent_raw_tx);
     let tt_txid = rpc.send_raw_transaction(&tt_tx_hex)?;
     println!("✅ Sent T→T transaction, txid: {}", tt_txid);
@@ -334,7 +362,7 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
     println!("\n=== Phase 3B: Test transparent -> transparent (back to main wallet) ===");
 
     // Import the dog wallet address for tracking
-    rpc.rpc_call("importaddress", json!([dog_account.transparent, "", false]))?;
+    rpc.import_address(&dog_account.transparent, false)?;
 
     // Get dog wallet UTXOs
     let dog_utxos = rpc.get_address_utxos(&dog_account.transparent)?;
@@ -411,8 +439,8 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
         return_raw_tx.len()
     );
 
-    // Send return transaction to zcashd
-    println!("Sending return T→T transaction to zcashd...");
+    // Send return transaction to zebrad
+    println!("Sending return T→T transaction to zebrad...");
     let return_tx_hex = hex::encode(&return_raw_tx);
     let return_txid = rpc.send_raw_transaction(&return_tx_hex)?;
     println!("✅ Sent return T→T transaction, txid: {}", return_txid);
@@ -496,8 +524,8 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
     let tx_hex = hex::encode(&raw_tx);
     println!("Created raw transaction: {} bytes", raw_tx.len());
 
-    // Send the transaction to zcashd
-    println!("Sending transparent->sapling transaction to zcashd...");
+    // Send the transaction to zebrad
+    println!("Sending transparent->sapling transaction to zebrad...");
     let txid2 = rpc.send_raw_transaction(&tx_hex)?;
     println!("✅ Sent transparent->sapling transaction, txid: {}", txid2);
 
@@ -655,7 +683,7 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
             return_address.clone(),
             witness_parts.anchor_bytes,
             anchor_height, // Use the height where our note was created, not current tip
-            Some("Returning from sapling to transparent".to_string()),
+            None, // Avoid OP_RETURN; zebrad rejects dust outputs as non-standard.
         )?;
 
         let return_tx_hex = hex::encode(&return_tx_bytes);
@@ -664,8 +692,8 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
             return_tx_bytes.len()
         );
 
-        // Send the sapling->transparent transaction to zcashd
-        println!("Sending sapling->transparent transaction to zcashd...");
+        // Send the sapling->transparent transaction to zebrad
+        println!("Sending sapling->transparent transaction to zebrad...");
         let txid3 = rpc.send_raw_transaction(&return_tx_hex)?;
         println!("✅ Sent sapling->transparent transaction, txid: {}", txid3);
 
@@ -749,7 +777,7 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
         println!("🎉 Successfully completed the FULL transparent -> sapling -> transparent flow!");
     } else {
         println!(
-            "No sapling notes found - this would require a real zcashd daemon to complete the test"
+            "No sapling notes found - this would require a real zebrad daemon to complete the test"
         );
     }
 
@@ -772,8 +800,11 @@ pub fn test_transparent_orchard_transparent_flow() -> Result<(), Box<dyn std::er
 
     // ---- Init + config ----
     let network = Network::Regtest;
+    let rpc = ZebradRpcClient::new(ZebradConfig::default());
+    if !rpc.supports_nu5()? {
+        return Err("zebrad regtest does not advertise NU5; set [network.testnet_parameters.activation_heights] NU5 = 1".into());
+    }
     init_zec()?;
-    let rpc = ZcashdRpcClient::new(ZcashdConfig::default());
     let mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 
     println!("=== Orchard Flow: setup & keys ===");
@@ -952,7 +983,7 @@ pub fn test_transparent_orchard_transparent_flow() -> Result<(), Box<dyn std::er
         acct.transparent.clone(),
         wparts.anchor_bytes.clone(),
         target_height,
-        Some("Orchard->Transparent (regtest integration)".to_string()),
+        None, // Avoid OP_RETURN; zebrad rejects dust outputs as non-standard.
     )?;
     let o2t_hex = hex::encode(&o2t_bytes);
     let o2t_txid = rpc.send_raw_transaction(&o2t_hex)?;
@@ -969,7 +1000,7 @@ pub fn test_transparent_orchard_transparent_flow() -> Result<(), Box<dyn std::er
 /// Helper function to get recent block transactions
 #[cfg(feature = "e2e")]
 fn get_block_transactions_range(
-    rpc: &ZcashdRpcClient,
+    rpc: &ZebradRpcClient,
     start_height: u64,
     end_height: u32,
 ) -> Result<Vec<Vec<u8>>, Box<dyn std::error::Error>> {
@@ -1011,7 +1042,7 @@ fn get_block_transactions_range(
 mod tests {
     use super::*;
 
-    /// Test that validates the basic flow without requiring a running zcashd
+    /// Test that validates the basic flow without requiring a running zebrad
     #[test]
     fn test_transparent_sapling_transparent_validation() -> Result<(), Box<dyn std::error::Error>> {
         // Initialize the ZEC library for testing
@@ -1024,7 +1055,12 @@ mod tests {
         let account = derive_account_from_mnemonic(mnemonic.to_string(), network)?;
 
         // Validate addresses
-        assert!(is_transparent_address(&account.transparent, &network));
+        assert!(is_or_has_transparent_v127(&account.transparent, &network) // feat/tex-zec-new
+            .expect("regtest transparent address should decode"));
+        assert!(is_or_has_transparent_v127(&account.tex, &network)
+            .expect("regtest TEX address should decode"));
+        assert!(is_or_has_transparent_v125(&account.tex, &network)
+            .is_err(), "TEX address should be rejected by v125 validator");
         assert!(validate_address_v124(account.sapling.clone(), network).is_ok());
 
         println!("Address validation test passed");
@@ -1068,30 +1104,30 @@ mod tests {
         Ok(())
     }
 
-    /// Integration test that requires a running zcashd daemon
-    /// This test will be skipped if the ZCASHD_INTEGRATION environment variable is not set
+    /// Integration test that requires a running zebrad daemon
+    /// This test will be skipped if the ZEBRA_INTEGRATION environment variable is not set
     #[test]
     #[ignore] // Use --ignored to run this test
     #[cfg(feature = "e2e")]
-    fn test_full_sapling_integration_with_zcashd() -> Result<(), Box<dyn std::error::Error>> {
+    fn test_full_sapling_integration_with_zebrad() -> Result<(), Box<dyn std::error::Error>> {
         // Check if integration tests should run
-        if std::env::var("ZCASHD_INTEGRATION").is_err() {
-            println!("Skipping integration test - set ZCASHD_INTEGRATION=1 to run");
+        if std::env::var("ZEBRA_INTEGRATION").is_err() {
+            println!("Skipping integration test - set ZEBRA_INTEGRATION=1 to run");
             return Ok(());
         }
 
         test_transparent_sapling_transparent_flow()
     }
 
-    /// Integration test that requires a running zcashd daemon
-    /// This test will be skipped if the ZCASHD_INTEGRATION environment variable is not set
+    /// Integration test that requires a running zebrad daemon
+    /// This test will be skipped if the ZEBRA_INTEGRATION environment variable is not set
     #[test]
     #[ignore] // run with: cargo test --features "shielded e2e" -- --ignored
     #[cfg(feature = "e2e")]
-    fn test_full_orchard_integration_with_zcashd() -> Result<(), Box<dyn std::error::Error>> {
+    fn test_full_orchard_integration_with_zebrad() -> Result<(), Box<dyn std::error::Error>> {
         // Only run when explicitly requested
-        if std::env::var("ZCASHD_INTEGRATION").is_err() {
-            println!("Skipping Orchard integration test - set ZCASHD_INTEGRATION=1 to run");
+        if std::env::var("ZEBRA_INTEGRATION").is_err() {
+            println!("Skipping Orchard integration test - set ZEBRA_INTEGRATION=1 to run");
             return Ok(());
         }
 
@@ -1100,9 +1136,9 @@ mod tests {
     }
 }
 
-/// Helper function to check if zcashd is running
+/// Helper function to check if zebrad is running
 #[cfg(feature = "e2e")]
-pub fn check_zcashd_running(config: &ZcashdConfig) -> bool {
-    let rpc = ZcashdRpcClient::new(config.clone());
+pub fn check_zebrad_running(config: &ZebradConfig) -> bool {
+    let rpc = ZebradRpcClient::new(config.clone());
     rpc.get_block_count().is_ok()
 }

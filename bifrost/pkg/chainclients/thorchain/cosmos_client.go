@@ -38,6 +38,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	bbtypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -184,10 +185,10 @@ func NewCosmosClient(
 }
 
 // Start Cosmos chain client
-func (c *CosmosClient) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency) {
+func (c *CosmosClient) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency, exInfoDispatcher bbtypes.ExInfoDispatcher) {
 	c.globalSolvencyQueue = globalSolvencyQueue
 	c.tssKeyManager.Start()
-	c.blockScanner.Start(globalTxsQueue)
+	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.mayachainBridge, c.stopchan, c.wg, constants.MayachainBlockTime)
 }
@@ -305,7 +306,7 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		// Handle yggdrasil return. Leave enough coin to pay for gas
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			if coin.Asset == c.cfg.ChainID.GetGasAsset() {
-				subtractFee := c.cosmosScanner.lastFee
+				subtractFee := c.cosmosScanner.getLastFee()
 				if coin.Amount.LT(subtractFee) {
 					// not enough gas to pay for transaction
 					return &tcTypes.MsgSend{}, fmt.Errorf("not enough gas to pay for transaction, have %d want %d", coin.Amount.Uint64(), subtractFee.Uint64())
@@ -424,7 +425,7 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			gasCoins = append(gasCoins, common.NewCoin(
 				c.GetChain().GetGasAsset(),
-				c.cosmosScanner.lastFee,
+				c.cosmosScanner.getLastFee(),
 			))
 		} else {
 			err = errors.New("exactly one gas coin must be provided")
@@ -587,34 +588,76 @@ func (c *CosmosClient) GetConfirmationCount(txIn stypes.TxIn) int64 {
 	return 0
 }
 
-func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
-	if !c.ShouldReportSolvency(blockHeight) {
+func (c *CosmosClient) ReportSolvency(height int64) error {
+	if !c.ShouldReportSolvency(height) {
 		return nil
 	}
+	// fetch all asgard vaults
 	asgardVaults, err := c.mayachainBridge.GetAsgards()
 	if err != nil {
-		return fmt.Errorf("fail to get asgards,err: %w", err)
+		return fmt.Errorf("fail to get asgards: %w", err)
 	}
-	for _, asgard := range asgardVaults {
-		acct, err := c.GetAccount(asgard.PubKey, big.NewInt(0))
+
+	currentGasFee := c.cosmosScanner.getLastFee()
+
+	// report insolvent asgard vaults,
+	// or else all if the chain is halted and all are solvent
+	msgs := make([]stypes.Solvency, 0, len(asgardVaults))
+	solventMsgs := make([]stypes.Solvency, 0, len(asgardVaults))
+	checkedVaults := 0
+	for i := range asgardVaults {
+		var acct common.Account
+		acct, err = c.GetAccount(asgardVaults[i].PubKey, nil)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, c.cosmosScanner.lastFee) && c.IsBlockScannerHealthy() {
+		checkedVaults++
+
+		msg := stypes.Solvency{
+			Height: height,
+			Chain:  c.cfg.ChainID,
+			PubKey: asgardVaults[i].PubKey,
+			Coins:  acct.Coins,
+		}
+
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgardVaults[i], currentGasFee) {
+			solventMsgs = append(solventMsgs, msg) // Solvent-vault message
 			continue
 		}
+		msgs = append(msgs, msg) // Insolvent-vault message
+	}
+
+	// Only if the block scanner is unhealthy (e.g. solvency-halted) and all vaults are solvent,
+	// report that all the vaults are solvent.
+	// If there are any insolvent vaults, report only them.
+	// Not reporting both solvent and insolvent vaults is to avoid noise (spam):
+	// Reporting both could halt-and-unhalt SolvencyHalt in the same MAYA block
+	// (resetting its height), plus making it harder to know at a glance from solvency reports which vaults were insolvent.
+	//
+	// Note: only report "all solvent" when every vault was successfully checked,
+	// to avoid clearing a solvency halt on partial data.
+	solvent := false
+	if !c.IsBlockScannerHealthy() && checkedVaults == len(asgardVaults) && len(solventMsgs) == len(asgardVaults) {
+		msgs = solventMsgs
+		solvent = true
+	}
+
+	for i := range msgs {
+		c.logger.Info().
+			Stringer("asgard", msgs[i].PubKey).
+			Interface("coins", msgs[i].Coins).
+			Bool("solvent", solvent).
+			Msg("reporting solvency")
+
+		// send solvency to mayachain via global queue consumed by the observer
 		select {
-		case c.globalSolvencyQueue <- stypes.Solvency{
-			Height: blockHeight,
-			Chain:  c.cfg.ChainID,
-			PubKey: asgard.PubKey,
-			Coins:  acct.Coins,
-		}:
+		case c.globalSolvencyQueue <- msgs[i]:
 		case <-time.After(constants.MayachainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to MAYAChain, timeout")
+			c.logger.Warn().Msgf("timeout sending solvency to mayachain")
 		}
 	}
+
 	return nil
 }
 
@@ -623,7 +666,7 @@ func (c *CosmosClient) ShouldReportSolvency(height int64) bool {
 	// blocks/min). Since the last fee is used as a buffer we also want to ensure that is
 	// non-zero (enough blocks have been seen) before checking insolvency to avoid false
 	// positives.
-	return height%10 == 0 && !c.cosmosScanner.lastFee.IsZero()
+	return height%10 == 0 && !c.cosmosScanner.getLastFee().IsZero()
 }
 
 // OnObservedTxIn update the signer cache (in case we haven't already)
@@ -642,6 +685,10 @@ func (c *CosmosClient) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	if err = c.signerCacheManager.SetSigned(txIn.CacheHash(c.GetChain(), m.GetTxID().String()), txIn.CacheVault(c.GetChain()), txIn.Tx); err != nil {
 		c.logger.Err(err).Msg("fail to update signer cache")
 	}
+}
+
+func (c *CosmosClient) GetTHORChainMimir() (map[string]int64, error) {
+	return c.cosmosScanner.GetTHORChainMimir()
 }
 
 // getThorchainsChainID queries THORChains chain id for stagenet/mainnet, for mocknet returns THORChainMocknetChainID

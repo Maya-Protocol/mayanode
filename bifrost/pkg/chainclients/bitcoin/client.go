@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	stdsync "sync/atomic"
 	"time"
 
 	"github.com/btcsuite/btcd/btcec"
@@ -38,6 +39,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	bbtypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -51,6 +53,7 @@ const (
 	// which is average at 250 vbytes , however asgard will consolidate UTXOs , which will take up to 1000 vbytes
 	EstimateAverageTxSize = 1000
 	MaxMempoolScanPerTry  = 500
+	EstimatedFeeRate      = 4 // Default fee rate in sat/vbyte
 )
 
 // Client observes bitcoin chain and allows to sign and broadcast tx
@@ -69,18 +72,17 @@ type Client struct {
 	globalSolvencyQueue     chan<- types.Solvency
 	nodePubKey              common.PubKey
 	currentBlockHeight      *atomic.Int64
-	asgardAddresses         []common.Address
-	lastAsgard              time.Time
-	minRelayFeeSats         uint64
+	asgardCache             stdsync.Pointer[utxo.AsgardCache]
+	minRelayFeeSats         stdsync.Uint64
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
-	lastFeeRate             int64
+	lastFeeRate             stdsync.Uint64
 	signerLock              *sync.Mutex
 	vaultLocks              map[string]*sync.Mutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight stdsync.Int64
 }
 
 // NewClient generates a new Client
@@ -132,7 +134,6 @@ func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, 
 		ksWrapper:             ksWrapper,
 		bridge:                bridge,
 		nodePubKey:            nodePubKey,
-		minRelayFeeSats:       1000, // 1000 sats is the default minimal relay fee
 		tssKeySigner:          tssKm,
 		wg:                    &sync.WaitGroup{},
 		signerLock:            &sync.Mutex{},
@@ -141,6 +142,8 @@ func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, 
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
 	}
+	c.lastFeeRate.Store(EstimatedFeeRate) // initialize to 4 sat/vbyte to prevent zero gas fee in early solvency reports
+	c.minRelayFeeSats.Store(1000)         // 1000 sats is the default minimal relay fee
 
 	var path string // if not set later, will in memory storage
 	if len(c.cfg.BlockScanner.DBPath) > 0 {
@@ -174,13 +177,32 @@ func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, 
 }
 
 // Start starts the block scanner
-func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency) {
+func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency, exInfoDispatcher bbtypes.ExInfoDispatcher) {
 	c.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
 	c.tssKeySigner.Start()
-	c.blockScanner.Start(globalTxsQueue)
+	// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+	c.migrateLegacyObservedTxHeights()
+	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
+}
+
+// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+func (c *Client) migrateLegacyObservedTxHeights() {
+	if c.temporalStorage != nil {
+		currentHeight, err := c.GetHeight()
+		if err != nil || currentHeight <= 0 {
+			currentHeight = c.blockScanner.PreviousHeight()
+		}
+		if currentHeight > 0 {
+			if migrated, err := c.temporalStorage.MigrateLegacyObservedTxHeights(currentHeight); err != nil {
+				c.logger.Warn().Err(err).Msg("fail to migrate legacy observed tx entries")
+			} else if migrated > 0 {
+				c.logger.Info().Int("count", migrated).Msg("migrated legacy observed tx entries")
+			}
+		}
+	}
 }
 
 // Stop stops the block scanner
@@ -205,6 +227,11 @@ func (c *Client) GetChain() common.Chain {
 // GetHeight returns current block height
 func (c *Client) GetHeight() (int64, error) {
 	return c.client.GetBlockCount()
+}
+
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (c *Client) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return EstimateAverageTxSize, c.lastFeeRate.Load()
 }
 
 // GetBlockScannerHeight returns blockscanner height
@@ -298,18 +325,32 @@ func (c *Client) GetAccountByAddress(string, *big.Int) (common.Account, error) {
 }
 
 func (c *Client) getAsgardAddresses() ([]common.Address, error) {
-	if time.Since(c.lastAsgard) < constants.MayachainBlockTime && c.asgardAddresses != nil {
-		return c.asgardAddresses, nil
+	cache := c.asgardCache.Load()
+	if cache != nil && time.Since(cache.FetchedAt) < constants.MayachainBlockTime {
+		return cache.Addresses, nil
 	}
+
 	newAddresses, err := utxo.GetAsgardAddresses(c.cfg.ChainID, c.bridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgards: %w", err)
 	}
-	if len(newAddresses) > 0 { // ensure we don't overwrite with empty list
-		c.asgardAddresses = newAddresses
+
+	if len(newAddresses) > 0 {
+		c.asgardCache.Store(&utxo.AsgardCache{
+			Addresses: newAddresses,
+			FetchedAt: time.Now(),
+		})
+		// Use the newly fetched addresses
+		return newAddresses, nil
 	}
-	c.lastAsgard = time.Now()
-	return c.asgardAddresses, nil
+
+	if cache != nil {
+		// Keep using the last known addresses when the fetch returns empty
+		return cache.Addresses, nil
+	}
+
+	// Return empty slice if no asgard address found
+	return []common.Address{}, nil
 }
 
 func (c *Client) isAsgardAddress(addressToCheck string) bool {
@@ -342,7 +383,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	if blockMeta == nil {
 		blockMeta = utxo.NewBlockMeta("", blockHeight, "")
 	}
-	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx); err != nil {
+	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx, blockHeight); err != nil {
 		c.logger.Err(err).Msgf("fail to add hash (%s) to observed tx cache", txIn.Tx)
 	}
 	if c.isAsgardAddress(txIn.Sender) {
@@ -625,6 +666,9 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 			if err = c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {
 				c.logger.Err(err).Msgf("fail to prune block meta, height(%d)", pruneHeight)
 			}
+			if err = c.temporalStorage.PruneObservedTxBeforeHeight(pruneHeight); err != nil {
+				c.logger.Err(err).Msgf("fail to prune observed txs, height(%d)", pruneHeight)
+			}
 		}()
 	}
 
@@ -659,44 +703,82 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 	return txIn, nil
 }
 
-func (c *Client) ReportSolvency(bitcoinBlockHeight int64) error {
-	if !c.ShouldReportSolvency(bitcoinBlockHeight) {
+func (c *Client) ReportSolvency(height int64) error {
+	if !c.ShouldReportSolvency(height) {
 		return nil
 	}
+	// fetch all asgard vaults
 	asgardVaults, err := c.bridge.GetAsgards()
 	if err != nil {
-		return fmt.Errorf("fail to get asgards,err: %w", err)
+		return fmt.Errorf("fail to get asgards: %w", err)
 	}
-	for _, asgard := range asgardVaults {
-		acct, err := c.GetAccount(asgard.PubKey, nil)
+
+	currentGasFee := cosmos.NewUint(3 * EstimateAverageTxSize * c.lastFeeRate.Load())
+
+	// report insolvent asgard vaults,
+	// or else all if the chain is halted and all are solvent
+	msgs := make([]types.Solvency, 0, len(asgardVaults))
+	solventMsgs := make([]types.Solvency, 0, len(asgardVaults))
+	checkedVaults := 0
+	for i := range asgardVaults {
+		var acct common.Account
+		acct, err = c.GetAccount(asgardVaults[i].PubKey, nil)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
+		checkedVaults++
 
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*EstimateAverageTxSize*uint64(c.lastFeeRate))) && c.IsBlockScannerHealthy() {
-			// when vault is solvent , don't need to report solvency
+		msg := types.Solvency{
+			Height: height,
+			Chain:  c.cfg.ChainID,
+			PubKey: asgardVaults[i].PubKey,
+			Coins:  acct.Coins,
+		}
+
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgardVaults[i], currentGasFee) {
+			solventMsgs = append(solventMsgs, msg) // Solvent-vault message
 			continue
 		}
+		msgs = append(msgs, msg) // Insolvent-vault message
+	}
 
+	// Only if the block scanner is unhealthy (e.g. solvency-halted) and all vaults are solvent,
+	// report that all the vaults are solvent.
+	// If there are any insolvent vaults, report only them.
+	// Not reporting both solvent and insolvent vaults is to avoid noise (spam):
+	// Reporting both could halt-and-unhalt SolvencyHalt in the same MAYA block
+	// (resetting its height), plus making it harder to know at a glance from solvency reports which vaults were insolvent.
+	//
+	// Note: only report "all solvent" when every vault was successfully checked,
+	// to avoid clearing a solvency halt on partial data.
+	solvent := false
+	if !c.IsBlockScannerHealthy() && checkedVaults == len(asgardVaults) && len(solventMsgs) == len(asgardVaults) {
+		msgs = solventMsgs
+		solvent = true
+	}
+
+	for i := range msgs {
+		c.logger.Info().
+			Stringer("asgard", msgs[i].PubKey).
+			Interface("coins", msgs[i].Coins).
+			Bool("solvent", solvent).
+			Msg("reporting solvency")
+
+		// send solvency to mayachain via global queue consumed by the observer
 		select {
-		case c.globalSolvencyQueue <- types.Solvency{
-			Height: bitcoinBlockHeight,
-			Chain:  common.BTCChain,
-			PubKey: asgard.PubKey,
-			Coins:  acct.Coins,
-		}:
+		case c.globalSolvencyQueue <- msgs[i]:
 		case <-time.After(constants.MayachainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
+			c.logger.Warn().Msgf("timeout sending solvency to mayachain")
 		}
 	}
-	c.lastSolvencyCheckHeight = bitcoinBlockHeight
+	c.lastSolvencyCheckHeight.Store(height)
 	return nil
 }
 
 // ShouldReportSolvency based on the given block height , should the client report solvency to THORNode
 func (c *Client) ShouldReportSolvency(height int64) bool {
-	return height-c.lastSolvencyCheckHeight > 1
+	return height-c.lastSolvencyCheckHeight.Load() > 1
 }
 
 func (c *Client) canDeleteBlock(blockMeta *utxo.BlockMeta) bool {
@@ -723,7 +805,7 @@ func (c *Client) updateNetworkInfo() {
 		c.logger.Err(err).Msg("fail to get minimum relay fee")
 		return
 	}
-	c.minRelayFeeSats = uint64(amt.ToUnit(btcutil.AmountSatoshi))
+	c.minRelayFeeSats.Store(uint64(amt.ToUnit(btcutil.AmountSatoshi)))
 }
 
 func (c *Client) sendNetworkFee(height int64) error {
@@ -735,20 +817,21 @@ func (c *Client) sendNetworkFee(height int64) error {
 	if result.AverageFeeRate == 0 {
 		return nil
 	}
-	feeRate := result.AverageFeeRate
-	if EstimateAverageTxSize*uint64(feeRate) < c.minRelayFeeSats {
-		feeRate = int64(c.minRelayFeeSats) / EstimateAverageTxSize
-		if uint64(feeRate)*EstimateAverageTxSize < c.minRelayFeeSats {
+	feeRate := uint64(result.AverageFeeRate)
+	minRelayFeeSats := c.minRelayFeeSats.Load()
+	if EstimateAverageTxSize*uint64(feeRate) < minRelayFeeSats {
+		feeRate = minRelayFeeSats / EstimateAverageTxSize
+		if feeRate*EstimateAverageTxSize < minRelayFeeSats {
 			feeRate++
 		}
 	}
 
 	c.m.GetGauge(metrics.GasPrice(common.BTCChain)).Set(float64(feeRate))
-	if c.lastFeeRate != feeRate {
+	if c.lastFeeRate.Load() != feeRate {
 		c.m.GetCounter(metrics.GasPriceChange(common.BTCChain)).Inc()
 	}
 
-	c.lastFeeRate = feeRate
+	c.lastFeeRate.Store(feeRate)
 	txid, err := c.bridge.PostNetworkFee(height, common.BTCChain, uint64(EstimateAverageTxSize), uint64(feeRate))
 	if err != nil {
 		return fmt.Errorf("fail to post network fee to thornode: %w", err)
@@ -812,8 +895,8 @@ func (c *Client) getTxIn(tx *btcjson.TxRawResult, height int64, isMemPool bool) 
 	if err != nil {
 		return nil, fmt.Errorf("fail to get memo from tx: %w", err)
 	}
-	if len([]byte(memo)) > constants.MaxMemoSize {
-		return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
+	if len([]byte(memo)) > constants.MaxMayaMemoSize {
+		return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMayaMemoSize)
 	}
 	m, err := mem.ParseMemo(common.LatestVersion, memo)
 	if err != nil {
@@ -887,7 +970,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 			c.logger.Info().Msgf("tx: %s is dust, ignore", txInItem.Tx)
 			continue
 		}
-		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx)
+		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx, block.Height)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to determinate whether hash(%s) had been observed before", txInItem.Tx)
 		}
@@ -1175,7 +1258,11 @@ func (c *Client) getCoinbaseValue(blockHeight int64) (int64, error) {
 
 // getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to BASEChain
 func (c *Client) getBlockRequiredConfirmation(txIn types.TxIn, height int64) (int64, error) {
-	totalTxValue := txIn.GetTotalTransactionValue(common.BTCAsset, c.asgardAddresses)
+	asgardAddresses, err := c.getAsgardAddresses()
+	if err != nil {
+		return 0, fmt.Errorf("fail to get asgard addresses: %w", err)
+	}
+	totalTxValue := txIn.GetTotalTransactionValue(common.BTCAsset, asgardAddresses)
 	totalFeeAndSubsidy, err := c.getCoinbaseValue(height)
 	if err != nil {
 		c.logger.Err(err).Msg("fail to get coinbase value")

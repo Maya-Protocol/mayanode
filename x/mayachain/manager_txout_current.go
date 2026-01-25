@@ -62,30 +62,31 @@ func (tos *TxOutStorageVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 
 		// update max gas, take the larger of the current gas, or the last gas used
 
+		maxGasCoin, okMaxGas := maxGasCache[tx.Chain]
+		gasRate, okGasRate := gasRateCache[tx.Chain]
 		// update cache if needed
-		if _, ok := maxGasCache[tx.Chain]; !ok {
-			maxGasCache[tx.Chain], _ = mgr.GasMgr().GetMaxGas(ctx, tx.Chain)
-		}
-		if _, ok := gasRateCache[tx.Chain]; !ok {
-			gasRateCache[tx.Chain] = int64(mgr.GasMgr().GetGasRate(ctx, tx.Chain).Uint64())
+		if !okMaxGas || !okGasRate {
+			maxGasCoin, gasRate, _ = mgr.GasMgr().GetGasDetails(ctx, tx.Chain)
+			maxGasCache[tx.Chain] = maxGasCoin
+			gasRateCache[tx.Chain] = gasRate
 		}
 
-		maxGas := maxGasCache[tx.Chain]
-		gasRate := gasRateCache[tx.Chain]
-		if len(tx.MaxGas) == 0 || maxGas.Amount.GT(tx.MaxGas[0].Amount) {
-			txOut.TxArray[i].MaxGas = common.Gas{maxGas}
+		if len(tx.MaxGas) == 0 || (!maxGasCoin.IsEmpty() && !maxGasCoin.Amount.Equal(tx.MaxGas[0].Amount)) {
+			txOut.TxArray[i].MaxGas = common.Gas{maxGasCoin}
 			// Update MaxGas in ObservedTxVoter action as well
-			err := updateTxOutGas(ctx, tos.keeper, tx, common.Gas{maxGas})
+			err := updateTxOutGas(ctx, tos.keeper, tx, common.Gas{maxGasCoin})
 			if err != nil {
 				ctx.Logger().Error("Failed to update MaxGas of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
 			}
 		}
-		// Equals checks GasRate so update actions GasRate too (before updating in the queue item)
-		// for future updates of MaxGas, which must match for matchActionItem in AddOutTx.
-		if err := updateTxOutGasRate(ctx, tos.keeper, tx, gasRate); err != nil {
-			ctx.Logger().Error("Failed to update GasRate of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
+		if gasRate > 0 && txOut.TxArray[i].GasRate != gasRate {
+			// Equals checks GasRate so update actions GasRate too (before updating in the queue item)
+			// for future updates of MaxGas, which must match for matchActionItem in AddOutTx.
+			if err := updateTxOutGasRate(ctx, tos.keeper, tx, gasRate); err != nil {
+				ctx.Logger().Error("Failed to update GasRate of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
+			}
+			txOut.TxArray[i].GasRate = gasRate
 		}
-		txOut.TxArray[i].GasRate = gasRate
 	}
 
 	if err := tos.keeper.SetTxOut(ctx, txOut); err != nil {
@@ -339,14 +340,8 @@ func (tos *TxOutStorageVCUR) cachedTryAddTxOutItem(ctx cosmos.Context, mgr Manag
 	// Add total outbound fee to the OutboundGasWithheldRune. totalOutboundFeeCacao will be 0 if these are Migration outbounds
 	// Don't count outbounds on MAYAChain ($CACAO and Synths)
 	if !totalOutboundFeeCacao.IsZero() && !toi.Chain.IsBASEChain() {
-		network, err := tos.keeper.GetNetwork(ctx)
-		if err != nil {
-			ctx.Logger().Error("fail to get network data", "error", err)
-		} else {
-			network.OutboundGasWithheldCacao += totalOutboundFeeCacao.Uint64()
-			if err := tos.keeper.SetNetwork(ctx, network); err != nil {
-				ctx.Logger().Error("fail to set network data", "error", err)
-			}
+		if err := mgr.Keeper().AddToOutboundFeeWithheldCacao(ctx, toi.Coin.Asset, totalOutboundFeeCacao); err != nil {
+			ctx.Logger().Error("fail to add to outbound fee withheld cacao", "outbound asset", toi.Coin.Asset, "error", err)
 		}
 	}
 
@@ -362,7 +357,7 @@ func (tos *TxOutStorageVCUR) UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager,
 	return tos.addToBlockOut(ctx, mgr, toi, height)
 }
 
-func (tos *TxOutStorageVCUR) discoverOutbounds(ctx cosmos.Context, transactionFeeAsset cosmos.Uint, maxGasAsset common.Coin, toi TxOutItem, vaults Vaults) ([]TxOutItem, cosmos.Uint) {
+func (tos *TxOutStorageVCUR) discoverOutbounds(ctx cosmos.Context, transactionFeeAmount cosmos.Uint, maxGasCoin common.Coin, toi TxOutItem, vaults Vaults) ([]TxOutItem, cosmos.Uint) {
 	var outputs []TxOutItem
 
 	// When there is more than one vault, sort the vaults by
@@ -396,7 +391,7 @@ func (tos *TxOutStorageVCUR) discoverOutbounds(ctx cosmos.Context, transactionFe
 				if err != nil {
 					ctx.Logger().Error("failed to convert chains", "error", err)
 				}
-				if chains.Has(maxGasAsset.Asset.GetChain()) {
+				if chains.Has(maxGasCoin.Asset.GetChain()) {
 					continue
 				}
 			}
@@ -430,19 +425,19 @@ func (tos *TxOutStorageVCUR) discoverOutbounds(ctx cosmos.Context, transactionFe
 
 		vaultCoinAmount := vault.GetCoin(toi.Coin.Asset).Amount
 		// if the asset in the vault is not enough to pay for the fee , then skip it
-		if vaultCoinAmount.LTE(transactionFeeAsset) {
+		if vaultCoinAmount.LTE(transactionFeeAmount) {
 			continue
 		}
 		// if the vault doesn't have gas asset in it , or it doesn't have enough to pay for gas
 		gasAsset := vault.GetCoin(toi.Chain.GetGasAsset())
-		if gasAsset.IsEmpty() || gasAsset.Amount.LT(maxGasAsset.Amount) {
+		if gasAsset.IsEmpty() || gasAsset.Amount.LT(maxGasCoin.Amount) {
 			continue
 		}
 
 		// If the outbound Asset is the gas Asset, assigning to the limit would go over the limit,
 		// so reduce the available vaultCoinAmount by that MaxGas Amount.
-		if toi.Coin.Asset.Equals(maxGasAsset.Asset) {
-			vaultCoinAmount = common.SafeSub(vaultCoinAmount, maxGasAsset.Amount)
+		if toi.Coin.Asset.Equals(maxGasCoin.Asset) {
+			vaultCoinAmount = common.SafeSub(vaultCoinAmount, maxGasCoin.Amount)
 			if vaultCoinAmount.IsZero() {
 				continue
 			}
@@ -484,14 +479,14 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 		// fetch inbound txn memo, and append arbitrary data (if applicable)
 		inboundVoter, err := tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
 		if err == nil {
-			parts := strings.SplitN(inboundVoter.Tx.Tx.Memo, "|", 2)
-			if len(parts) == 2 {
-				toi.Memo = fmt.Sprintf("%s|%s", toi.Memo, parts[1])
-				if len(toi.Memo) > constants.MaxMemoSize {
-					toi.Memo = toi.Memo[:constants.MaxMemoSize]
-				}
+			if suffix := memoSuffix(inboundVoter.Tx.Tx.Memo); suffix != "" {
+				toi.Memo = fmt.Sprintf("%s|%s", toi.Memo, suffix)
 			}
 		}
+	}
+	if trimmed, ok := trimMemoToChainLimit(toi.Memo, toi.Chain, toi.ToAddress); ok {
+		ctx.Logger().Info("trimmed outbound memo to fit chain limit", "chain", toi.Chain, "in_hash", toi.InHash)
+		toi.Memo = trimmed
 	}
 	if toi.ToAddress.IsEmpty() {
 		return outputs, cosmos.ZeroUint(), fmt.Errorf("empty to address, can't send out")
@@ -501,18 +496,21 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 	}
 
 	// ensure amount is rounded to appropriate decimals
-	toiPool, err := tos.keeper.GetPool(ctx, toi.Coin.Asset.GetLayer1Asset())
+	pool, err := tos.keeper.GetPool(ctx, toi.Coin.Asset.GetLayer1Asset())
 	if err != nil {
 		return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get pool for txout manager: %w", err)
 	}
 
-	signingTransactionPeriod := tos.constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
-	transactionFeeRune := tos.gasManager.GetFee(ctx, toi.Chain, common.BaseAsset())
-	transactionFeeAsset := tos.gasManager.GetFee(ctx, toi.Chain, toi.Coin.Asset)
-	maxGasAsset, err := tos.gasManager.GetMaxGas(ctx, toi.Chain)
+	transactionFeeAmount, err := tos.gasManager.GetAssetOutboundFee(ctx, toi.Coin.Asset, false)
 	if err != nil {
-		ctx.Logger().Error("fail to get max gas asset", "error", err)
+		return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get outbound fee: %w", err)
 	}
+	maxGasCoin, gasRate, err := tos.gasManager.GetGasDetails(ctx, toi.Chain)
+	if err != nil {
+		return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get max gas details: %w", err)
+	}
+
+	// Here is the VaultPubKey selection, if not a THORChain-native outbound.
 	if toi.Chain.IsBASEChain() {
 		outputs = append(outputs, toi)
 	} else {
@@ -524,6 +522,9 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			// List all pending outbounds for the asset, this will be used
 			// to deduct balances of vaults that have outstanding txs assigned
 			pendingOutbounds := tos.keeper.GetPendingOutbounds(ctx, toi.Coin.Asset)
+
+			signingTransactionPeriod := tos.constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
+
 			// ///////////// COLLECT YGGDRASIL VAULTS ///////////////////////////
 			// When deciding which Yggdrasil pool will send out our tx out, we
 			// should consider which ones observed the inbound request tx, as
@@ -593,7 +594,7 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			// iterate over discovered vaults and find vaults to send funds from
 
 			// All else being equal, choose active Asgards over retiring Asgards.
-			outputs, remaining = tos.discoverOutbounds(ctx, transactionFeeAsset, maxGasAsset, toi, append(append(yggs, activeAsgards...), retiringAsgards...))
+			outputs, remaining = tos.discoverOutbounds(ctx, transactionFeeAmount, maxGasCoin, toi, append(append(yggs, activeAsgards...), retiringAsgards...))
 
 			// Check we found enough funds to satisfy the request, error if we didn't
 			if !remaining.IsZero() {
@@ -601,16 +602,12 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			}
 		}
 	}
+	// Here is the deduction from each output of either the MaxGas cost or the full outbound fee, but not both.
 	var finalOutput []TxOutItem
-	var pool Pool
 	var feeEvents []*EventFee
 	finalRuneFee := cosmos.ZeroUint()
 	for i := range outputs {
 		if outputs[i].MaxGas.IsEmpty() {
-			maxGasCoin, err := tos.gasManager.GetMaxGas(ctx, outputs[i].Chain)
-			if err != nil {
-				return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get max gas coin: %w", err)
-			}
 			outputs[i].MaxGas = common.Gas{
 				maxGasCoin,
 			}
@@ -618,88 +615,117 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			if outputs[i].MaxGas.IsEmpty() && !outputs[i].Chain.Equals(common.BASEChain) && !outputs[i].Chain.Equals(common.THORChain) {
 				return nil, cosmos.ZeroUint(), fmt.Errorf("max gas cannot be empty: %s", outputs[i].MaxGas)
 			}
-			outputs[i].GasRate = int64(tos.gasManager.GetGasRate(ctx, outputs[i].Chain).Uint64())
+			outputs[i].GasRate = gasRate
 		}
 
-		runeFee := transactionFeeRune // Fee is the prescribed fee
-
-		// Deduct OutboundTransactionFee from TOI and add to Reserve
+		// If the memo is unparsable, or Ragnarok, don't deduct an outbound fee.
 		memo, err := ParseMemoWithMAYANames(ctx, tos.keeper, outputs[i].Memo)
-		if err == nil && !memo.IsType(TxYggdrasilFund) && !memo.IsType(TxYggdrasilReturn) && !memo.IsType(TxMigrate) && !memo.IsType(TxRagnarok) {
+		feeDeduction := (err == nil && !memo.IsType(TxRagnarok))
+
+		// THORChain txouts by nature allow fee deduction, but InactiveVault outbounds
+		// require either no deduction or gas cost deduction instead.
+		if !outputs[i].Chain.IsBASEChain() {
+			vault, err := tos.keeper.GetVault(ctx, outputs[i].VaultPubKey)
+			if err != nil {
+				// An error is assumed for an empty VaultPubKey (THORChain outbound),
+				// but here avoided by the earlier conditional.
+				ctx.Logger().Error("fail to get vault", "error", err)
+			}
+
+			// Whether the vault is truly an InactiveVault or the GetVault could not succeed
+			// (InactiveVault is the default VaultStatus, 0),
+			// do not try to deduct an outbound fee and instead only try to deduct gas asset MaxGas.
+			if vault.Status == InactiveVault {
+				feeDeduction = false
+			}
+
+			// Keep gas cost (instead of outbound fee) deduction within the not-THORChain conditional
+			// to never deduct for THORChain-outbound Ragnarok memos,
+			// as these are set by the withdraw handler for BlankTxID actions like POL withdrawals.
+			if !feeDeduction && outputs[i].Coin.Asset.IsGasAsset() {
+				gasAmt := outputs[i].MaxGas.ToCoins().GetCoin(outputs[i].Coin.Asset).Amount
+				outputs[i].Coin.Amount = common.SafeSub(outputs[i].Coin.Amount, gasAmt)
+			}
+		}
+
+		// Deduct OutboundTransactionFee from TOI and add to Reserve.
+		// Migrate transaction coins remain in their pools and their gas costs are covered by the Reserve.
+		if feeDeduction && !memo.IsType(TxYggdrasilFund) && !memo.IsType(TxYggdrasilReturn) && !memo.IsType(TxMigrate) {
 			if outputs[i].Coin.Asset.IsBase() {
-				if outputs[i].Coin.Amount.LTE(transactionFeeRune) {
+				runeFee := transactionFeeAmount // Fee is the prescribed RUNE fee
+				if runeFee.GT(outputs[i].Coin.Amount) {
 					runeFee = outputs[i].Coin.Amount // Fee is the full amount
 				}
 				finalRuneFee = finalRuneFee.Add(runeFee)
 				outputs[i].Coin.Amount = common.SafeSub(outputs[i].Coin.Amount, runeFee)
 				fee := common.NewFee(common.Coins{common.NewCoin(outputs[i].Coin.Asset, runeFee)}, cosmos.ZeroUint())
 				feeEvents = append(feeEvents, NewEventFee(outputs[i].InHash, fee, cosmos.ZeroUint()))
-			} else {
-				if pool.IsEmpty() {
-					pool, err = tos.keeper.GetPool(ctx, toi.Coin.Asset.GetLayer1Asset()) // Get pool
-					if err != nil {
-						// the error is already logged within kvstore
-						return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get pool: %w", err)
-					}
+			} else if !pool.GetPoolUnits().IsZero() { // if pool units is zero, no asset fee is taken
+				assetFee := transactionFeeAmount
+				if outputs[i].Coin.Amount.LTE(assetFee) {
+					assetFee = outputs[i].Coin.Amount // Fee is the full amount
 				}
 
-				// if pool units is zero, no asset fee is taken
-				if !pool.GetPoolUnits().IsZero() {
-					assetFee := transactionFeeAsset
-					if outputs[i].Coin.Amount.LTE(assetFee) {
-						assetFee = outputs[i].Coin.Amount // Fee is the full amount
-					}
-
-					outputs[i].Coin.Amount = common.SafeSub(outputs[i].Coin.Amount, assetFee) // Deduct Asset fee
-					if outputs[i].Coin.Asset.IsSyntheticAsset() {
-						// burn the native asset which used to pay for fee, that's only required when sending Synthetic/Derived assets from asgard
-						// (not for instance applicable for Trade Assets which are not (1-to-1) Cosmos-SDK coins transferred from the Pool Module)
-						if outputs[i].ModuleName == "" || outputs[i].ModuleName == AsgardName {
-							if err = tos.keeper.SendFromModuleToModule(ctx,
-								AsgardName,
-								ModuleName,
-								common.NewCoins(common.NewCoin(outputs[i].Coin.Asset, assetFee))); err != nil {
-								ctx.Logger().Error("fail to move synth asset fee from asgard to Module", "error", err)
-							} else if err = tos.keeper.BurnFromModule(ctx, ModuleName, common.NewCoin(outputs[i].Coin.Asset, assetFee)); err != nil {
-								ctx.Logger().Error("fail to burn synth asset", "error", err)
+				outputs[i].Coin.Amount = common.SafeSub(outputs[i].Coin.Amount, assetFee) // Deduct Asset fee
+				if !assetFee.IsZero() && outputs[i].Coin.Asset.IsSyntheticAsset() {
+					// burn the native asset which used to pay for fee, that's only required when sending Synthetic/Derived assets from asgard
+					// (not for instance applicable for Trade/Secured Assets which are not (1-to-1) Cosmos-SDK coins transferred from the Pool Module)
+					if outputs[i].GetModuleName() == AsgardName {
+						if err := tos.keeper.SendFromModuleToModule(ctx,
+							AsgardName,
+							ModuleName,
+							common.NewCoins(common.NewCoin(outputs[i].Coin.Asset, assetFee))); err != nil {
+							ctx.Logger().Error("fail to move native asset fee from asgard to Module", "error", err)
+						} else {
+							if err := tos.keeper.BurnFromModule(ctx, ModuleName, common.NewCoin(outputs[i].Coin.Asset, assetFee)); err != nil {
+								ctx.Logger().Error("fail to burn native asset", "error", err)
 							}
 						}
 					}
-					if !isLiquidityAuction(ctx, tos.keeper) {
-						var poolDeduct cosmos.Uint
-						runeFee = pool.CacaoDisbursementForAssetAdd(assetFee)
-						if runeFee.GT(pool.BalanceCacao) {
-							poolDeduct = pool.BalanceCacao
-						} else {
-							poolDeduct = runeFee
-						}
-						finalRuneFee = finalRuneFee.Add(poolDeduct)
-						if !outputs[i].Coin.Asset.IsSyntheticAsset() {
-							pool.BalanceAsset = pool.BalanceAsset.Add(assetFee) // Add Asset fee to Pool
-						}
-						pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, poolDeduct) // Deduct Rune from Pool
-						fee := common.NewFee(common.Coins{common.NewCoin(outputs[i].Coin.Asset, assetFee)}, poolDeduct)
-						feeEvents = append(feeEvents, NewEventFee(outputs[i].InHash, fee, cosmos.ZeroUint()))
+				}
+
+				if !isLiquidityAuction(ctx, tos.keeper) {
+					// drop any gas asset outputs below the dust threshold
+					if toi.Coin.Asset.IsGasAsset() && outputs[i].Coin.Amount.LT(toi.Chain.DustThreshold()) {
+						ctx.Logger().
+							With("inbound", toi.InHash).
+							With("amount", outputs[i].Coin.Amount).
+							With("fee", transactionFeeAmount).
+							Error("dropping gas asset output below dust threshold")
+						continue
 					}
+
+					poolDeduct := pool.CacaoDisbursementForAssetAdd(assetFee)
+					if poolDeduct.GT(pool.BalanceCacao) {
+						poolDeduct = pool.BalanceCacao
+					}
+					finalRuneFee = finalRuneFee.Add(poolDeduct)
+					if !outputs[i].Coin.Asset.IsSyntheticAsset() {
+						pool.BalanceAsset = pool.BalanceAsset.Add(assetFee) // Add Asset fee to Pool
+					}
+					pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, poolDeduct) // Deduct Rune from Pool
+					fee := common.NewFee(common.Coins{common.NewCoin(outputs[i].Coin.Asset, assetFee)}, poolDeduct)
+					feeEvents = append(feeEvents, NewEventFee(outputs[i].InHash, fee, cosmos.ZeroUint()))
 				}
 			}
 		}
 
-		vault, err := tos.keeper.GetVault(ctx, outputs[i].VaultPubKey)
-		if err != nil && !outputs[i].Chain.IsBASEChain() {
-			// For THORChain outputs (since having an empty VaultPubKey)
-			// GetVault is expected to fail, so do not log the error.
-			ctx.Logger().Error("fail to get vault", "error", err)
-		}
-		// when it is ragnarok , the network doesn't charge fee , however if the output asset is gas asset,
-		// then the amount of max gas need to be taken away from the customer , otherwise the vault will be insolvent and doesn't
-		// have enough to fulfill outbound
-		// Also the MaxGas has not put back to pool ,so there is no need to subside pool when ragnarok is in progress
-		// OR, if the vault is inactive, subtract maxgas from amount so we have gas to spend to refund the txn
-		if (memo.IsType(TxRagnarok) || vault.Status == InactiveVault) && outputs[i].Coin.Asset.IsGasAsset() {
-			gasAmt := outputs[i].MaxGas.ToCoins().GetCoin(outputs[i].Coin.Asset).Amount
-			outputs[i].Coin.Amount = common.SafeSub(outputs[i].Coin.Amount, gasAmt)
-		}
+		// vault, err := tos.keeper.GetVault(ctx, outputs[i].VaultPubKey)
+		// if err != nil && !outputs[i].Chain.IsBASEChain() {
+		// 	// For THORChain outputs (since having an empty VaultPubKey)
+		// 	// GetVault is expected to fail, so do not log the error.
+		// 	ctx.Logger().Error("fail to get vault", "error", err)
+		// }
+		// // when it is ragnarok , the network doesn't charge fee , however if the output asset is gas asset,
+		// // then the amount of max gas need to be taken away from the customer , otherwise the vault will be insolvent and doesn't
+		// // have enough to fulfill outbound
+		// // Also the MaxGas has not put back to pool ,so there is no need to subside pool when ragnarok is in progress
+		// // OR, if the vault is inactive, subtract maxgas from amount so we have gas to spend to refund the txn
+		// if (memo.IsType(TxRagnarok) || vault.Status == InactiveVault) && outputs[i].Coin.Asset.IsGasAsset() {
+		// 	gasAmt := outputs[i].MaxGas.ToCoins().GetCoin(outputs[i].Coin.Asset).Amount
+		// 	outputs[i].Coin.Amount = common.SafeSub(outputs[i].Coin.Amount, gasAmt)
+		// }
+
 		// When we request Yggdrasil pool to return the fund, the coin field is actually empty
 		// Signer when it sees an tx out item with memo "yggdrasil-" it will query the account on relevant chain
 		// and coin field will be filled there, thus we have to let this one go
@@ -732,7 +758,13 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 		}
 
 		// sanity check: ensure outbound amount respect asset decimals
-		outputs[i].Coin.Amount = cosmos.RoundToDecimal(outputs[i].Coin.Amount, toiPool.Decimals)
+		outputs[i].Coin.Amount = cosmos.RoundToDecimal(outputs[i].Coin.Amount, pool.Decimals)
+		// If the outbound coin is synthetic, respecting decimals is unnecessary
+		// and leaves unburnt synths in the Pool Module
+		if !outputs[i].Coin.Asset.IsSyntheticAsset() {
+			// sanity check: ensure outbound amount respect asset decimals
+			outputs[i].Coin.Amount = cosmos.RoundToDecimal(outputs[i].Coin.Amount, pool.Decimals)
+		}
 
 		if !outputs[i].InHash.Equals(common.BlankTxID) {
 			// increment out number of out tx for this in tx

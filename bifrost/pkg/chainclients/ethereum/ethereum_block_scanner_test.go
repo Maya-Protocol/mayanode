@@ -26,6 +26,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm/types"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/cmd"
+	mayacommon "gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/x/mayachain"
@@ -77,7 +78,8 @@ func getConfigForTest(rpcHost string) config.BifrostBlockScannerConfiguration {
 		BlockRetryInterval:         time.Second,
 		Concurrency:                1,
 		GasCacheBlocks:             40,
-		GasPriceResolution:         10_000_000_000,
+		GasPriceResolution:         10,                  // 10 gwei
+		ChainID:                    mayacommon.ETHChain, // Important for determining gas rate units.
 	}
 }
 
@@ -734,7 +736,8 @@ func (s *BlockScannerTestSuite) TestGasPriceV3(c *C) {
 	c.Assert(bs, NotNil)
 
 	baseFee := big.NewInt(0)
-	var resolution int64 = 1e10
+	var resolution int64 = 10 // 10 gwei
+	resolution *= 1e9         // gwei to wei, for the below usage.
 
 	// almost fill gas cache
 	for i := 0; i < 39; i++ {
@@ -744,31 +747,31 @@ func (s *BlockScannerTestSuite) TestGasPriceV3(c *C) {
 	// empty blocks should not count
 	bs.updateGasPriceV3(baseFee, []*big.Int{})
 	c.Assert(len(bs.gasCache), Equals, 39)
-	c.Assert(bs.gasPrice.Cmp(big.NewInt(initialGasPrice)), Equals, 0)
+	c.Assert(bs.GetGasPrice().Cmp(big.NewInt(initialGasPrice)), Equals, 0)
 
 	// now we should get the average of the 25th percentile gas (2)
 	bs.updateGasPriceV3(baseFee, []*big.Int{big.NewInt(1 * resolution), big.NewInt(2 * resolution), big.NewInt(3 * resolution), big.NewInt(4 * resolution)})
 	c.Assert(len(bs.gasCache), Equals, 40)
-	c.Assert(bs.gasPrice.Uint64(), Equals, big.NewInt(2*resolution).Uint64())
+	c.Assert(bs.GetGasPrice().Uint64(), Equals, big.NewInt(2*resolution).Uint64())
 
 	// add 20 more blocks with 2x the 25th percentile and we should get 6 (3 + 3x stddev)
 	for i := 0; i < 20; i++ {
 		bs.updateGasPriceV3(baseFee, []*big.Int{big.NewInt(2 * resolution), big.NewInt(4 * resolution), big.NewInt(6 * resolution), big.NewInt(8 * resolution)})
 	}
 	c.Assert(len(bs.gasCache), Equals, 40)
-	c.Assert(bs.gasPrice.Uint64(), Equals, big.NewInt(6*resolution).Uint64())
+	c.Assert(bs.GetGasPrice().Uint64(), Equals, big.NewInt(6*resolution).Uint64())
 
 	// add 20 more blocks with 2x the 25th percentile and we should get 4
 	for i := 0; i < 20; i++ {
 		bs.updateGasPriceV3(baseFee, []*big.Int{big.NewInt(2 * resolution), big.NewInt(4 * resolution), big.NewInt(6 * resolution), big.NewInt(8 * resolution)})
 	}
 	c.Assert(len(bs.gasCache), Equals, 40)
-	c.Assert(bs.gasPrice.Uint64(), Equals, big.NewInt(4*resolution).Uint64())
+	c.Assert(bs.GetGasPrice().Uint64(), Equals, big.NewInt(4*resolution).Uint64())
 
 	// add 20 more blocks with 2x the 25th percentile and we should get 12 (6 + 3x stddev)
 	for i := 0; i < 20; i++ {
 		bs.updateGasPriceV3(baseFee, []*big.Int{big.NewInt(4 * resolution), big.NewInt(8 * resolution), big.NewInt(12 * resolution), big.NewInt(16 * resolution)})
 	}
 	c.Assert(len(bs.gasCache), Equals, 40)
-	c.Assert(bs.gasPrice.Uint64(), Equals, big.NewInt(12*resolution).Uint64())
+	c.Assert(bs.GetGasPrice().Uint64(), Equals, big.NewInt(12*resolution).Uint64())
 }

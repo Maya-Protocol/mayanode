@@ -46,7 +46,7 @@ asserts:
           decimals: 8
         }
       ],
-      gas_rate: 12,
+      gas_rate: 120,
       in_hash: "347A731D7D756B7C7408258529EDF1C66134678634DAB1CFD9E9353A79B74FC8",
       aggregator: "0x69800327b38A4CeF30367Dec3f64c2f2386f3848",
       aggregator_target_asset: "0x6f67873ebc41ed88B08A9265Bd16480f819e4348",
@@ -76,11 +76,11 @@ asserts:
             decimals: 8
           }
         ],
-        gas_rate: 12,
+        gas_rate: 120,
         in_hash: "347A731D7D756B7C7408258529EDF1C66134678634DAB1CFD9E9353A79B74FC8",
         aggregator: "0x69800327b38A4CeF30367Dec3f64c2f2386f3848",
         aggregator_target_asset: "0x6f67873ebc41ed88B08A9265Bd16480f819e4348",
         "aggregator_target_limit": "0",
         "clout_spent": "0"
       }
-  - .signature == "hJyJRHhSAITNaX0BeCcEF9RwTbFSYRG9AkgPjnQnTiYqjLRiVGntghJ/Od9xCIPe2hEvAZv6JQvvDbS9jWklMQ=="
+  - .signature == "oMG6267TOsPs9dgRTys8lHxXA6dzBrPvSIgVrCWrRFo+t6TabhrylGMNh6kMCbzDnpDxAAERtVIfq845M78iFA=="

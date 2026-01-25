@@ -7,7 +7,6 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
-	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -18,6 +17,10 @@ var _ = Suite(&TxOutStoreVCURSuite{})
 func (s TxOutStoreVCURSuite) TestAddGasFees(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	tx := GetRandomObservedTx()
+
+	// Set vault to satisfy VaultExists check.
+	vault := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, tx.ObservedPubKey, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
+	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
 
 	version := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(version)
@@ -32,10 +35,10 @@ func (s TxOutStoreVCURSuite) TestEndBlock(c *C) {
 	txOutStore := newTxOutStorageVCUR(w.keeper, w.mgr.GetConstants(), w.mgr.EventMgr(), w.mgr.GasMgr())
 
 	item := TxOutItem{
-		Chain:     common.BNBChain,
-		ToAddress: GetRandomBNBAddress(),
+		Chain:     common.ETHChain,
+		ToAddress: GetRandomETHAddress(),
 		InHash:    GetRandomTxHash(),
-		Coin:      common.NewCoin(common.BNBAsset, cosmos.NewUint(20*common.One)),
+		Coin:      common.NewCoin(common.ETHAsset, cosmos.NewUint(20*common.One)),
 	}
 	err := txOutStore.UnSafeAddTxOutItem(w.ctx, w.mgr, item, w.ctx.BlockHeight())
 	c.Assert(err, IsNil)
@@ -45,10 +48,10 @@ func (s TxOutStoreVCURSuite) TestEndBlock(c *C) {
 	items, err := txOutStore.GetOutboundItems(w.ctx)
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 1)
-	c.Check(items[0].GasRate, Equals, int64(56250))
+	c.Check(items[0].GasRate, Equals, int64(562_500), Commentf("%d", items[0].GasRate)) // 562,500 gwei
 	c.Assert(items[0].MaxGas, HasLen, 1)
-	c.Check(items[0].MaxGas[0].Asset.Equals(common.BNBAsset), Equals, true)
-	c.Check(items[0].MaxGas[0].Amount.Uint64(), Equals, uint64(37500))
+	c.Check(items[0].MaxGas[0].Asset.Equals(common.ETHAsset), Equals, true)
+	c.Check(items[0].MaxGas[0].Amount.Uint64(), Equals, uint64(56250), Commentf("%d", items[0].MaxGas[0].Amount.Uint64()))
 }
 
 func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
@@ -60,10 +63,12 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	}
 	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
 
-	network, err := w.keeper.GetNetwork(w.ctx)
+	outboundFeeWithheldCacao, err := w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(network.OutboundGasSpentCacao, Equals, uint64(0))
-	c.Assert(network.OutboundGasWithheldCacao, Equals, uint64(0))
+	outboundFeeSpentCacao, err := w.keeper.GetOutboundFeeSpentCacao(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Check(outboundFeeWithheldCacao.String(), Equals, "0")
+	c.Check(outboundFeeSpentCacao.String(), Equals, "0")
 
 	acc1 := GetRandomValidatorNode(NodeActive)
 	acc2 := GetRandomValidatorNode(NodeActive)
@@ -130,10 +135,12 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	c.Assert(msgs[0].VaultPubKey.String(), Equals, acc2.PubKeySet.Secp256k1.String())
 	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(1999925000)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
 	// Gas withheld should be updated
-	network, err = w.keeper.GetNetwork(w.ctx)
+	outboundFeeWithheldCacao, err = w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(network.OutboundGasSpentCacao, Equals, uint64(0))
-	c.Assert(network.OutboundGasWithheldCacao, Equals, uint64(74999)) // After slippage the 75000 BNB fee is 74999 in RUNE
+	outboundFeeSpentCacao, err = w.keeper.GetOutboundFeeSpentCacao(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Check(outboundFeeWithheldCacao.String(), Equals, "74999") // After slippage the 75000 BNB fee is 74999 in Cacao
+	c.Check(outboundFeeSpentCacao.String(), Equals, "0")
 
 	// Should get acc1. Acc3 hasn't signed and acc1 now has the highest amount
 	// of coin.
@@ -152,9 +159,12 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	c.Assert(msgs, HasLen, 1)
 	c.Assert(msgs[0].VaultPubKey.String(), Equals, acc2.PubKeySet.Secp256k1.String())
 	// Gas withheld should be updated
-	network, err = w.keeper.GetNetwork(w.ctx)
+	outboundFeeWithheldCacao, err = w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(network.OutboundGasWithheldCacao, Equals, uint64(149997))
+	outboundFeeSpentCacao, err = w.keeper.GetOutboundFeeSpentCacao(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Check(outboundFeeWithheldCacao.String(), Equals, "149997")
+	c.Check(outboundFeeSpentCacao.String(), Equals, "0")
 
 	item = TxOutItem{
 		Chain:     common.BNBChain,
@@ -171,15 +181,19 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	c.Assert(msgs, HasLen, 1)
 	c.Check(msgs[0].VaultPubKey.String(), Equals, vault.PubKey.String())
 
+	cofCacao, err := w.mgr.GasMgr().GetAssetOutboundFee(w.ctx, common.BNBAsset, false)
+	c.Assert(err, IsNil)
+	ofCacao := int64(cofCacao.Uint64())
+
 	// outbound originating from a pool should pay fee from asgard to reserve
 	FundModule(c, w.ctx, w.keeper, AsgardName, 1000*common.One)
 	testAndCheckModuleBalances(c, w.ctx, w.keeper,
 		func() {
 			item = TxOutItem{
-				Chain:     common.BASEChain,
-				ToAddress: GetRandomBaseAddress(),
+				Chain:     common.BNBChain,
+				ToAddress: GetRandomBNBAddress(),
 				InHash:    inTxID,
-				Coin:      common.NewCoin(common.BaseAsset(), cosmos.NewUint(1000*common.One)),
+				Coin:      common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One)),
 			}
 			txOutStore.ClearOutboundItems(w.ctx)
 			success, err = txOutStore.TryAddTxOutItem(w.ctx, w.mgr, item, cosmos.ZeroUint())
@@ -187,11 +201,11 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 			c.Assert(success, Equals, true)
 			msgs, err = txOutStore.GetOutboundItems(w.ctx)
 			c.Assert(err, IsNil)
-			c.Assert(msgs, HasLen, 0)
+			c.Assert(msgs, HasLen, 1)
 		},
 		ModuleBalances{
-			Asgard:  -1000_00000000,
-			Reserve: 20_00000000,
+			Asgard:  -1 * ofCacao,
+			Reserve: ofCacao,
 		},
 	)
 
@@ -201,10 +215,10 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 		func() {
 			item = TxOutItem{
 				ModuleName: BondName,
-				Chain:      common.BASEChain,
-				ToAddress:  GetRandomBaseAddress(),
+				Chain:      common.BNBChain,
+				ToAddress:  GetRandomBNBAddress(),
 				InHash:     inTxID,
-				Coin:       common.NewCoin(common.BaseAsset(), cosmos.NewUint(1000*common.One)),
+				Coin:       common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One)),
 			}
 			txOutStore.ClearOutboundItems(w.ctx)
 			success, err = txOutStore.TryAddTxOutItem(w.ctx, w.mgr, item, cosmos.ZeroUint())
@@ -212,11 +226,11 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 			c.Assert(success, Equals, true)
 			msgs, err = txOutStore.GetOutboundItems(w.ctx)
 			c.Assert(err, IsNil)
-			c.Assert(msgs, HasLen, 0)
+			c.Assert(msgs, HasLen, 1)
 		},
 		ModuleBalances{
-			Bond:    -1000_00000000,
-			Reserve: 20_00000000,
+			Bond:    -ofCacao,
+			Reserve: ofCacao,
 		},
 	)
 
@@ -358,6 +372,70 @@ func (s TxOutStoreVCURSuite) TestTryAddTxOutItemWithNoopAddress(c *C) {
 	c.Assert(msgs, HasLen, 0)
 }
 
+func (s TxOutStoreVCURSuite) TestAddOutTxItemNotEnoughForFeeOrDust(c *C) {
+	w := getHandlerTestWrapper(c, 1, true, true)
+
+	// BTC has a non-zero dust threshold (10_000 sats) so use it to exercise the dust path.
+	c.Assert(w.keeper.SaveNetworkFee(w.ctx, common.BTCChain, NetworkFee{
+		Chain:              common.BTCChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 1, // keeps the computed fee tiny and predictable
+	}), IsNil)
+
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.Status = PoolAvailable
+	btcPool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(100 * common.One)
+	c.Assert(w.keeper.SetPool(w.ctx, btcPool), IsNil)
+
+	vault := NewVault(w.ctx.BlockHeight(), ActiveVault, AsgardVault, w.activeNodeAccount.PubKeySet.Secp256k1, common.Chains{common.BTCChain}.Strings(), nil)
+	vault.Membership = []string{w.activeNodeAccount.PubKeySet.Secp256k1.String()}
+	vault.AddFunds(common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(20000))))
+	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
+
+	run := func(amount uint64) {
+		inTxID := GetRandomTxHash()
+		voter := NewObservedTxVoter(inTxID, ObservedTxs{
+			ObservedTx{
+				Tx: common.Tx{
+					ID:          inTxID,
+					Chain:       common.BTCChain,
+					FromAddress: GetRandomBTCAddress(),
+					ToAddress:   GetRandomBTCAddress(),
+					Coins:       common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(1))),
+				},
+				Status:         types.Status_incomplete,
+				BlockHeight:    1,
+				Signers:        []string{w.activeNodeAccount.NodeAddress.String()},
+				KeysignMs:      0,
+				FinaliseHeight: 1,
+			},
+		})
+		w.keeper.SetObservedTxInVoter(w.ctx, voter)
+
+		toi := TxOutItem{
+			Chain:     common.BTCChain,
+			ToAddress: GetRandomBTCAddress(),
+			InHash:    inTxID,
+			Coin:      common.NewCoin(common.BTCAsset, cosmos.NewUint(amount)),
+		}
+		txOutStore := newTxOutStorageVCUR(w.keeper, w.mgr.GetConstants(), w.mgr.EventMgr(), w.mgr.GasMgr())
+		ok, err := txOutStore.TryAddTxOutItem(w.ctx, w.mgr, toi, cosmos.ZeroUint())
+		c.Assert(err, Equals, ErrNotEnoughToPayFee)
+		c.Assert(ok, Equals, false)
+		msgs, err := txOutStore.GetOutboundItems(w.ctx)
+		c.Assert(err, IsNil)
+		c.Assert(msgs, HasLen, 0)
+	}
+
+	// amount < fee
+	run(1)
+	// amount > fee but post-fee amount < dust (10_000)
+	run(10001)
+}
+
 func (s TxOutStoreVCURSuite) TestAddOutTxItemNotEnoughForFee(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, true)
 	vault := GetRandomVault()
@@ -426,34 +504,6 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItemNotEnoughForFee(c *C) {
 	msgs, err := txOutStore.GetOutboundItems(w.ctx)
 	c.Assert(err, IsNil)
 	c.Assert(msgs, HasLen, 0)
-}
-
-// using int64 so this can also represent deltas
-type ModuleBalances struct {
-	Asgard  int64
-	Bond    int64
-	Reserve int64
-	Module  int64
-}
-
-func getModuleBalances(c *C, ctx cosmos.Context, k keeper.Keeper) ModuleBalances {
-	return ModuleBalances{
-		Asgard:  int64(k.GetRuneBalanceOfModule(ctx, AsgardName).Uint64()),
-		Bond:    int64(k.GetRuneBalanceOfModule(ctx, BondName).Uint64()),
-		Reserve: int64(k.GetRuneBalanceOfModule(ctx, ReserveName).Uint64()),
-		Module:  int64(k.GetRuneBalanceOfModule(ctx, ModuleName).Uint64()),
-	}
-}
-
-func testAndCheckModuleBalances(c *C, ctx cosmos.Context, k keeper.Keeper, runTest func(), expDeltas ModuleBalances) {
-	before := getModuleBalances(c, ctx, k)
-	runTest()
-	after := getModuleBalances(c, ctx, k)
-
-	c.Assert(expDeltas.Asgard, Equals, after.Asgard-before.Asgard)
-	c.Assert(expDeltas.Bond, Equals, after.Bond-before.Bond)
-	c.Assert(expDeltas.Reserve, Equals, after.Reserve-before.Reserve)
-	c.Assert(expDeltas.Module, Equals, after.Module-before.Module)
 }
 
 func (s TxOutStoreVCURSuite) TestAddOutTxItemDeductMaxGasFromYggdrasil(c *C) {
@@ -1078,7 +1128,7 @@ func (s TxOutStoreVCURSuite) TestNativeOutboundTxIDUnique(c *C) {
 	tx1 := common.NewTx(txID1, fromAddress, toi1.ToAddress, common.Coins{toi1.Coin}, common.Gas{gasCoin}, memo)
 	voter, err = mgr.Keeper().GetObservedTxInVoter(ctx, inHash)
 	c.Assert(err, IsNil)
-	c.Assert(voter.AddOutTx(tx1), Equals, true)
+	c.Assert(voter.AddOutTx(tx1, common.LatestVersion), Equals, true)
 	mgr.Keeper().SetObservedTxInVoter(ctx, voter)
 
 	var txID2 common.TxID
@@ -1089,7 +1139,7 @@ func (s TxOutStoreVCURSuite) TestNativeOutboundTxIDUnique(c *C) {
 	tx2 := common.NewTx(txID2, fromAddress, toi2.ToAddress, common.Coins{toi2.Coin}, common.Gas{gasCoin}, memo)
 	voter, err = mgr.Keeper().GetObservedTxInVoter(ctx, inHash)
 	c.Assert(err, IsNil)
-	c.Assert(voter.AddOutTx(tx2), Equals, true)
+	c.Assert(voter.AddOutTx(tx2, common.LatestVersion), Equals, true)
 	c.Assert(len(voter.OutTxs), Equals, 2)
 }
 

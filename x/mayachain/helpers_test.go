@@ -576,19 +576,17 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	c.Assert(standByNode.Status, Equals, NodeDisabled)
 }
 
-func (s *HelperSuite) TestDollarInRune(c *C) {
+func (s *HelperSuite) TestDollarsPerRune(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
-	busd, err := common.NewAsset("BNB.BUSD-BD1")
-	c.Assert(err, IsNil)
 	pool := NewPool()
-	pool.Asset = busd
+	pool.Asset = common.USDCAsset
 	pool.Status = PoolAvailable
-	pool.BalanceCacao = cosmos.NewUint(85515078103667)
+	pool.BalanceCacao = cosmos.NewUint(8551507810366700)
 	pool.BalanceAsset = cosmos.NewUint(709802235538353)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
-	runeUSDPrice := telem(DollarInRune(ctx, mgr))
+	runeUSDPrice := telem(mgr.Keeper().RunePerDollar(ctx))
 	c.Assert(runeUSDPrice, Equals, float32(0.12047733))
 }
 
@@ -1013,13 +1011,22 @@ func (s *HelperSuite) TestIsPeriodLastBlock(c *C) {
 	c.Assert(result, Equals, false)
 }
 
-func (s *HelperSuite) TestCalculateMayaFundPercentage(c *C) {
+func (s *HelperSuite) TestCalculateGasFeeDistribution(c *C) {
 	_, mgr := setupManagerForTest(c)
 	inGas := common.NewCoin(common.BaseNative, cosmos.NewUint(100))
 
-	outGas, mayaGas := CalculateMayaFundPercentage(inGas, mgr)
+	// Test V1 - 90% gas, 10% maya fund, 0% maya auto buyer
+	outGas, mayaGas, mayaAutoBuyerGas := CalculateGasFeeDistributionV1(inGas, mgr)
 	c.Assert(outGas.Amount.Equal(cosmos.NewUint(90)), Equals, true)
 	c.Assert(mayaGas.Amount.Equal(cosmos.NewUint(10)), Equals, true)
+	c.Assert(mayaAutoBuyerGas.IsEmpty(), Equals, true)
+
+	// Test V125 - 89% gas, 10% maya fund, 1% maya auto buyer
+	inGasV2 := common.NewCoin(common.BaseNative, cosmos.NewUint(100))
+	outGasV2, mayaGasV2, mayaAutoBuyerGasV2 := CalculateGasFeeDistributionV127(inGasV2, mgr)
+	c.Assert(outGasV2.Amount.Equal(cosmos.NewUint(89)), Equals, true)
+	c.Assert(mayaGasV2.Amount.Equal(cosmos.NewUint(10)), Equals, true)
+	c.Assert(mayaAutoBuyerGasV2.Amount.Equal(cosmos.NewUint(1)), Equals, true)
 }
 
 func (s *HelperSuite) TestRemoveBondAddress(c *C) {
@@ -1509,6 +1516,117 @@ func (s *HelperSuite) TestIsLiquidityAuction(c *C) {
 	c.Assert(isLiquidityAuction(ctx, mgr.Keeper()), Equals, false)
 }
 
+func (HandlerSuite) TestWillSwapSucceed(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+
+	// Set up some pools
+	pool := NewPool()
+	pool.Asset = common.BTCAsset
+	pool.Status = PoolAvailable
+	pool.BalanceCacao = cosmos.NewUint(100_000 * common.One)
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.Decimals = 8
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+
+	pool2 := NewPool()
+	pool2.Asset = common.ETHAsset
+	pool2.Status = PoolAvailable
+	pool2.BalanceCacao = cosmos.NewUint(100_000 * common.One)
+	pool2.BalanceAsset = cosmos.NewUint(1000 * common.One)
+	pool2.Decimals = 8
+	c.Assert(mgr.Keeper().SetPool(ctx, pool2), IsNil)
+
+	// Set Network fees
+	networkFee := NewNetworkFee(common.ETHChain, 1, 1000)
+	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.ETHChain, networkFee), IsNil)
+
+	networkFee = NewNetworkFee(common.BTCChain, 1000, 10)
+	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.BTCChain, networkFee), IsNil)
+
+	tx := common.NewTx(
+		GetRandomTxHash(),
+		GetRandomBTCAddress(),
+		GetRandomBTCAddress(),
+		common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))},
+		common.Gas{
+			{Asset: common.BTCAsset, Amount: cosmos.NewUint(37500)},
+		},
+		"",
+	)
+
+	// swap from BTC to ETH
+
+	willSwapOutputExceedLimitAndFeesWrapper := func(ctx cosmos.Context, mgr Manager, msg MsgSwap) bool {
+		success, _ := willSwapOutputExceedLimitAndFees(ctx, mgr, msg)
+		return success
+	}
+	// no limit, should succeed
+	msg := NewMsgSwap(tx, common.ETHAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	// no limit, but small swap, should fail
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(1))}
+	msg = NewMsgSwap(tx, common.ETHAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// limit too high, should fail
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))}
+	msg = NewMsgSwap(tx, common.ETHAsset, GetRandomBTCAddress(), cosmos.NewUint(100*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// limit not too high, should succeed
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))}
+	msg = NewMsgSwap(tx, common.ETHAsset, GetRandomBTCAddress(), cosmos.NewUint(1*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	cacaoTx := common.NewTx(
+		GetRandomTxHash(),
+		GetRandomTHORAddress(),
+		GetRandomTHORAddress(),
+		common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(common.One*50))},
+		common.Gas{
+			{Asset: common.BaseNative, Amount: cosmos.NewUint(20000)},
+		},
+		"",
+	)
+
+	// swaps from CACAO
+
+	// swap from CACAO no limit, should succeed
+	msg = NewMsgSwap(cacaoTx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	// swap from CACAO, no limit, but small swap, should fail
+	cacaoTx.Coins = common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(1))}
+	msg = NewMsgSwap(cacaoTx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// swap from CACAO, limit too high, should fail
+	cacaoTx.Coins = common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(common.One*50))}
+	msg = NewMsgSwap(cacaoTx, common.BTCAsset, GetRandomBTCAddress(), cosmos.NewUint(100*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// swap from CACAO, limit not too high, should succeed
+	msg = NewMsgSwap(cacaoTx, common.BTCAsset, GetRandomBTCAddress(), cosmos.NewUint(0.01*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	// swaps to CACAO
+
+	// swap to CACAO, no limit, should succeed
+	msg = NewMsgSwap(tx, common.BaseNative, GetRandomTHORAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	// swap to CACAO, limit too high, should fail
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))}
+	msg = NewMsgSwap(tx, common.BaseNative, GetRandomTHORAddress(), cosmos.NewUint(100_000*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// swap to CACAO, limit not too high, should succeed
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))}
+	msg = NewMsgSwap(tx, common.BaseNative, GetRandomTHORAddress(), cosmos.NewUint(1*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+}
+
 func (s *HelperSuite) TestAffiliateShareCalculating(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
@@ -1645,4 +1763,194 @@ func (s *HelperSuite) TestcalculateMinAddedSwapFeeBps(c *C) {
 	k.SetMimir(ctx, constants.TradeAccountsSlipMinBps.String(), 10)
 	fee = calculateMinAddedSwapFeeBps(ctx, mgr, false, false, true)
 	c.Assert(fee, Equals, uint64(10), Commentf("Single swap for trade accounts should have 10 bps fee"))
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+// Memo Limit Helpers Tests
+////////////////////////////////////////////////////////////////////////////////////////
+
+type MemoLimitsSuite struct{}
+
+var _ = Suite(&MemoLimitsSuite{})
+
+func (s *MemoLimitsSuite) TestMemoSuffix(c *C) {
+	testCases := []struct {
+		name     string
+		memo     string
+		expected string
+	}{
+		{"with suffix", "SWAP|AFFILIATE", "AFFILIATE"},
+		{"multiple pipes", "SWAP|AFF|EXTRA", "AFF|EXTRA"},
+		{"no suffix", "SWAP", ""},
+		{"empty suffix", "SWAP|", ""},
+	}
+	for _, tc := range testCases {
+		c.Check(memoSuffix(tc.memo), Equals, tc.expected, Commentf(tc.name))
+	}
+}
+
+func (s *MemoLimitsSuite) TestOutboundMemoPreservesSuffix(c *C) {
+	inHash := GetRandomTxHash()
+	suffix := "AFF:123"
+	inboundMemo := fmt.Sprintf("=:BTC.BTC:%s|%s", GetRandomBTCAddress(), suffix)
+
+	outMemo := outboundMemo(inHash, inboundMemo)
+	expectedPrefix := fmt.Sprintf("OUT:%s|", inHash)
+	c.Assert(strings.HasPrefix(outMemo, expectedPrefix), Equals, true)
+	c.Assert(strings.HasSuffix(outMemo, suffix), Equals, true)
+}
+
+func (s *MemoLimitsSuite) TestTrimMemoToChainLimit(c *C) {
+	SetupConfigForTest()
+
+	// trims suffix before base
+	{
+		inHash := GetRandomTxHash()
+		base := NewOutboundMemo(inHash).String()
+		suffix := strings.Repeat("a", 32)
+		memo := base + "|" + suffix
+		dest := GetRandomBTCAddress()
+
+		trimmed, trimmedFlag := trimMemoToChainLimit(memo, common.BTCChain, dest)
+		c.Assert(trimmedFlag, Equals, true)
+		c.Assert(len([]byte(trimmed)) <= common.BTCChain.MaxMemoLength(dest), Equals, true)
+		c.Assert(strings.HasPrefix(trimmed, base+"|"), Equals, true)
+	}
+
+	// truncates when base exceeds limit
+	{
+		dest := GetRandomBTCAddress()
+		limit := common.BTCChain.MaxMemoLength(dest)
+		base := strings.Repeat("b", limit+8)
+		memo := base + "|extra"
+
+		trimmed, trimmedFlag := trimMemoToChainLimit(memo, common.BTCChain, dest)
+		c.Assert(trimmedFlag, Equals, true)
+		c.Assert(len(trimmed), Equals, limit)
+		c.Assert(trimmed, Equals, base[:limit])
+	}
+
+	// truncates simple memo without delimiter
+	{
+		dest := GetRandomBTCAddress()
+		limit := common.BTCChain.MaxMemoLength(dest)
+		memo := strings.Repeat("c", limit+5)
+
+		trimmed, trimmedFlag := trimMemoToChainLimit(memo, common.BTCChain, dest)
+		c.Assert(trimmedFlag, Equals, true)
+		c.Assert(len(trimmed), Equals, limit)
+	}
+}
+
+func (s *MemoLimitsSuite) TestMsgDepositMemoLengthValidation(c *C) {
+	SetupConfigForTest()
+
+	coins := common.Coins{
+		common.NewCoin(common.BaseNative, cosmos.NewUint(common.One)),
+	}
+	signer := GetRandomBech32Addr()
+
+	validMemo := strings.Repeat("m", constants.MaxMayaMemoSize)
+	c.Assert(NewMsgDeposit(coins, validMemo, signer).ValidateBasic(), IsNil)
+
+	longMemo := strings.Repeat("x", constants.MaxMayaMemoSize+1)
+	c.Assert(NewMsgDeposit(coins, longMemo, signer).ValidateBasic(), NotNil)
+}
+
+func (s *MemoLimitsSuite) TestMsgObservedTxInMemoLengthValidation(c *C) {
+	SetupConfigForTest()
+
+	pk := GetRandomPubKey()
+	toAddr, err := pk.GetAddress(common.BASEChain)
+	c.Assert(err, IsNil)
+
+	longMemo := strings.Repeat("z", constants.MaxMayaMemoSize+1)
+	tx := common.NewTx(
+		GetRandomTxHash(),
+		GetRandomBaseAddress(),
+		toAddr,
+		common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(1))},
+		common.Gas{},
+		longMemo,
+	)
+	observed := NewObservedTx(tx, 1, pk, 1)
+	msg := NewMsgObservedTxIn(ObservedTxs{observed}, GetRandomBech32Addr())
+
+	err = msg.ValidateBasic()
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "memo must not exceed"), Equals, true)
+}
+
+func (s *MemoLimitsSuite) TestValidateOutboundMemoLengthAcrossChains(c *C) {
+	SetupConfigForTest()
+
+	transparentZEC := common.Address("tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua")
+	shieldedZEC := common.Address("uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04")
+
+	testCases := []struct {
+		name      string
+		target    common.Asset
+		dest      common.Address
+		suffixLen int
+		expectErr bool
+	}{
+		{
+			name:      "btc swap rejects long outbound memo",
+			target:    common.BTCAsset,
+			dest:      GetRandomBTCAddress(),
+			suffixLen: 20,
+			expectErr: true,
+		},
+		{
+			name:      "btc swap within limit passes",
+			target:    common.BTCAsset,
+			dest:      GetRandomBTCAddress(),
+			suffixLen: 4,
+			expectErr: false,
+		},
+		{
+			name:      "eth swap allows longer memo",
+			target:    common.ETHAsset,
+			dest:      GetRandomETHAddress(),
+			suffixLen: 340,
+			expectErr: false,
+		},
+		{
+			name:      "maya swap enforces max memo length",
+			target:    common.BaseNative,
+			dest:      GetRandomBaseAddress(),
+			suffixLen: 445, // keeps inbound memo valid but outbound memo exceeds 512 bytes
+			expectErr: true,
+		},
+		{
+			name:      "zec transparent enforces short memo",
+			target:    common.ZECAsset,
+			dest:      transparentZEC,
+			suffixLen: 20,
+			expectErr: true,
+		},
+		{
+			name:      "zec shielded/unified allows larger memo",
+			target:    common.ZECAsset,
+			dest:      shieldedZEC,
+			suffixLen: 250,
+			expectErr: false,
+		},
+	}
+
+	for _, tc := range testCases {
+		msg := &MsgSwap{TargetAsset: tc.target, Destination: tc.dest}
+		inboundMemo := fmt.Sprintf("=:%s:%s|%s", tc.target.String(), tc.dest, strings.Repeat("s", tc.suffixLen))
+		if len([]byte(inboundMemo)) > constants.MaxMayaMemoSize {
+			c.Fatalf("inbound memo length %d exceeds allowed max, adjust test data", len([]byte(inboundMemo)))
+		}
+		tx := ObservedTx{Tx: common.Tx{ID: GetRandomTxHash(), Memo: inboundMemo}}
+
+		err := validateOutboundMemoLength(msg, tx)
+		if tc.expectErr {
+			c.Check(err, NotNil, Commentf(tc.name))
+		} else {
+			c.Check(err, IsNil, Commentf(tc.name))
+		}
+	}
 }

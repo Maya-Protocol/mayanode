@@ -43,6 +43,8 @@ func (h SetNodeKeysHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resul
 func (h SetNodeKeysHandler) validate(ctx cosmos.Context, msg MsgSetNodeKeys) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return h.validateV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")):
 		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.115.0")):
@@ -54,7 +56,7 @@ func (h SetNodeKeysHandler) validate(ctx cosmos.Context, msg MsgSetNodeKeys) err
 	}
 }
 
-func (h SetNodeKeysHandler) validateV124(ctx cosmos.Context, msg MsgSetNodeKeys) error {
+func (h SetNodeKeysHandler) validateV127(ctx cosmos.Context, msg MsgSetNodeKeys) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -79,12 +81,20 @@ func (h SetNodeKeysHandler) validateV124(ctx cosmos.Context, msg MsgSetNodeKeys)
 	if nodeAccount.Status == NodeActive {
 		return fmt.Errorf("node %s is active, so it can't update itself", nodeAccount.NodeAddress)
 	}
+	// You should not able to update node address when the node is disabled
 	if nodeAccount.Status == NodeDisabled {
 		return fmt.Errorf("node %s is disabled, so it can't update itself", nodeAccount.NodeAddress)
 	}
 
-	if err = h.mgr.Keeper().EnsureNodeKeysUnique(ctx, msg.ValidatorConsPubKey, msg.PubKeySetSet); err != nil {
-		return err
+	// Only check uniqueness if keys are different from current node's keys
+	// This allows updating individual keys (like ed25519) while keeping others the same
+	keysAreSameAsCurrentNode := msg.ValidatorConsPubKey == nodeAccount.ValidatorConsPubKey &&
+		(msg.PubKeySetSet.Secp256k1.IsEmpty() || msg.PubKeySetSet.Secp256k1.Equals(nodeAccount.PubKeySet.Secp256k1)) &&
+		(msg.PubKeySetSet.Ed25519.IsEmpty() || msg.PubKeySetSet.Ed25519.Equals(nodeAccount.PubKeySet.Ed25519))
+	if !keysAreSameAsCurrentNode {
+		if err = h.mgr.Keeper().EnsureNodeKeysUnique(ctx, msg.ValidatorConsPubKey, msg.PubKeySetSet); err != nil {
+			return err
+		}
 	}
 
 	addr, err := msg.PubKeySetSet.Secp256k1.GetMayaAddress()
@@ -95,8 +105,18 @@ func (h SetNodeKeysHandler) validateV124(ctx cosmos.Context, msg MsgSetNodeKeys)
 		return fmt.Errorf("node address must match secp256k1 pubkey")
 	}
 
-	if !nodeAccount.PubKeySet.IsEmpty() {
-		return fmt.Errorf("node %s already has pubkey set assigned", nodeAccount.NodeAddress)
+	// Allow updating individual keys if they are empty in the node account
+	// - If msg provides Secp256k1 and node's Secp256k1 is not empty, reject (unless same key)
+	// - If msg provides Ed25519 and node's Ed25519 is not empty, reject (unless same key)
+	if !msg.PubKeySetSet.Secp256k1.IsEmpty() && !nodeAccount.PubKeySet.Secp256k1.IsEmpty() {
+		if !msg.PubKeySetSet.Secp256k1.Equals(nodeAccount.PubKeySet.Secp256k1) {
+			return fmt.Errorf("node %s already has secp256k1 pubkey assigned", nodeAccount.NodeAddress)
+		}
+	}
+	if !msg.PubKeySetSet.Ed25519.IsEmpty() && !nodeAccount.PubKeySet.Ed25519.IsEmpty() {
+		if !msg.PubKeySetSet.Ed25519.Equals(nodeAccount.PubKeySet.Ed25519) {
+			return fmt.Errorf("node %s already has ed25519 pubkey assigned", nodeAccount.NodeAddress)
+		}
 	}
 
 	return nil
@@ -106,6 +126,8 @@ func (h SetNodeKeysHandler) handle(ctx cosmos.Context, msg MsgSetNodeKeys) (*cos
 	ctx.Logger().Info("handleMsgSetNodeKeys request")
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")):
 		return h.handleV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
@@ -117,7 +139,7 @@ func (h SetNodeKeysHandler) handle(ctx cosmos.Context, msg MsgSetNodeKeys) (*cos
 	}
 }
 
-func (h SetNodeKeysHandler) handleV124(ctx cosmos.Context, msg MsgSetNodeKeys) (*cosmos.Result, error) {
+func (h SetNodeKeysHandler) handleV127(ctx cosmos.Context, msg MsgSetNodeKeys) (*cosmos.Result, error) {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.Signer)
 	if err != nil {
 		ctx.Logger().Error("fail to get node account", "error", err, "address", msg.Signer.String())
@@ -133,8 +155,18 @@ func (h SetNodeKeysHandler) handleV124(ctx cosmos.Context, msg MsgSetNodeKeys) (
 	}
 
 	nodeAccount.UpdateStatus(NodeStandby, ctx.BlockHeight())
-	nodeAccount.PubKeySet = msg.PubKeySetSet
-	nodeAccount.ValidatorConsPubKey = msg.ValidatorConsPubKey
+
+	// Merge keys: only update keys that are provided in msg and empty in nodeAccount
+	if !msg.PubKeySetSet.Secp256k1.IsEmpty() {
+		nodeAccount.PubKeySet.Secp256k1 = msg.PubKeySetSet.Secp256k1
+	}
+	if !msg.PubKeySetSet.Ed25519.IsEmpty() {
+		nodeAccount.PubKeySet.Ed25519 = msg.PubKeySetSet.Ed25519
+	}
+	if msg.ValidatorConsPubKey != "" {
+		nodeAccount.ValidatorConsPubKey = msg.ValidatorConsPubKey
+	}
+
 	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return nil, fmt.Errorf("fail to save node account: %w", err)
 	}
@@ -149,9 +181,9 @@ func (h SetNodeKeysHandler) handleV124(ctx cosmos.Context, msg MsgSetNodeKeys) (
 	ctx.EventManager().EmitEvent(
 		cosmos.NewEvent("set_node_keys",
 			cosmos.NewAttribute("node_address", msg.Signer.String()),
-			cosmos.NewAttribute("node_secp256k1_pubkey", msg.PubKeySetSet.Secp256k1.String()),
-			cosmos.NewAttribute("node_ed25519_pubkey", msg.PubKeySetSet.Ed25519.String()),
-			cosmos.NewAttribute("validator_consensus_pub_key", msg.ValidatorConsPubKey)))
+			cosmos.NewAttribute("node_secp256k1_pubkey", nodeAccount.PubKeySet.Secp256k1.String()),
+			cosmos.NewAttribute("node_ed25519_pubkey", nodeAccount.PubKeySet.Ed25519.String()),
+			cosmos.NewAttribute("validator_consensus_pub_key", nodeAccount.ValidatorConsPubKey)))
 
 	return &cosmos.Result{}, nil
 }

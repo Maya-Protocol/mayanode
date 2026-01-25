@@ -5,6 +5,7 @@ package common
 
 import (
 	"github.com/blang/semver"
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	. "gopkg.in/check.v1"
 )
 
@@ -310,26 +311,31 @@ func (s *AddressSuite) TestAddress(c *C) {
 		valid bool
 	}
 	zcashAddresses := []addrTest{
+		// TEX Address
+		{"tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte", true},        // mainnet
+		{"textest1qyqszqgpqyqszqgpqyqszqgpqyqszqgpfcjgfy", true},    // testnet
+		{"texregtest1syxf0pmzxlp0s6dx43fdtw5t67cmdzun9290lw", true}, // regtest
+
 		// zcash testnet
 		{"t1MMkDXvUzcVwdeMEEE1A874sijWrX3NoSJ", true},
 		{"t1fQXP7eqaGTaYmc98vqKH2iTSdMBq8kfdW", true},
 		{"t3cFfPt1Bcvgez9ZbMBFWeZsskxTkPzGCow", true},
 		// unified ["sapling"]
-		{"u1xpa9hdpjkg0e9y9netn20chvuqtl9j7tdx7w5qp2wdcvrr809lqpul2wk53p7c5p900y8qlm4mzy63uu5g4k2w7fhk84jef4cc7fmjqn", false}, // unsupported
+		{"u1xpa9hdpjkg0e9y9netn20chvuqtl9j7tdx7w5qp2wdcvrr809lqpul2wk53p7c5p900y8qlm4mzy63uu5g4k2w7fhk84jef4cc7fmjqn", true},
 		// unified ["sapling", "p2pkh"]
-		{"u1pyxxps4psrq2uzrwv2ky5e42dz5d09qp3sens70m5x9x0fkchrawkrwvxh73v9uzt7pt4pps26w5z594zhnz6kwlj7kr8v7qqm0vj0qxwz42mtzsuts7e3slsusef208s4v3g3z89km", false}, // unsupported
+		{"u1pyxxps4psrq2uzrwv2ky5e42dz5d09qp3sens70m5x9x0fkchrawkrwvxh73v9uzt7pt4pps26w5z594zhnz6kwlj7kr8v7qqm0vj0qxwz42mtzsuts7e3slsusef208s4v3g3z89km", true},
 		// unified ["orchard", "p2pkh"]
-		{"u178zartp5j6894a6frhm2uxajlk5f6swkg8x0d2g2wz37as50sp2updnf330nxfckq0r0dvt4jwkm89jx0748n434ltttum2damkzq40k9xpwxc0gu3mt42hwfmy76sp22dsf5pecu7u", false}, // unsupported
+		{"u178zartp5j6894a6frhm2uxajlk5f6swkg8x0d2g2wz37as50sp2updnf330nxfckq0r0dvt4jwkm89jx0748n434ltttum2damkzq40k9xpwxc0gu3mt42hwfmy76sp22dsf5pecu7u", true},
 		// unified ["orchard"]
-		{"u1k399t95pnvkz46tz632mgfyr38ncs97h7g8cdp6e06ktzasqam7g7n96n3yw4ytva6gepkzjpnph7e8r658vvzqcadhw2lm5x57p0yw4", false}, // unsupported
+		{"u1k399t95pnvkz46tz632mgfyr38ncs97h7g8cdp6e06ktzasqam7g7n96n3yw4ytva6gepkzjpnph7e8r658vvzqcadhw2lm5x57p0yw4", true},
 
-		// Invalid Addresses:
+		// -- Invalid Addresses:
 		// Transparent Address
 		{"tmPqRm123fPtBBCbHigHbXCt4dP9B9LA5ua", false},
 		{"t2HifwjUj123xr9bknR8LFuQbc98c3vkXtu", false},
 		{"tmH5S6sCj6rEc1DFCc1233zn2VTtwwVE4dS", false},
 		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3v412344u", false},
-		// Unified Address
+		// Unified Address - invalid unified checksum
 		{"uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9r123da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04", false},
 		{"uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alh123fxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl", false},
 		// Sapling Shielded Address
@@ -342,7 +348,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	for _, addrForTest := range zcashAddresses {
 		addr, err = NewAddress(addrForTest.addr, LatestVersion)
 		if addrForTest.valid {
-			c.Assert(err, IsNil)
+			c.Assert(err, IsNil, Commentf("Invalid address %s for version %s", addrForTest.addr, LatestVersion))
 			c.Check(addr.IsChain(ZECChain, maxVer), Equals, true)
 			c.Check(addr.IsChain(BTCChain, maxVer), Equals, false)
 			c.Check(addr.IsChain(ETHChain, maxVer), Equals, false)
@@ -357,4 +363,13 @@ func (s *AddressSuite) TestAddress(c *C) {
 		}
 	}
 	// ----zcash tests
+}
+
+func (s *AddressSuite) TestNormalizeZcashAddressForOutbound_Mainnet(c *C) {
+	ua := Address("u1fcwchlpy2u0t9hdl8wcku8dmvrhwz6lk0jwj2z56ylxhacpn9jnx5sgftx8kv7s97ay37gclcm495panxkz0pyq5479s7vnr90a03sdppp4mupw6vmesh7sf2ym99f4gjl9utaw4eyup53vn7hthu7shms0ct79876xtjk7r8qg4p582")
+	comps, err := zec.DeriveUnifiedAddressComponents(ua.String(), zec.NetworkMain)
+	c.Assert(err, IsNil)
+	c.Assert(comps.Orchard, NotNil)
+	expected := Address(*comps.Orchard)
+	c.Assert(ua.NormalizeZcashAddressForOutbound().Equals(expected), Equals, true)
 }

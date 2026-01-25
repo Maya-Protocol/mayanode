@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	_ "embed"
 
@@ -53,8 +54,8 @@ type EVMScanner struct {
 	m                    *metrics.Metrics
 	errCounter           *prometheus.CounterVec
 	gasPriceChanged      bool
-	gasPrice             *big.Int
-	lastReportedGasPrice uint64
+	gasPrice             atomic.Pointer[big.Int]
+	lastReportedGasPrice atomic.Uint64
 	ethClient            *ethclient.Client
 	ethRpc               *evm.EthRPC
 	blockMetaAccessor    evm.BlockMetaAccessor
@@ -62,7 +63,7 @@ type EVMScanner struct {
 	bridge               mayaclient.MayachainBridge
 	pubkeyMgr            pubkeymanager.PubKeyValidator
 	eipSigner            etypes.Signer
-	currentBlockHeight   int64
+	currentBlockHeight   atomic.Int64
 	gasCache             []*big.Int
 	solvencyReporter     SolvencyReporter
 	whitelistTokens      []tokenlist.ERC20Token
@@ -171,30 +172,30 @@ func NewEVMScanner(cfg config.BifrostBlockScannerConfiguration,
 		}
 	}
 
-	return &EVMScanner{
-		cfg:                  cfg,
-		logger:               log.Logger.With().Stringer("chain", cfg.ChainID).Logger(),
-		errCounter:           m.GetCounterVec(metrics.BlockScanError(cfg.ChainID)),
-		ethRpc:               ethRpc,
-		ethClient:            ethClient,
-		db:                   storage,
-		m:                    m,
-		gasPrice:             big.NewInt(0),
-		lastReportedGasPrice: 0,
-		gasPriceChanged:      false,
-		blockMetaAccessor:    blockMetaAccessor,
-		bridge:               bridge,
-		vaultABI:             vaultABI,
-		erc20ABI:             erc20ABI,
-		eipSigner:            etypes.NewArbitrumSigner(etypes.NewLondonSigner(chainID)),
-		pubkeyMgr:            pubkeyMgr,
-		gasCache:             make([]*big.Int, 0),
-		solvencyReporter:     solvencyReporter,
-		whitelistTokens:      whitelistTokens,
-		whitelistContracts:   whitelistContracts,
-		signerCacheManager:   signerCacheManager,
-		tokenManager:         tokenManager,
-	}, nil
+	scanner := &EVMScanner{
+		cfg:                cfg,
+		logger:             log.Logger.With().Stringer("chain", cfg.ChainID).Logger(),
+		errCounter:         m.GetCounterVec(metrics.BlockScanError(cfg.ChainID)),
+		ethRpc:             ethRpc,
+		ethClient:          ethClient,
+		db:                 storage,
+		m:                  m,
+		gasPriceChanged:    false,
+		blockMetaAccessor:  blockMetaAccessor,
+		bridge:             bridge,
+		vaultABI:           vaultABI,
+		erc20ABI:           erc20ABI,
+		eipSigner:          etypes.NewArbitrumSigner(etypes.NewLondonSigner(chainID)),
+		pubkeyMgr:          pubkeyMgr,
+		gasCache:           make([]*big.Int, 0),
+		solvencyReporter:   solvencyReporter,
+		whitelistTokens:    whitelistTokens,
+		whitelistContracts: whitelistContracts,
+		signerCacheManager: signerCacheManager,
+		tokenManager:       tokenManager,
+	}
+	scanner.storeGasPrice(big.NewInt(0))
+	return scanner, nil
 }
 
 // --------------------------------- exported ---------------------------------
@@ -204,7 +205,24 @@ func (e *EVMScanner) GetGasPrice() *big.Int {
 	if e.cfg.FixedGasRate > 0 {
 		return big.NewInt(e.cfg.FixedGasRate)
 	}
-	return e.gasPrice
+	return e.loadGasPrice()
+}
+
+func (e *EVMScanner) loadGasPrice() *big.Int {
+	pricePtr := e.gasPrice.Load()
+	if pricePtr == nil {
+		return big.NewInt(0)
+	}
+	return new(big.Int).Set(pricePtr)
+}
+
+func (e *EVMScanner) storeGasPrice(price *big.Int) {
+	if price == nil {
+		e.gasPrice.Store(nil)
+		return
+	}
+	priceCopy := new(big.Int).Set(price)
+	e.gasPrice.Store(priceCopy)
 }
 
 // GetHeight returns the current block height.
@@ -214,6 +232,11 @@ func (e *EVMScanner) GetHeight() (int64, error) {
 		return -1, err
 	}
 	return height, nil
+}
+
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (e *EVMScanner) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return e.cfg.MaxGasLimit, e.lastReportedGasPrice.Load()
 }
 
 // GetNonce returns the nonce (including pending) for the given address.
@@ -239,7 +262,7 @@ func (e *EVMScanner) FetchTxs(height, chainHeight int64) (stypes.TxIn, error) {
 	}
 
 	// process all transactions in the block
-	e.currentBlockHeight = height
+	e.currentBlockHeight.Store(height)
 	block, err := e.ethRpc.GetBlock(height)
 	if err != nil {
 		return stypes.TxIn{}, err
@@ -416,7 +439,7 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 		if len(txInItem.To) == 0 {
 			continue
 		}
-		if len([]byte(txInItem.Memo)) > constants.MaxMemoSize {
+		if len([]byte(txInItem.Memo)) > constants.MaxMayaMemoSize {
 			continue
 		}
 
@@ -529,7 +552,7 @@ func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
 			if len(txInItem.To) == 0 {
 				continue
 			}
-			if len([]byte(txInItem.Memo)) > constants.MaxMemoSize {
+			if len([]byte(txInItem.Memo)) > constants.MaxMayaMemoSize {
 				continue
 			}
 
@@ -771,15 +794,16 @@ func (e *EVMScanner) updateGasPrice(prices []*big.Int) {
 	sort.Slice(medians, func(i, j int) bool { return medians[i].Cmp(medians[j]) == -1 })
 	median := medians[len(medians)/2]
 
-	// round the price up to nearest configured resolution
-	resolution := big.NewInt(e.cfg.GasPriceResolution)
+	// round the price up to nearest configured resolution, converting gas rate units to wei
+	_, gasRateUnitsPerOne := e.cfg.ChainID.GetGasUnits()
+	resolution := cosmos.NewUint(uint64(e.cfg.GasPriceResolution)).MulUint64(common.WeiPerOne).Quo(gasRateUnitsPerOne).BigInt()
 	median.Add(median, new(big.Int).Sub(resolution, big.NewInt(1)))
 	median = median.Div(median, resolution)
 	median = median.Mul(median, resolution)
-	e.gasPrice = median
+	e.storeGasPrice(median)
 
 	// record metrics
-	gasPriceFloat, _ := new(big.Float).SetInt64(e.gasPrice.Int64()).Float64()
+	gasPriceFloat, _ := new(big.Float).SetInt64(median.Int64()).Float64()
 	e.m.GetGauge(metrics.GasPrice(e.cfg.ChainID)).Set(gasPriceFloat)
 	e.m.GetCounter(metrics.GasPriceChange(e.cfg.ChainID)).Inc()
 }
@@ -793,10 +817,22 @@ func (e *EVMScanner) reportNetworkFee(height int64) {
 		return
 	}
 
+	// gas rate from wei to gas rate units
+	_, gasRateUnitsPerOne := e.cfg.ChainID.GetGasUnits()
+	gasRate := cosmos.NewUintFromBigInt(gasPrice).Mul(gasRateUnitsPerOne).QuoUint64(common.WeiPerOne).Uint64()
+	if gasRate == 0 {
+		gasRate = 1
+	}
+
 	// skip fee if less than 1 resolution away from the last
-	feeDelta := new(big.Int).Sub(gasPrice, big.NewInt(int64(e.lastReportedGasPrice)))
-	feeDelta.Abs(feeDelta)
-	if e.lastReportedGasPrice != 0 && feeDelta.Cmp(big.NewInt(e.cfg.GasPriceResolution)) != 1 {
+	lastReportedGasPrice := e.lastReportedGasPrice.Load()
+	var feeDelta uint64
+	if gasRate >= lastReportedGasPrice {
+		feeDelta = gasRate - lastReportedGasPrice
+	} else {
+		feeDelta = lastReportedGasPrice - gasRate
+	}
+	if lastReportedGasPrice != 0 && feeDelta <= uint64(e.cfg.GasPriceResolution) {
 		skip := true
 
 		// every 100 blocks send the fee if none is set
@@ -810,21 +846,21 @@ func (e *EVMScanner) reportNetworkFee(height int64) {
 		}
 	}
 
-	// gas price to 1e8
-	var mcGasPrice *big.Int
-	if e.cfg.ChainID.Equals(common.ARBChain) {
-		// we use milligwei for arbitrum
-		mcGasPrice = new(big.Int).Div(gasPrice, big.NewInt(10_000_000))
-	} else {
-		mcGasPrice = new(big.Int).Div(gasPrice, big.NewInt(common.One*100))
-	}
+	// // gas price to 1e8
+	// var mcGasPrice *big.Int
+	// if e.cfg.ChainID.Equals(common.ARBChain) {
+	// 	// we use milligwei for arbitrum
+	// 	mcGasPrice = new(big.Int).Div(gasPrice, big.NewInt(10_000_000))
+	// } else {
+	// 	mcGasPrice = new(big.Int).Div(gasPrice, big.NewInt(common.One*100))
+	// }
 
 	// post to mayachain
-	e.logger.Info().Uint64("last_gas_price", e.lastReportedGasPrice).Uint64("gas_price", gasPrice.Uint64()).Msg("posting network fee")
-	if _, err := e.bridge.PostNetworkFee(height, e.cfg.ChainID, e.cfg.MaxGasLimit, mcGasPrice.Uint64()); err != nil {
+	e.logger.Info().Uint64("last_gas_price", lastReportedGasPrice).Uint64("gas_price", gasPrice.Uint64()).Msg("posting network fee")
+	if _, err := e.bridge.PostNetworkFee(height, e.cfg.ChainID, e.cfg.MaxGasLimit, gasRate); err != nil {
 		e.logger.Err(err).Msg("failed to post EVM chain single transfer fee to MAYANode")
 	} else {
-		e.lastReportedGasPrice = gasPrice.Uint64()
+		e.lastReportedGasPrice.Store(gasRate)
 	}
 }
 

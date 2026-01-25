@@ -10,6 +10,189 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
+func (h SwapHandler) handleV118(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
+	// We use TargetAsset instead of Destination since Address.GetChain() iterates over all chains bumping ETH
+	// before ARB
+	destinationChain := msg.TargetAsset.GetChain()
+	// test that the network we are running matches the destination network
+	// Don't change msg.Destination here; this line was introduced to avoid people from swapping mainnet asset,
+	// but using mocknet address.
+	ctx.Logger().Info("destination chain", "destinationChain", destinationChain)
+	ctx.Logger().Info("current chain network", "currentChainNetwork", common.CurrentChainNetwork)
+	ctx.Logger().Info("msg destination network", "msgDestinationNetwork", msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain))
+	if !common.CurrentChainNetwork.SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
+		return nil, fmt.Errorf("address(%s) is not same network", msg.Destination)
+	}
+	synthVirtualDepthMult, err := h.mgr.Keeper().GetMimir(ctx, constants.VirtualMultSynthsBasisPoints.String())
+	if synthVirtualDepthMult < 1 || err != nil {
+		synthVirtualDepthMult = h.mgr.GetConstants().GetInt64Value(constants.VirtualMultSynthsBasisPoints)
+	}
+
+	if msg.TargetAsset.IsBase() && !msg.TargetAsset.IsNativeBase() {
+		return nil, fmt.Errorf("target asset can't be %s", msg.TargetAsset.String())
+	}
+
+	dexAgg := ""
+	dexAggTargetAsset := ""
+	if len(msg.Aggregator) > 0 {
+		dexAgg, err = FetchDexAggregator(h.mgr.GetVersion(), msg.TargetAsset.Chain, msg.Aggregator)
+		if err != nil {
+			return nil, err
+		}
+	}
+	dexAggTargetAsset = msg.AggregatorTargetAddress
+
+	swapper, err := GetSwapper(h.mgr.Keeper().GetVersion())
+	if err != nil {
+		return nil, err
+	}
+
+	swp := msg.GetStreamingSwap()
+	if msg.IsStreaming() {
+		if h.mgr.Keeper().StreamingSwapExists(ctx, msg.Tx.ID) {
+			swp, err = h.mgr.Keeper().GetStreamingSwap(ctx, msg.Tx.ID)
+			if err != nil {
+				ctx.Logger().Error("fail to fetch streaming swap", "error", err)
+				return nil, err
+			}
+		}
+
+		// for first swap only, override interval and quantity (if needed)
+		if swp.Count == 0 {
+			// ensure interval is never larger than max length, override if so
+			maxLength := h.mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapMaxLength)
+			if uint64(maxLength) < swp.Interval {
+				swp.Interval = uint64(maxLength)
+			}
+
+			sourceAsset := msg.Tx.Coins[0].Asset
+			targetAsset := msg.TargetAsset
+			var maxSwapQuantity uint64
+			maxSwapQuantity, err = getMaxSwapQuantity(ctx, h.mgr, sourceAsset, targetAsset, swp)
+			if err != nil {
+				return nil, err
+			}
+			if swp.Quantity == 0 || swp.Quantity > maxSwapQuantity {
+				swp.Quantity = maxSwapQuantity
+			}
+		}
+		h.mgr.Keeper().SetStreamingSwap(ctx, swp)
+		// hijack the inbound amount
+		// NOTE: its okay if the amount is zero. The swap will fail as it
+		// should, which will cause the swap queue manager later to send out
+		// the In/Out amounts accordingly
+		msg.Tx.Coins[0].Amount, msg.TradeTarget = swp.NextSize(h.mgr.GetVersion())
+	}
+
+	emit, _, swapErr := swapper.Swap(
+		ctx,
+		h.mgr.Keeper(),
+		msg.Tx,
+		msg.TargetAsset,
+		msg.Destination,
+		msg.TradeTarget,
+		dexAgg,
+		dexAggTargetAsset,
+		msg.AggregatorTargetLimit,
+		swp,
+		cosmos.ZeroUint(),
+		synthVirtualDepthMult,
+		h.mgr)
+	if swapErr != nil {
+		return nil, swapErr
+	}
+
+	// Check if swap is to AffiliateCollector Module, if so, add the accrued RUNE for the affiliate
+	affColAddress, err := h.mgr.Keeper().GetModuleAddress(AffiliateCollectorName)
+	if err != nil {
+		ctx.Logger().Error("failed to retrieve AffiliateCollector module address", "error", err)
+	}
+
+	mem, parseMemoErr := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Tx.Memo)
+
+	// process the affiliate swap to affiliate collector
+	if msg.Destination.Equals(affColAddress) {
+		var mayaname MAYAName
+		if parseMemoErr == nil {
+			affs := mem.GetAffiliates()
+			if len(affs) > 0 {
+				mayaname, err = h.mgr.Keeper().GetMAYAName(ctx, affs[0])
+			} else {
+				err = fmt.Errorf("failed to process swap to affiliate collector, affiliate MAYAName not provided in memo")
+			}
+		}
+		if err == nil && !msg.TargetAsset.IsNativeBase() {
+			err = fmt.Errorf("failed to process swap to affiliate collector, swap target asset is %s, expected CACAO", msg.TargetAsset)
+		}
+		if err != nil {
+			return nil, err
+		}
+		transactionFee := h.mgr.GasMgr().GetFeeDeprecated(ctx, common.BASEChain, common.BaseAsset())
+		addCacaoAmt := common.SafeSub(emit, transactionFee)
+		swapIndex := 0
+		err = updateAffiliateCollector(ctx, h.mgr, addCacaoAmt, mayaname, &swapIndex)
+		if err != nil {
+			return &cosmos.Result{}, fmt.Errorf("failed to update affiliate collector, err: %w", err)
+		}
+
+		return &cosmos.Result{}, nil
+	}
+
+	// Check if swap to a synth would cause synth supply to exceed MaxSynthPerPoolDepth cap
+	if msg.TargetAsset.IsSyntheticAsset() && !msg.IsStreaming() {
+		err = isSynthMintPaused(ctx, h.mgr, msg.TargetAsset, emit)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if msg.IsStreaming() {
+		// only increment In/Out if we have a successful swap
+		swp.In = swp.In.Add(msg.Tx.Coins[0].Amount)
+		swp.Out = swp.Out.Add(emit)
+		h.mgr.Keeper().SetStreamingSwap(ctx, swp)
+		if !swp.IsLastSwap() {
+			// exit early so we don't execute follow-on handlers mid streaming swap. if this
+			// is the last swap execute the follow-on handlers as swap count is incremented in
+			// the swap queue manager
+			return &cosmos.Result{}, nil
+		}
+		emit = swp.Out
+	}
+
+	// this is a preferred asset swap, so return early since there is no need to call any
+	// downstream handlers
+	if strings.HasPrefix(msg.Tx.Memo, PreferredAssetSwapMemoPrefix) && msg.Tx.FromAddress.Equals(affColAddress) {
+		return &cosmos.Result{}, nil
+	}
+
+	if parseMemoErr != nil {
+		ctx.Logger().Error("swap handler failed to parse memo", "memo", msg.Tx.Memo, "error", parseMemoErr)
+		return nil, err
+	}
+	if mem.IsType(TxAdd) {
+		m, ok := mem.(AddLiquidityMemo)
+		if !ok {
+			return nil, fmt.Errorf("fail to cast add liquidity memo")
+		}
+		m.Asset = fuzzyAssetMatch(ctx, h.mgr.Keeper(), m.Asset)
+		msg.Tx.Coins = common.NewCoins(common.NewCoin(m.Asset, emit))
+		obTx := ObservedTx{Tx: msg.Tx}
+		msg, err := getMsgAddLiquidityFromMemo(ctx, m, obTx, msg.Signer, 0)
+		if err != nil {
+			return nil, err
+		}
+		handler := NewAddLiquidityHandler(h.mgr)
+		_, err = handler.Run(ctx, msg)
+		if err != nil {
+			ctx.Logger().Error("swap handler failed to add liquidity", "error", err)
+			return nil, err
+		}
+	}
+
+	return &cosmos.Result{}, nil
+}
+
 func (h SwapHandler) validateV123(ctx cosmos.Context, msg MsgSwap) error {
 	if err := msg.ValidateBasicV112(h.mgr.GetVersion()); err != nil {
 		return err
@@ -662,7 +845,7 @@ func (h SwapHandler) handleV95(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result,
 	if !common.CurrentChainNetwork.SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
 		return nil, fmt.Errorf("address(%s) is not same network", msg.Destination)
 	}
-	transactionFee := h.mgr.GasMgr().GetFee(ctx, destinationChain, common.BaseAsset())
+	transactionFee := h.mgr.GasMgr().GetFeeDeprecated(ctx, destinationChain, common.BaseAsset())
 	synthVirtualDepthMult, err := h.mgr.Keeper().GetMimir(ctx, constants.VirtualMultSynthsBasisPoints.String())
 	if synthVirtualDepthMult < 1 || err != nil {
 		synthVirtualDepthMult = h.mgr.GetConstants().GetInt64Value(constants.VirtualMultSynthsBasisPoints)
@@ -739,7 +922,7 @@ func (h SwapHandler) handleV108(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 	if !common.CurrentChainNetwork.SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
 		return nil, fmt.Errorf("address(%s) is not same network", msg.Destination)
 	}
-	transactionFee := h.mgr.GasMgr().GetFee(ctx, destinationChain, common.BaseAsset())
+	transactionFee := h.mgr.GasMgr().GetFeeDeprecated(ctx, destinationChain, common.BaseAsset())
 	synthVirtualDepthMult, err := h.mgr.Keeper().GetMimir(ctx, constants.VirtualMultSynthsBasisPoints.String())
 	if synthVirtualDepthMult < 1 || err != nil {
 		synthVirtualDepthMult = h.mgr.GetConstants().GetInt64Value(constants.VirtualMultSynthsBasisPoints)
@@ -1122,7 +1305,7 @@ func (h SwapHandler) handleV112(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 			return &cosmos.Result{}, err2
 		}
 		// The TargetAsset has already been established to be CACAO.
-		transactionFee := h.mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseAsset())
+		transactionFee := h.mgr.GasMgr().GetFeeDeprecated(ctx, common.BASEChain, common.BaseAsset())
 		addCacaoAmt := common.SafeSub(emit, transactionFee)
 		affCol.CacaoAmount = affCol.CacaoAmount.Add(addCacaoAmt)
 		h.mgr.Keeper().SetAffiliateCollector(ctx, affCol)

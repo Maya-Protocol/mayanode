@@ -85,7 +85,7 @@ func (c *Client) logReservationState(context, reservationKey string) {
 		logger.Err(err).Msg("reservation snapshot lookup failed")
 		return
 	}
-	logger.Info().Msg("reservation snapshot")
+	logger.Debug().Msg("reservation snapshot")
 }
 
 func (c *Client) logReservationSnapshot(context string, tx stypes.TxOutItem, txID string) {
@@ -136,7 +136,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 			Msg("fail to add mempool self-change utxos")
 	}
 
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Str("address", addr.String()).
 		Int("candidate_count", len(utxos)).
@@ -167,7 +167,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	for _, utxo := range utxos {
 		isValidUTXO, _ := c.getValidUTXOAddress(utxo.Script)
 		if !isValidUTXO {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", utxo.Txid).
 				Uint32("vout", utxo.Vout).
@@ -187,7 +187,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 			continue
 		}
 		if isPending {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", utxo.Txid).
 				Uint32("vout", utxo.Vout).
@@ -197,7 +197,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 
 		isSelfTx, isSpentUtxo := c.isSelfTransactionAndSpentUtxo(utxo.Txid, utxo.Vout)
 		if isSpentUtxo {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", utxo.Txid).
 				Uint32("vout", utxo.Vout).
@@ -220,7 +220,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 		// Add the current UTXO
 		selectedUtxos = append(selectedUtxos, utxo)
 		inputAmount = inputAmount.AddUint64(uint64(utxo.Value))
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("txid", utxo.Txid).
 			Uint32("vout", utxo.Vout).
@@ -232,7 +232,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 		// as too much UTXO will cause huge pressure on TSS, also make sure it will spend at least maxUTXOsToSpend
 		// so the UTXOs will be consolidated
 		if int64(len(selectedUtxos)) >= maxUtxosToSpend && inputAmount.GTE(amount) {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Int("selected_count", len(selectedUtxos)).
 				Int64("max_utxos_to_spend", maxUtxosToSpend).
@@ -244,12 +244,12 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	}
 
 	if len(selectedUtxos) == 0 {
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("address", addr.String()).
 			Msg("no spendable UTXOs selected")
 	} else {
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("address", addr.String()).
 			Int("selected_count", len(selectedUtxos)).
@@ -277,7 +277,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 		return utxos, fmt.Errorf("fail to get vault address: %w", err)
 	}
 	lowerAddr := strings.ToLower(addr.String())
-	// Track every utxo already returned by zcashd so we don’t duplicate entries
+	// Track every UTXO already returned by the node so we don’t duplicate entries
 	existing := make(map[string]struct{}, len(utxos))
 	for _, u := range utxos {
 		existing[formatUtxoKey(u.Txid, u.Vout)] = struct{}{}
@@ -295,7 +295,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 	}
 
 	// Build a quick lookup of the current mempool so we only reuse change
-	// for transactions zcashd already knows about
+	// for transactions the node already knows about
 	mempoolEntries, err := c.client.GetRawMempool()
 	if err != nil {
 		return utxos, fmt.Errorf("fail to get raw mempool: %w", err)
@@ -309,7 +309,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 		// Skip utxos already returned by getaddressutxos – they’re confirmed now
 		key := strings.ToLower(record.UtxoKey)
 		if _, ok := existing[key]; ok {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", record.TxID).
 				Uint32("vout", record.Vout).
@@ -324,7 +324,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 		}
 		// Skip utxos not in mempool
 		if _, ok := mempoolSet[strings.ToLower(record.TxID)]; !ok {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", record.TxID).
 				Uint32("vout", record.Vout).
@@ -352,7 +352,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 			Uint32("vout", record.Vout).
 			Msg("added tracked self-change utxo to spend set")
 	}
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Int("tracked_candidates", len(relevant)).
 		Int("merged_utxos", len(utxos)).
@@ -385,6 +385,112 @@ func (c *Client) isSelfTransactionAndSpentUtxo(txID string, voutIndex uint32) (b
 		}
 	}
 	return isSelf, isSpent
+}
+
+// collectMempoolSpentUtxos builds a set of utxo keys currently spent by mempool transactions.
+// This helps detect stale spent-cache entries for vins that are actually free to use.
+func (c *Client) collectMempoolSpentUtxos() (map[string]struct{}, error) {
+	mempoolTxIDs, err := c.client.GetRawMempool()
+	if err != nil {
+		return nil, fmt.Errorf("fail to get mempool txids: %w", err)
+	}
+	if len(mempoolTxIDs) == 0 {
+		return nil, nil
+	}
+
+	verboseTxs, verboseErrs, err := c.client.BatchGetRawTransactionVerbose(mempoolTxIDs)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get verbose mempool txs: %w", err)
+	}
+
+	spent := make(map[string]struct{})
+	for idx, tx := range verboseTxs {
+		if tx == nil {
+			if len(verboseErrs) > idx && verboseErrs[idx] != nil {
+				c.logger.Err(verboseErrs[idx]).Msg("fail to fetch mempool tx verbose data")
+			}
+			continue
+		}
+		for _, vin := range tx.Vin {
+			if vin.IsCoinBase() {
+				continue
+			}
+			spent[formatUtxoKey(vin.Txid, vin.Vout)] = struct{}{}
+		}
+	}
+
+	return spent, nil
+}
+
+// vinsUnspent verifies checkpoint inputs against both the persisted spent cache and the
+// current Zcashd view for the vault address.
+// Return true if all the vins in PartialTx are unspent.
+func (c *Client) vinsUnspent(pubKey common.PubKey, ptx zec.PartialTx) (bool, error) {
+	addr, err := pubKey.GetAddress(common.ZECChain)
+	if err != nil {
+		return false, fmt.Errorf("fail to get address from vault pubkey: %w", err)
+	}
+	rpcUtxos, err := c.client.GetAddressUTXOs(addr.String())
+	if err != nil {
+		return false, fmt.Errorf("fail to get address utxos: %w", err)
+	}
+	onChainUnspentUtxos := make(map[string]struct{}, len(rpcUtxos))
+	for _, utxo := range rpcUtxos {
+		onChainUnspentUtxos[formatUtxoKey(utxo.Txid, utxo.Vout)] = struct{}{}
+	}
+
+	mempoolSpentUtxos, mempoolErr := c.collectMempoolSpentUtxos()
+	if mempoolErr != nil {
+		c.logger.Err(mempoolErr).Msg("fail to collect mempool spent utxos; falling back to spent cache only")
+	}
+
+	allUnspent := true
+	for idx, input := range ptx.Inputs {
+		utxoKey := formatUtxoKey(input.Txid, input.Vout)
+		_, onChainUnspent := onChainUnspentUtxos[utxoKey]
+		inMempoolSpent := false
+		if mempoolSpentUtxos != nil {
+			_, inMempoolSpent = mempoolSpentUtxos[utxoKey]
+		}
+
+		isSpent, err := c.temporalStorage.IsUtxoSpent(utxoKey)
+		if err != nil {
+			return false, fmt.Errorf("fail to check spent state for utxo %s: %w", utxoKey, err)
+		}
+		if isSpent {
+			if onChainUnspent && !inMempoolSpent {
+				c.logger.Warn().
+					Int("input_index", idx).
+					Str("utxo_key", utxoKey).
+					Msg("checkpoint vin marked spent in cache but available on chain and not in mempool - treating as spent")
+			} else {
+				c.logger.Warn().
+					Int("input_index", idx).
+					Str("utxo_key", utxoKey).
+					Bool("mempool_spent", inMempoolSpent).
+					Msg("checkpoint vin is already marked spent")
+			}
+			allUnspent = false
+			continue
+		}
+		if inMempoolSpent {
+			// Node may still show the UTXO as unspent, mempool-spent should fail the vin
+			c.logger.Warn().
+				Int("input_index", idx).
+				Str("utxo_key", utxoKey).
+				Msg("checkpoint vin being spent by mempool")
+			allUnspent = false
+			continue
+		}
+		if !onChainUnspent {
+			c.logger.Warn().
+				Int("input_index", idx).
+				Str("utxo_key", utxoKey).
+				Msg("checkpoint vin missing from node unspent set")
+			allUnspent = false
+		}
+	}
+	return allUnspent, nil
 }
 
 func (c *Client) getBlockHeight() (int64, error) {
@@ -444,6 +550,29 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (_signedTx [
 		err = json.Unmarshal(tx.Checkpoint, &initialPtx)
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("failed to unmarshal ZEC checkpoint: %w", err)
+		}
+
+		// abort if any checkpoint VIN is spent
+		c.logger.Info().Stringer("in_hash", tx.InHash).Msgf("verifying checkpoint vins")
+		var unspent bool
+		unspent, err = c.vinsUnspent(tx.VaultPubKey, initialPtx)
+		if err != nil {
+			return nil, tx.Checkpoint, nil, fmt.Errorf("fail to verify checkpoint vins: %w", err)
+		}
+		if !unspent {
+			ptxID := hex.EncodeToString(initialPtx.Txid)
+			c.logger.Warn().
+				Stringer("in_hash", tx.InHash).
+				Str("checkpoint_txid", ptxID).
+				Msg("checkpoint inputs already spent; discarding checkpoint")
+			if err = c.temporalStorage.DeletePendingTxUtxos(ptxID); err != nil {
+				c.logger.Err(err).
+					Str("checkpoint_txid", ptxID).
+					Msg("fail to clear pending utxos for stale checkpoint")
+			}
+			// clear any lingering PendingReservation for this tx
+			c.cleanupPendingReservation(tx)
+			return nil, nil, nil, nil
 		}
 		var vaultPubKeyBytes []byte
 		vaultPubKeyBytes, err = tx.VaultPubKey.Bytes()
@@ -554,6 +683,12 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 	}()
 	txId, broadcastErr := c.client.BroadcastRawTx(payload)
 	if broadcastErr != nil && !strings.Contains(broadcastErr.Error(), "already in block chain") {
+		c.logger.Error().
+			Str("tag", "[ZEC-TX]").
+			Str("tx_hex", truncateTxHex(payload)).
+			Str("to_address", txOut.ToAddress.String()).
+			Str("memo", txOut.Memo).
+			Msg("broadcast to ZEC chain failed")
 		return "", fmt.Errorf("fail to broadcast transaction to chain: %w", broadcastErr)
 	}
 	if txId == "" {
@@ -612,7 +747,7 @@ func (c *Client) finalizeReservation(txOut stypes.TxOutItem, txId string) error 
 				Int64("reservation_height", reservationHeight).
 				Msg("no pending utxos found for broadcast tx")
 		} else {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("reservation_key", reservationKey).
 				Int("utxo_count", len(committed)).
@@ -632,7 +767,7 @@ func (c *Client) finalizeReservation(txOut stypes.TxOutItem, txId string) error 
 		// sanity check log
 		{
 			height, keys, err := c.temporalStorage.FindPendingTxHeight(reservationKey)
-			c.logger.Info().
+			c.logger.Debug().
 				Err(err).
 				Str("tag", "[ZEC-UTXO]").
 				Str("reservation_key", reservationKey).
@@ -720,7 +855,7 @@ func (c *Client) trackSelfChangeUtxos(txOut stypes.TxOutItem, txID string, heigh
 				Str("txid", txID).
 				Msg("fail to delete pending self-change metadata after save")
 		}
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("txid", txID).
 			Int("change_outputs", len(pending)).
@@ -781,7 +916,7 @@ func (c *Client) trackSelfChangeUtxos(txOut stypes.TxOutItem, txID string, heigh
 		})
 	}
 	if len(outputs) == 0 {
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("txid", txID).
 			Msg("no self-change outputs detected to track")
@@ -794,11 +929,20 @@ func (c *Client) trackSelfChangeUtxos(txOut stypes.TxOutItem, txID string, heigh
 			Msg("fail to persist self-change utxos")
 		return
 	}
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Str("txid", txID).
 		Int("change_outputs", len(outputs)).
 		Msg("tracked self-change utxos for zero-conf reuse")
+}
+
+func truncateTxHex(payload []byte) string {
+	const maxLen = 160
+	hexStr := hex.EncodeToString(payload)
+	if len(hexStr) <= maxLen {
+		return hexStr
+	}
+	return hexStr[:maxLen] + "..."
 }
 
 // consolidateUTXOs only required when there is a new block
@@ -939,6 +1083,24 @@ func (c *Client) signPtx(ptx zec.PartialTx, tx stypes.TxOutItem, mayachainHeight
 	if err != nil {
 		return nil, fmt.Errorf("fail to apply ZEC sighash signatures: %w", err)
 	}
+
+	// Log enough context to reconstruct the signed transaction if we later hit broadcast errors.
+	var inputTotal uint64
+	for _, in := range ptx.Inputs {
+		inputTotal += in.Value
+	}
+	var outputTotal uint64
+	for _, out := range ptx.Outputs {
+		outputTotal += out.Amount
+	}
+	c.logger.Debug().
+		Str("tag", "[ZEC-TX]").
+		Str("tx_hex", truncateTxHex(txBytes)).
+		Uint64("input_total", inputTotal).
+		Uint64("transparent_output_total", outputTotal).
+		Uint64("declared_fee", ptx.Fee).
+		Msg("ZEC transaction signed and ready for broadcast")
+
 	return txBytes, nil
 }
 
@@ -1035,7 +1197,7 @@ func (c *Client) signSigHash(sigHash Sighash, tx stypes.TxOutItem, mayachainHeig
 // builds a partial Zcash transaction for signing
 func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	// verify output address
-	err := zec.ValidateAddress(tx.ToAddress.String(), c.getChainCfg().Net)
+	err := zec.ValidateAddress(tx.ToAddress.String(), c.getChainCfg().Net, common.LatestVersion)
 	if err != nil {
 		return zec.PartialTx{}, nil, fmt.Errorf("tx toAddress is invalid: %s, err: %w", tx.ToAddress, err)
 	}
@@ -1074,7 +1236,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 
 	// Get UTXOs to spend
 	targetAmount := c.getZECPaymentAmount(tx)
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Str("vault_pubkey", tx.VaultPubKey.String()).
 		Str("target_amount", targetAmount.String()).
@@ -1110,6 +1272,23 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	// customer payment amount
 	amountToCustomer := tx.Coins.GetCoin(common.ZECAsset).Amount
 
+	var memo mem.Memo
+	memo, err = mem.ParseMemo(common.LatestVersion, tx.Memo)
+	if err != nil {
+		c.logger.Error().Err(err).Msgf("fail to parse memo: %s", tx.Memo)
+		return zec.PartialTx{}, nil, fmt.Errorf("fail to parse memo: %w", err)
+	}
+
+	c.logger.Debug().
+		Str("tag", "[ZEC-UTXO]").
+		Str("tx.Memo", tx.Memo).
+		Stringer("total_input_amount", totalInputAmount).
+		Stringer("tx.MaxGas", tx.MaxGas.ToCoins().GetCoin(common.ZECAsset).Amount).
+		Int("utxo_count", len(utxos)).
+		Uint64("fee_calculated", fee).
+		Stringer("amount_to_customer", amountToCustomer).
+		Msg("amount of selected UTXOs and calculated fee")
+
 	// If maximum gas is specified, ensure we don't exceed it
 	if !tx.MaxGas.IsEmpty() {
 		maxGasCoin := tx.MaxGas.ToCoins().GetCoin(common.ZECAsset)
@@ -1117,20 +1296,15 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		if fee > maxGasCoin.Amount.Uint64() {
 			c.logger.Info().Msgf("max gas: %s, however estimated gas need %d", tx.MaxGas, fee)
 			fee = maxGasCoin.Amount.Uint64()
-		} else if fee < maxGasCoin.Amount.Uint64() {
+		} else if fee < maxGasCoin.Amount.Uint64() && memo.GetType() == mem.TxMigrate {
 			// If we use less gas than allocated, add the difference to the customer's payment
 			gap := maxGasCoin.Amount.Uint64() - fee
-			c.logger.Info().Msgf("max gas is: %s, however only: %d is required, gap: %d goes to customer", tx.MaxGas, fee, gap)
+			c.logger.Info().Msgf("max gas is: %s, however only: %d is required, gap: %d goes to the vault migrated to", tx.MaxGas, fee, gap)
 			amountToCustomer = amountToCustomer.Add(cosmos.NewUint(gap))
 		}
-	} else {
-		// Handle special memos like TxYggdrasilReturn or TxConsolidate
-		var memo mem.Memo
-		memo, err = mem.ParseMemo(common.LatestVersion, tx.Memo)
-		if err == nil && (memo.GetType() == mem.TxYggdrasilReturn || memo.GetType() == mem.TxConsolidate) {
-			c.logger.Info().Msgf("yggdrasil return asset or consolidate tx, need gas: %d", fee)
-			amountToCustomer = common.SafeSub(amountToCustomer, cosmos.NewUint(fee))
-		}
+	} else if memo.GetType() == mem.TxYggdrasilReturn || memo.GetType() == mem.TxConsolidate {
+		c.logger.Info().Msgf("yggdrasil return asset or consolidate tx, need gas: %d", fee)
+		amountToCustomer = common.SafeSub(amountToCustomer, cosmos.NewUint(fee))
 	}
 
 	if totalInputAmount.LT(amountToCustomer.AddUint64(fee)) {
@@ -1143,9 +1317,9 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		change = totalInputAmount.Sub(amountToCustomer).SubUint64(fee).BigInt().Uint64()
 	}
 
-	c.logger.Info().Str("tag", "[ZEC-UTXO]").Msgf("total inputs: %d, to customer: %d, gas: %d, change: %d",
+	c.logger.Debug().Str("tag", "[ZEC-UTXO]").Msgf("total inputs: %d, to customer: %d, gas: %d, change: %d",
 		totalInputAmount.Uint64(), amountToCustomer, fee, change)
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Int("input_count", len(utxos)).
 		Str("total_inputs", totalInputAmount.String()).
@@ -1172,7 +1346,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	// Add change output if needed
 	if change > 0 {
 		c.logger.Info().Msgf("send %d back to self", change)
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Uint64("change", change).
 			Str("self_address", from.String()).
@@ -1208,7 +1382,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 			Msg("fail to record pending self-change utxos")
 	}
 	c.logger.Info().Str("txid", ptxID).Int("num_sighashes", len(ptx.Sighashes)).Msg("Rust build_ptx successful")
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Str("txid", ptxID).
 		Int("input_count", len(ptx.Inputs)).

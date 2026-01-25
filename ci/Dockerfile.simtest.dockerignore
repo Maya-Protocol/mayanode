@@ -4,6 +4,7 @@ build/lambda
 build/docker
 ci
 !ci/zcash-params
+!ci/zcash-params/**
 docs
 semgrep
 bugbounty.md

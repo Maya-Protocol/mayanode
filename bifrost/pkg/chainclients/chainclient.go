@@ -5,6 +5,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 )
@@ -32,7 +33,7 @@ type ChainClient interface {
 	GetAccountByAddress(address string, height *big.Int) (common.Account, error)
 	GetChain() common.Chain
 	OnObservedTxIn(txIn types.TxInItem, blockHeight int64)
-	Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency)
+	Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency, exInfoDispatcher btypes.ExInfoDispatcher)
 	GetConfig() config.BifrostChainConfiguration
 	GetConfirmationCount(txIn stypes.TxIn) int64
 	ConfirmationCountReady(txIn stypes.TxIn) bool

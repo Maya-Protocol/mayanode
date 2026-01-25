@@ -64,6 +64,7 @@ type Keeper interface {
 	KeeperObservedTx
 	KeeperTxOut
 	KeeperLiquidityFees
+	KeeperOutboundFees
 	KeeperVault
 	KeeperReserveContributors
 	KeeperNetwork
@@ -80,8 +81,10 @@ type Keeper interface {
 	KeeperObservedNetworkFeeVoter
 	KeeperChainContract
 	KeeperSolvencyVoter
+	KeeperHaltChainExInfoVoter
 	KeeperMAYAName
 	KeeperHalt
+	KeeperAnchors
 	KeeperForgiveSlashVoter
 	KeeperStreamingSwap
 	KeeperSwapperClout
@@ -207,6 +210,15 @@ type KeeperLiquidityFees interface {
 	ResetRollingPoolLiquidityFee(ctx cosmos.Context, asset common.Asset)
 }
 
+type KeeperOutboundFees interface {
+	AddToOutboundFeeWithheldCacao(ctx cosmos.Context, outAsset common.Asset, withheld cosmos.Uint) error
+	AddToOutboundFeeSpentCacao(ctx cosmos.Context, outAsset common.Asset, spent cosmos.Uint) error
+	GetOutboundFeeWithheldCacao(ctx cosmos.Context, outAsset common.Asset) (cosmos.Uint, error)
+	GetOutboundFeeWithheldCacaoIterator(ctx cosmos.Context) cosmos.Iterator
+	GetOutboundFeeSpentCacao(ctx cosmos.Context, outAsset common.Asset) (cosmos.Uint, error)
+	GetOutboundFeeSpentCacaoIterator(ctx cosmos.Context) cosmos.Iterator
+}
+
 type KeeperCACAOPool interface {
 	GetCACAOPool(ctx cosmos.Context) (CACAOPool, error)
 	SetCACAOPool(ctx cosmos.Context, pool CACAOPool)
@@ -291,6 +303,8 @@ type KeeperRagnarok interface {
 	SetRagnarokWithdrawPosition(ctx cosmos.Context, position RagnarokWithdrawPosition)
 	SetPoolRagnarokStart(ctx cosmos.Context, asset common.Asset)
 	GetPoolRagnarokStart(ctx cosmos.Context, asset common.Asset) (int64, error)
+	DeletePoolRagnarokStart(ctx cosmos.Context, asset common.Asset)
+	IsRagnarok(ctx cosmos.Context, assets []common.Asset) bool
 }
 
 type KeeperErrataTx interface {
@@ -360,6 +374,11 @@ type KeeperSolvencyVoter interface {
 	GetSolvencyVoter(_ cosmos.Context, _ common.TxID, _ common.Chain) (SolvencyVoter, error)
 }
 
+type KeeperHaltChainExInfoVoter interface {
+	SetHaltChainExInfoVoter(_ cosmos.Context, _ HaltChainExInfoVoter)
+	GetHaltChainExInfoVoter(ctx cosmos.Context, id common.TxID, reasonId int64, chain common.Chain) (HaltChainExInfoVoter, error)
+}
+
 // NewKeeper creates new instances of the thorchain Keeper
 type KeeperMAYAName interface {
 	MAYANameExists(ctx cosmos.Context, name string) bool
@@ -381,6 +400,12 @@ type KeeperHalt interface {
 	IsPoolTradingHalted(ctx cosmos.Context, asset common.Asset) bool
 	IsLPPaused(ctx cosmos.Context, chain common.Chain) bool
 	IsChurningHalted(ctx cosmos.Context) bool
+}
+
+type KeeperAnchors interface {
+	AnchorMedian(ctx cosmos.Context, assets []common.Asset) cosmos.Uint
+	DollarsPerRune(ctx cosmos.Context) cosmos.Uint
+	RunePerDollar(ctx cosmos.Context) cosmos.Uint
 }
 
 type KeeperTradeAccount interface {

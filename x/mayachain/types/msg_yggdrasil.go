@@ -1,6 +1,7 @@
 package types
 
 import (
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -27,6 +28,14 @@ func (m MsgYggdrasil) Type() string { return "set_yggdrasil" }
 
 // ValidateBasic runs stateless checks on the message
 func (m *MsgYggdrasil) ValidateBasic() error {
+	return m.ValidateBasicVersioned(common.LatestVersion)
+}
+
+func (m *MsgYggdrasil) ValidateBasicVersioned(version semver.Version) error {
+	return m.ValidateBasicV1(version)
+}
+
+func (m *MsgYggdrasil) ValidateBasicV1(version semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -36,7 +45,7 @@ func (m *MsgYggdrasil) ValidateBasic() error {
 	if m.BlockHeight <= 0 {
 		return cosmos.ErrUnknownRequest("invalid block height")
 	}
-	if err := m.Tx.Valid(); err != nil {
+	if err := m.Tx.Valid(version); err != nil {
 		return cosmos.ErrUnknownRequest(err.Error())
 	}
 	if len(m.Coins) == 0 {

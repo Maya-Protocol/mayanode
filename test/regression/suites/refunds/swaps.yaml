@@ -27,7 +27,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499997000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499998000000000
 ---
 ########################################################################################
 # swap cacao to synth failed limit
@@ -46,7 +46,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499994000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499996000000000
 ---
 ########################################################################################
 # swap cacao to non-existent l1
@@ -65,7 +65,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499991000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499994000000000
 ---
 ########################################################################################
 # swap cacao to non-existent synth
@@ -84,7 +84,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499988000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499992000000000
 ---
 ########################################################################################
 # swap l1 to cacao failed limit
@@ -307,7 +307,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "4986003"
+        - amount: "4986004"
           asset: "BTC.BTC"
           decimals: 8
       gas:
@@ -403,13 +403,13 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 79948
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499976000000000
+  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 99935
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499980000000000
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/supply
 asserts:
-  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 79948
+  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 99935
 ---
 ########################################################################################
 # swap synth to cacao failed limit
@@ -428,13 +428,13 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 79948
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499976000000000
+  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 99935
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499980000000000
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/supply
 asserts:
-  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 79948
+  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 99935
 ---
 ########################################################################################
 # swap synth to l1 failed limit
@@ -453,13 +453,13 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 79948
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499976000000000
+  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 99935
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499980000000000
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/supply
 asserts:
-  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 79948
+  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 99935
 ---
 ########################################################################################
 # swap synth to synth failed limit
@@ -478,13 +478,13 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 79948
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499976000000000
+  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 99935
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499980000000000
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/supply
 asserts:
-  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 79948
+  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 99935
   - .supply|length == 3
 ---
 ########################################################################################
@@ -504,13 +504,13 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 79948
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499976000000000
+  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 99935
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499980000000000
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/supply
 asserts:
-  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 79948
+  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 99935
 ---
 ########################################################################################
 # swap synth to non-existent synth
@@ -529,13 +529,13 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 79948
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499976000000000
+  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 99935
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499980000000000
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/supply
 asserts:
-  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 79948
+  - .supply[]|select(.denom=="btc/btc")|.amount|tonumber == 99935
   - .supply|length == 3
 ---
 ########################################################################################

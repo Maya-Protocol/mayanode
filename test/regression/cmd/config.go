@@ -134,14 +134,15 @@ var httpClient = &http.Client{
 
 // TODO: determine how to return these programmatically without keeper
 const (
-	ModuleAddrMayachain    = "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf"
-	ModuleAddrAsgard       = "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6"
-	ModuleAddrBond         = "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle"
-	ModuleAddrTransfer     = "tmaya1yl6hdjhmkf37639730gffanpzndzdpmhvcqwdf"
-	ModuleAddrReserve      = "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7"
-	ModuleAddrFeeCollector = "tmaya17xpfvakm2amg962yls6f84z3kell8c5lj7483h"
-	ModuleAddrCacaoPool    = "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg"
-	ModuleAddrMayaFund     = "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg"
+	ModuleAddrMayachain     = "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf"
+	ModuleAddrAsgard        = "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6"
+	ModuleAddrBond          = "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle"
+	ModuleAddrTransfer      = "tmaya1yl6hdjhmkf37639730gffanpzndzdpmhvcqwdf"
+	ModuleAddrReserve       = "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7"
+	ModuleAddrFeeCollector  = "tmaya17xpfvakm2amg962yls6f84z3kell8c5lj7483h"
+	ModuleAddrCacaoPool     = "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg"
+	ModuleAddrMayaFund      = "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg"
+	ModuleAddrMayaAutoBuyer = "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm"
 )
 
 ////////////////////////////////////////////////////////////////////////////////////////

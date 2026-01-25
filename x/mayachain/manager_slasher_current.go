@@ -393,10 +393,13 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 
 				available := active
 				mainCoin := tx.Coin
-				var maxGasCoin common.Coin
-				maxGasCoin, err = mgr.GasMgr().GetMaxGas(ctx, tx.Chain)
+				var (
+					maxGasCoin common.Coin
+					gasRate    int64
+				)
+				maxGasCoin, gasRate, err = mgr.GasMgr().GetGasDetails(ctx, tx.Chain)
 				if err != nil {
-					ctx.Logger().Error("fail to get max gas", "error", err)
+					ctx.Logger().Error("fail to get gas details", "error", err)
 				}
 				if mainCoin.Asset.Equals(maxGasCoin.Asset) {
 					// If the main coin and the gas coin are the same asset,
@@ -482,7 +485,6 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				}
 				// Equals checks GasRate so update actions GasRate too (before updating in the queue item)
 				// for future updates of MaxGas, which must match for matchActionItem in AddOutTx.
-				gasRate := int64(mgr.GasMgr().GetGasRate(ctx, tx.Chain).Uint64())
 				if err = updateTxOutGasRate(ctx, s.keeper, tx, gasRate); err != nil {
 					ctx.Logger().Error("Failed to update GasRate of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
 				}
@@ -490,9 +492,15 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 			}
 
 			// if a pool with the asset name doesn't exist, skip rescheduling
+			// (except for Ragnarok outbounds, which should be allowed to settle
+			// even after the pool has been removed).
 			if !tx.Coin.Asset.IsBase() && !s.keeper.PoolExist(ctx, tx.Coin.Asset) {
-				ctx.Logger().Error("fail to add outbound to queue", "error", "coin is not cacao and does not have an associated pool")
-				continue
+				if memo.IsType(TxRagnarok) {
+					ctx.Logger().Info("outbound ragnarok tx for asset with no pool, allowing to proceed", "asset", tx.Coin.Asset.String(), "hash", tx.InHash)
+				} else {
+					ctx.Logger().Error("fail to add outbound to queue", "error", "coin is not cacao and does not have an associated pool")
+					continue
+				}
 			}
 
 			// round up to next coalesce block

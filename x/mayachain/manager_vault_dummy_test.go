@@ -33,6 +33,16 @@ func (vm *NetworkMgrDummy) UpdateNetwork(ctx cosmos.Context, constAccessor const
 	return nil
 }
 
+// TODO remove on hard fork
 func (vm *NetworkMgrDummy) RecallChainFunds(ctx cosmos.Context, chain common.Chain, mgr Manager, excludeNodeKeys common.PubKeys) error {
+	return nil
+}
+
+func (vm *NetworkMgrDummy) DistributeMayaFund(ctx cosmos.Context, mgr Manager) {
+	// Dummy implementation for testing
+}
+
+func (vm *NetworkMgrDummy) DynamicInflation(ctx cosmos.Context, mgr Manager, constAccessor constants.ConstantValues) error {
+	// Dummy implementation for testing
 	return nil
 }

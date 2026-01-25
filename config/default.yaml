@@ -62,6 +62,14 @@ bifrost:
     bootstrap_peers: ""
     external_ip: ""
     max_keyshare_recover_scan_blocks: 100
+  exinfo:
+    haltchain_known_thorchain_chains:
+      - AVAX
+      - BCH
+      - BNB
+      - BSC
+      - BTC
+      - THOR
   chains:
     btc: &default-chain
       disabled: false
@@ -92,6 +100,14 @@ bifrost:
       token_max_gas_multiplier: 0
       aggregator_max_gas_multiplier: 0
 
+      # instant-send is specific to dash but must be defined here to override with environment
+      instant_send: &default-instant-send
+        enabled: false
+        max_lock_age: 0
+        usd_threshold: 0
+        min_fee_rate_sat_per_vbyte: 0
+        max_mempool_age: 0
+
       block_scanner: &default-block-scanner
         max_reorg_rescan_blocks: 72 # 12h
         chain_id: BTC
@@ -116,7 +132,7 @@ bifrost:
         whitelist_tokens: []
         concurrency: 0
         max_gas_limit: 0
-        gas_price_resolution: 10_000_000_000 # 10 gwei
+        gas_price_resolution: 1 # 1 satoshi (UTXO default)
         max_resume_block_lag: 24h
         max_healthy_lag: 30m
         transaction_batch_size: 500
@@ -154,6 +170,7 @@ bifrost:
         chain_api: ""
         max_gas_limit: 100000
         max_contract_tx_logs: 200
+        gas_price_resolution: 10 # 10 gwei
       mempool_tx_id_cache_size: 0
       scanner_leveldb: *default-leveldb
 
@@ -172,7 +189,7 @@ bifrost:
         chain_id: AVAX
         chain_api: ""
         gas_cache_blocks: 40
-        gas_price_resolution: 50_000_000_000 # 50 navax
+        gas_price_resolution: 10 # 10 navax
         max_gas_limit: 100000
         max_contract_tx_logs: 200
         whitelist_tokens: # stable coins only
@@ -195,7 +212,7 @@ bifrost:
         chain_id: ARB
         chain_api: ""
         gas_cache_blocks: 40
-        gas_price_resolution: 10_000_000 # 0.1 gwei
+        gas_price_resolution: 10 # 10 mwei (0.1 gwei)
         observation_flexibility_blocks: 960 # 4 minutes
         max_gas_limit: 500000
         max_contract_tx_logs: 200
@@ -235,6 +252,14 @@ bifrost:
     dash:
       <<: *default-chain
       chain_id: DASH
+      instant_send:
+        <<: *default-instant-send
+        enabled: true
+        usd_threshold: 5000
+        max_lock_age: 10m
+        min_fee_rate_sat_per_vbyte: 0
+        max_mempool_age: 2m
+
       block_scanner:
         <<: *default-block-scanner
         max_reorg_rescan_blocks: 288 # 12h
