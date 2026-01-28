@@ -31,36 +31,6 @@ var WhitelistedArbsV107_deprecated = []string{ // treasury addresses
 	"kujira1a7gg93dgwlulsrqf6qtage985ujhpu06s66sqm",
 }
 
-func getFee(input, output common.Coins, transactionFee cosmos.Uint) common.Fee {
-	var fee common.Fee
-	assetTxCount := 0
-	for _, out := range output {
-		if !out.Asset.IsBase() {
-			assetTxCount++
-		}
-	}
-	for _, in := range input {
-		outCoin := common.NoCoin
-		for _, out := range output {
-			if out.Asset.Equals(in.Asset) {
-				outCoin = out
-				break
-			}
-		}
-		if outCoin.IsEmpty() {
-			if !in.Amount.IsZero() {
-				fee.Coins = append(fee.Coins, common.NewCoin(in.Asset, in.Amount))
-			}
-		} else {
-			if !in.Amount.Sub(outCoin.Amount).IsZero() {
-				fee.Coins = append(fee.Coins, common.NewCoin(in.Asset, in.Amount.Sub(outCoin.Amount)))
-			}
-		}
-	}
-	fee.PoolDeduct = transactionFee.MulUint64(uint64(assetTxCount))
-	return fee
-}
-
 func calculateNativeAssetGasV1(ctx cosmos.Context, mgr Manager, asset common.Asset) (cosmos.Uint, error) {
 	nativeFee := mgr.GasMgr().GetFeeDeprecated(ctx, common.BASEChain, common.BaseNative)
 

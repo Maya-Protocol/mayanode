@@ -23,7 +23,7 @@ func GetVaultBalanceInRouter(
 	}
 	retPubKey := ret.PublicKeySecp256k1{Value: pk.Bytes()}
 
-	vaultAddress, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, networkId)
+	vaultAddress, err := ret.AddressPreallocatedAccountAddressFromPublicKey(retPubKey, networkId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to encode vault address: %v", err)
 	}

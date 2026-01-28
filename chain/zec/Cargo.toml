@@ -6,14 +6,13 @@ edition = "2021"
 [lib]
 name = "zec"
 crate-type = [
-  "cdylib",
   "staticlib",
   "rlib",
-] # rlib needed for examples and tests
+] # staticlib for FFI, rlib for examples and tests
 
 [dependencies]
 # UniFFI dependencies for Go bindings (optional)
-uniffi = { version = "0.25", features = ["build"], optional = true }
+uniffi = { version = "0.25.3", features = ["build"], optional = true }
 
 # NAPI dependencies for Node.js bindings (optional)
 napi = { version = "2.16.0", features = ["napi8"], optional = true }
@@ -99,4 +98,4 @@ shielded = []
 e2e = ["shielded", "dep:reqwest"]
 
 [build-dependencies]
-uniffi = { version = "0.25", features = ["build"] } # For build.rs
+uniffi = { version = "0.25.3", features = ["build"] } # For build.rs

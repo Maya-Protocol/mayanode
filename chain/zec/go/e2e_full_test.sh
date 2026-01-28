@@ -98,7 +98,21 @@ echo "Building and running Go FFI test..."
 ROOT_LIB=$(realpath ../../../lib)
 # Use the freshly built E2E lib from target/release alongside RET in root/lib
 E2E_LIBDIR=$(realpath ../target/release)
-LD_LIBRARY_PATH="${E2E_LIBDIR}:${ROOT_LIB}" \
-  CGO_LDFLAGS="-L${E2E_LIBDIR} -L${ROOT_LIB} -Wl,-rpath,${E2E_LIBDIR}:${ROOT_LIB} -lradix_engine_toolkit_uniffi -lzec" \
-  go run -v -tags mocknet ./e2e_go_example.go
+ZEC_LIB="${E2E_LIBDIR}/libzec.a"
+RADIX_LIB="${ROOT_LIB}/libradix_engine_toolkit_uniffi.a"
+if [ ! -f "${ZEC_LIB}" ]; then
+  echo "ERROR: Missing ZEC static library at ${ZEC_LIB}" >&2
+  exit 1
+fi
+if [ ! -f "${RADIX_LIB}" ]; then
+  echo "ERROR: Missing Radix static library at ${RADIX_LIB}" >&2
+  exit 1
+fi
+if [ "$(uname)" = "Darwin" ]; then
+  CGO_LDFLAGS="-Wl,-no_warn_duplicate_libraries -Wl,-w ${ZEC_LIB} ${RADIX_LIB}" \
+    go run -v -tags mocknet ./e2e_go_example.go
+else
+  CGO_LDFLAGS="-static-libgcc -static-libstdc++ -Wl,--allow-multiple-definition ${ZEC_LIB} ${RADIX_LIB} -lm -ldl -lpthread" \
+    go run -v -tags mocknet ./e2e_go_example.go
+fi
 echo "Go FFI test finished."

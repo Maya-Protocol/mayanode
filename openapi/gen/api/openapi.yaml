@@ -4,7 +4,7 @@ info:
     email: devs@mayachain.org
   description: Mayanode REST API.
   title: Mayanode API
-  version: 1.127.0
+  version: 1.128.0
 servers:
 - url: /
 paths:

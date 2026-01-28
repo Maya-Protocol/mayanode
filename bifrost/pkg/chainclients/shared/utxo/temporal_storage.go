@@ -898,17 +898,6 @@ func (t *TemporalStorage) getPendingSelfChangeKey(txID string) string {
 	return PrefixPendingSelfUtxo + strings.ToLower(txID)
 }
 
-func (t *TemporalStorage) getOrCreateBlockMeta(height int64) (*BlockMeta, error) {
-	blockMeta, err := t.GetBlockMeta(height)
-	if err != nil {
-		return nil, err
-	}
-	if blockMeta == nil {
-		blockMeta = NewBlockMeta("", height, "")
-	}
-	return blockMeta, nil
-}
-
 func splitUtxoKey(utxoKey string) (string, uint32, error) {
 	parts := strings.Split(utxoKey, ":")
 	if len(parts) != 2 {

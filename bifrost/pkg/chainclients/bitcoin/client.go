@@ -819,7 +819,7 @@ func (c *Client) sendNetworkFee(height int64) error {
 	}
 	feeRate := uint64(result.AverageFeeRate)
 	minRelayFeeSats := c.minRelayFeeSats.Load()
-	if EstimateAverageTxSize*uint64(feeRate) < minRelayFeeSats {
+	if EstimateAverageTxSize*feeRate < minRelayFeeSats {
 		feeRate = minRelayFeeSats / EstimateAverageTxSize
 		if feeRate*EstimateAverageTxSize < minRelayFeeSats {
 			feeRate++
@@ -832,7 +832,7 @@ func (c *Client) sendNetworkFee(height int64) error {
 	}
 
 	c.lastFeeRate.Store(feeRate)
-	txid, err := c.bridge.PostNetworkFee(height, common.BTCChain, uint64(EstimateAverageTxSize), uint64(feeRate))
+	txid, err := c.bridge.PostNetworkFee(height, common.BTCChain, uint64(EstimateAverageTxSize), feeRate)
 	if err != nil {
 		return fmt.Errorf("fail to post network fee to thornode: %w", err)
 	}

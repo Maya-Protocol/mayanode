@@ -527,6 +527,8 @@ func (s *ZcashSuite) TestSignTxUnifiedAddressAbsurdFee(c *C) {
 }
 
 func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
+	c.Skip("integration test requires running zcashd")
+
 	if common.CurrentChainNetwork.SoftEquals(common.MainNet) {
 		return // this test is not supported on mainnet as the wallet addresses are tesnet addresses
 	}

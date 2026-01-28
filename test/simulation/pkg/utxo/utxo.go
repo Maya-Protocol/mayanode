@@ -113,9 +113,9 @@ func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, 
 		privateKeyBytes = zecAcc.PrivateKey
 	} else {
 		// extract Maya HD derived private key
-		privateKey, err := keys.GetPrivateKey()
-		if err != nil {
-			return nil, fmt.Errorf("fail to get private key: %w", err)
+		privateKey, errKey := keys.GetPrivateKey()
+		if errKey != nil {
+			return nil, fmt.Errorf("fail to get private key: %w", errKey)
 		}
 		privateKeyBytes = privateKey.Bytes()
 	}

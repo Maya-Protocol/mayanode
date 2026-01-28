@@ -333,7 +333,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 		return nil, nil, nil, fmt.Errorf("failed to sign: %w", err)
 	}
 
-	notarizedTransactionBytes, err := notarizedTransaction.Compile()
+	notarizedTransactionBytes, err := notarizedTransaction.ToPayloadBytes()
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to compile notarized transaction: %w", err)
 	}
@@ -363,7 +363,7 @@ func (c *Client) getRouterAddressByVaultAddress(addr common.Address) (common.Add
 
 func (c *Client) BroadcastTx(txOutItem stypes.TxOutItem, notarizedTransactionBytes []byte) (string, error) {
 	// 1. Parse the transaction
-	notarizedTransaction, err := ret.NotarizedTransactionDecompile(notarizedTransactionBytes)
+	notarizedTransaction, err := ret.NotarizedTransactionV1FromPayloadBytes(notarizedTransactionBytes)
 	if err != nil {
 		c.logger.Error().Err(err).Msg("failed to decompile notarized transaction to broadcast")
 		return "", err
