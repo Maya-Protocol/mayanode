@@ -1002,6 +1002,9 @@ func (c *Client) updateInstantSendCfg() {
 	if errMimir != nil {
 		c.logger.Err(errMimir).Msg("fail to get DashInstantSendEnabled mimir")
 	} else if enabled >= 0 {
+		if c.instantSendCfg.Enabled != (enabled > 0) {
+			c.logger.Info().Bool("prev", c.instantSendCfg.Enabled).Bool("new", enabled > 0).Msg("DashInstantSendEnabled mimir changed")
+		}
 		c.instantSendCfg.Enabled = enabled > 0
 	}
 	if !c.instantSendCfg.Enabled {
@@ -1012,6 +1015,9 @@ func (c *Client) updateInstantSendCfg() {
 	if errMimir != nil {
 		c.logger.Err(errMimir).Msg("fail to get DashInstantSendUSDThreshold mimir")
 	} else if usdThreshold >= 0 {
+		if c.instantSendCfg.USDThreshold != uint64(usdThreshold) {
+			c.logger.Info().Uint64("prev", c.instantSendCfg.USDThreshold).Uint64("new", uint64(usdThreshold)).Msg("DashInstantSendUSDThreshold mimir changed")
+		}
 		c.instantSendCfg.USDThreshold = uint64(usdThreshold)
 	}
 }
@@ -1021,29 +1027,33 @@ func (c *Client) updateInstantSendCfg() {
 // When this returns false, we intentionally do NOT emit the tx via the InstantSend
 // mempool path and instead wait for the normal block-based flow (which is already
 // gated by `GetHeight()` using `getbestchainlock.height`).
-func (c *Client) allowInstantSend(feeRateSatPerVByte float64, age time.Duration, fromAsgard bool, usdValue float64) bool {
+func (c *Client) allowInstantSend(feeRateSatPerVByte float64, age time.Duration, fromAsgard bool, usdValue float64) (bool, string) {
 	// Fee-rate gate: avoid treating low-fee txs as final via InstantSend.
 	if c.instantSendCfg.MinFeeRateSatPerVByte > 0 && feeRateSatPerVByte < c.instantSendCfg.MinFeeRateSatPerVByte {
-		return false
+		return false, fmt.Sprintf("fee rate too low: %f < %f", feeRateSatPerVByte, c.instantSendCfg.MinFeeRateSatPerVByte)
 	}
 	// Mempool-age gate: require the tx to be "fresh" when using InstantSend.
 	if c.instantSendCfg.MaxMempoolAge > 0 && age > c.instantSendCfg.MaxMempoolAge {
-		return false
+		return false, fmt.Sprintf("mempool age too high: %v > %v", age, c.instantSendCfg.MaxMempoolAge)
 	}
 	// Skip high-value checks when sender is Asgard.
 	if fromAsgard {
-		return true
+		return true, ""
 	}
 	// If no threshold is configured, avoid InstantSend for inbound txs.
 	if c.instantSendCfg.USDThreshold == 0 {
-		return false
+		return false, "no usd threshold configured"
 	}
 	// If we can't price the tx, fall back to block-based observation.
 	if usdValue <= 0 {
-		return false
+		return false, "unable to price usd value"
 	}
 	// Only allow InstantSend for txs strictly below the high-value threshold.
-	return usdValue < float64(c.instantSendCfg.USDThreshold)
+	above := usdValue > float64(c.instantSendCfg.USDThreshold)
+	if above {
+		return false, fmt.Sprintf("usd value %f > threshold %d", usdValue, c.instantSendCfg.USDThreshold)
+	}
+	return true, ""
 }
 
 // getInstantSendLocks surfaces InstantSend-locked mempool txs as finalised observations.
@@ -1155,10 +1165,12 @@ func (c *Client) getInstantSendLocks(height int64) (types.TxIn, error) {
 				if usdPerDash > 0 {
 					usdValueFloat = cosmosAmountToFloat(txInItem.Coins[0].Amount) * usdPerDash
 				}
-				if !c.allowInstantSend(feeRateSatPerVByte, age, fromAsgard, usdValueFloat) {
-					c.logger.Debug().Str("txid", h).Msg("instantsend tx did not meet policy; waiting for block")
+				allow, reason := c.allowInstantSend(feeRateSatPerVByte, age, fromAsgard, usdValueFloat)
+				if !allow {
+					c.logger.Info().Str("txid", h).Str("reason", reason).Msg("instantsend tx did not meet policy; waiting for block")
 					return nil
 				}
+				c.logger.Info().Str("txid", h).Msg("instantsend tx accepted")
 
 				if cnt := c.m.GetCounter(metrics.DashInstantSendObserved); cnt != nil {
 					cnt.Inc()
