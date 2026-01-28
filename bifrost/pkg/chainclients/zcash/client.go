@@ -1190,16 +1190,6 @@ func (zc *Client) ignoreShieldedTx(tx *rpc.TxVerbose, height int64) (bool, strin
 		}
 	}
 	if hasInbound {
-		zc.logger.Debug().Msgf(
-			"shielded tx accepted as inbound, memo: %s",
-			func() string {
-				memo, err := zc.getMemo(tx, height, false)
-				if err != nil {
-					return fmt.Sprintf("memo error: %s", err.Error())
-				}
-				return memo
-			}(),
-		)
 		return false, ""
 	}
 	return true, "shielded tx without asgard vout"
@@ -1378,20 +1368,20 @@ func (c *Client) extractShieldedMemo(tx *rpc.TxVerbose, height int64) (string, e
 		return "", fmt.Errorf("fail to decode tx hex: %w", err)
 	}
 
-	// Try Sapling decryption first
-	if tx.HasSapling() {
-		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedSaplingIVKBytes, decryptSaplingMemo); err != nil {
-			return "", fmt.Errorf("fail to decrypt sapling memo: %w", err)
+	// Try Orchard decryption first
+	if tx.HasOrchard() {
+		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedOrchardIVKBytes, decryptOrchardMemo); err != nil {
+			return "", fmt.Errorf("fail to decrypt orchard memo: %w", err)
 		} else if memo != "" {
 			memo = strings.TrimSpace(memo)
 			return memo, nil
 		}
 	}
 
-	// Try Orchard if Sapling didn't work
-	if tx.HasOrchard() {
-		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedOrchardIVKBytes, decryptOrchardMemo); err != nil {
-			return "", fmt.Errorf("fail to decrypt orchard memo: %w", err)
+	// Try Sapling if Orchard didn't work
+	if tx.HasSapling() {
+		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedSaplingIVKBytes, decryptSaplingMemo); err != nil {
+			return "", fmt.Errorf("fail to decrypt sapling memo: %w", err)
 		} else if memo != "" {
 			memo = strings.TrimSpace(memo)
 			return memo, nil
