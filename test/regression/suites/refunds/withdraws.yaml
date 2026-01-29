@@ -11,7 +11,7 @@ asserts:
   - .|length == 2
 ---
 ########################################################################################
-# create saver and LP positions for subsequent tests
+# create LP positions for subsequent tests 
 ########################################################################################
 type: tx-observed-in
 signer: {{ addr_maya_dog }}
@@ -64,69 +64,8 @@ txs:
 type: create-blocks
 count: 1
 ---
-type: check
-endpoint: http://localhost:1317/mayachain/pool/ETH.ETH/liquidity_providers
-asserts:
-  - .|length == 2
----
-type: tx-observed-in
-signer: {{ addr_maya_dog }}
-txs:
-  - tx:
-      id: "{{ observe_txid 3 }}"
-      chain: BTC
-      from_address: {{ addr_btc_fox }}
-      to_address: {{ addr_btc_dog }}
-      coins:
-        - amount: "100000000"
-          asset: "BTC.BTC"
-          decimals: 8
-      gas:
-        - amount: "10000"
-          asset: "BTC.BTC"
-      memo: "+:BTC/BTC"
-    block_height: 3
-    finalise_height: 3
-    observed_pub_key: {{ pubkey_dog }}
----
-type: create-blocks
-count: 1
----
-type: check
-endpoint: http://localhost:1317/mayachain/pool/BTC.BTC/savers
-asserts:
-  - .|length == 1
----
-type: tx-observed-in
-signer: {{ addr_maya_dog }}
-txs:
-  - tx:
-      id: "{{ observe_txid 4 }}"
-      chain: ETH
-      from_address: {{ addr_eth_fox }}
-      to_address: {{ addr_eth_dog }}
-      coins:
-        - amount: "1000000000"
-          asset: "ETH.ETH"
-          decimals: 8
-      gas:
-        - amount: "10000"
-          asset: "ETH.ETH"
-      memo: "+:ETH/ETH"
-    block_height: 4
-    finalise_height: 4
-    observed_pub_key: {{ pubkey_dog }}
----
-type: create-blocks
-count: 1
----
-type: check
-endpoint: http://localhost:1317/mayachain/pool/ETH.ETH/savers
-asserts:
-  - .|length == 1
----
 ########################################################################################
-# saver withdraw from wrong pool
+# saver withdraw refunded - savers are no longer supported
 ########################################################################################
 type: tx-observed-in
 signer: {{ addr_maya_dog }}
@@ -186,7 +125,7 @@ asserts:
   - .|length == 0
 ---
 ########################################################################################
-# saver withdraw non-existent position
+# saver withdraw refunded - savers are no longer supported
 ########################################################################################
 type: tx-observed-in
 signer: {{ addr_maya_dog }}
@@ -197,7 +136,7 @@ txs:
       from_address: {{ addr_eth_pig }}
       to_address: {{ addr_eth_dog }}
       coins:
-        - amount: "1000000000"
+        - amount: "998720512"
           asset: "ETH.ETH"
           decimals: 8
       gas:
@@ -226,7 +165,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_pig }}
       coins:
-        - amount: "998720256"
+        - amount: "997441024"
           asset: "ETH.ETH"
           decimals: 8
       gas:
@@ -235,66 +174,6 @@ txs:
       memo: "REFUND:{{ observe_txid 7 }}"
     block_height: 8
     finalise_height: 8
-    observed_pub_key: {{ pubkey_dog }}
----
-type: create-blocks
-count: 1
----
-type: check
-endpoint: http://localhost:1317/mayachain/queue/outbound
-asserts:
-  - .|length == 0
----
-########################################################################################
-# saver withdraw over 100%
-########################################################################################
-type: tx-observed-in
-signer: {{ addr_maya_dog }}
-txs:
-  - tx:
-      id: "{{ observe_txid 9 }}"
-      chain: ETH
-      from_address: {{ addr_eth_fox }}
-      to_address: {{ addr_eth_dog }}
-      coins:
-        - amount: "1000000000"
-          asset: "ETH.ETH"
-          decimals: 8
-      gas:
-        - amount: "10000"
-          asset: "ETH.ETH"
-      memo: "-:ETH/ETH:10001"
-    block_height: 9
-    finalise_height: 9
-    observed_pub_key: {{ pubkey_dog }}
----
-type: create-blocks
-count: 1
----
-type: check
-endpoint: http://localhost:1317/mayachain/queue/outbound
-asserts:
-  - .|length == 1
-  - .[0]|.in_hash == "{{ observe_txid 9 }}"
----
-type: tx-observed-out
-signer: {{ addr_maya_dog }}
-txs:
-  - tx:
-      id: "{{ observe_txid 10 }}"
-      chain: ETH
-      from_address: {{ addr_eth_dog }}
-      to_address: {{ addr_eth_fox }}
-      coins:
-        - amount: "998720512"
-          asset: "ETH.ETH"
-          decimals: 8
-      gas:
-        - amount: "960000"
-          asset: "ETH.ETH"
-      memo: "REFUND:{{ observe_txid 9 }}"
-    block_height: 10
-    finalise_height: 10
     observed_pub_key: {{ pubkey_dog }}
 ---
 type: create-blocks
@@ -346,7 +225,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_fox }}
       coins:
-        - amount: "998720768"
+        - amount: "998721024"
           asset: "ETH.ETH"
           decimals: 8
       gas:
@@ -406,7 +285,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_pig }}
       coins:
-        - amount: "998720960"
+        - amount: "998721536"
           asset: "ETH.ETH"
           decimals: 8
       gas:
@@ -424,25 +303,6 @@ type: check
 endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
   - .|length == 0
----
-########################################################################################
-# cacao withdraw saver
-########################################################################################
-type: tx-deposit
-signer: {{ addr_maya_fox }}
-coins:
-  - amount: "10000000000"
-    asset: "cacao"
-memo: "-:BTC/BTC"
----
-type: create-blocks
-count: 1
----
-type: check
-endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
-asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499998000000000
 ---
 ########################################################################################
 # cacao withdraw non-existent position
@@ -493,7 +353,7 @@ asserts:
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 96000000000
 ---
 ########################################################################################
-# final checks - each pool should still have 2 lps and 1 saver
+# final checks - each pool should still have 2 lps
 ########################################################################################
 type: check
 endpoint: http://localhost:1317/mayachain/pool/BTC.BTC/liquidity_providers
@@ -507,50 +367,12 @@ asserts:
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/BTC.BTC/savers
+status: 501
 asserts:
-  - .|length == 1
+  - .message == "Not Implemented"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/ETH.ETH/savers
+status: 501
 asserts:
-  - .|length == 1
----
-########################################################################################
-# saver withdrawal when saver withdrawals disabled
-########################################################################################
-# Set SAVERWITHDRAWALDISABLED to 5
-type: tx-mimir
-key: "SAVERWITHDRAWALDISABLED"
-value: 1
-signer: {{ addr_maya_dog }}
-sequence: 0
----
-type: create-blocks
-count: 1
----
-type: check
-endpoint: http://localhost:1317/mayachain/mimir
-asserts:
-  - .SAVERWITHDRAWALDISABLED == 1
----
-type: tx-deposit
-signer: {{ addr_maya_fox }}
-coins:
-  - amount: "10000000000"
-    asset: "cacao"
-memo: "-:BTC/BTC"
----
-type: create-blocks
-count: 1
----
-type: check
-endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
-asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499894000000000
----
-type: check
-endpoint: http://localhost:1317/mayachain/block
-asserts:
-  - .txs|length == 1
-  - .txs[0]|.result.log|contains("saver withdrawals are disabled")
+  - .message == "Not Implemented"

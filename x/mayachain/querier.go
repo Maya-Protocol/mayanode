@@ -70,14 +70,10 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryPool(ctx, path[1:], req, mgr)
 		case q.QueryPools.Key:
 			return queryPools(ctx, req, mgr)
-		case q.QuerySavers.Key:
-			return queryLiquidityProviders(ctx, path[1:], req, mgr, true)
-		case q.QuerySaver.Key:
-			return queryLiquidityProvider(ctx, path[1:], req, mgr, true)
 		case q.QueryLiquidityProviders.Key:
-			return queryLiquidityProviders(ctx, path[1:], req, mgr, false)
+			return queryLiquidityProviders(ctx, path[1:], req, mgr)
 		case q.QueryLiquidityProvider.Key:
-			return queryLiquidityProvider(ctx, path[1:], req, mgr, false)
+			return queryLiquidityProvider(ctx, path[1:], req, mgr)
 		case q.QueryTradeUnit.Key:
 			return queryTradeUnit(ctx, path[1:], mgr)
 		case q.QueryTradeUnits.Key:
@@ -184,10 +180,6 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryLiquidityAuctionTier(ctx, path[1:], req, mgr)
 		case q.QueryQuoteSwap.Key:
 			return queryQuoteSwap(ctx, req, mgr)
-		case q.QueryQuoteSaverDeposit.Key:
-			return queryQuoteSaverDeposit(ctx, path[1:], req, mgr)
-		case q.QueryQuoteSaverWithdraw.Key:
-			return queryQuoteSaverWithdraw(ctx, path[1:], req, mgr)
 		case q.QueryInvariants.Key:
 			return queryInvariants(ctx, mgr)
 		case q.QueryInvariant.Key:
@@ -1167,112 +1159,65 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	return res, nil
 }
 
-func newSaver(lp LiquidityProvider, pool Pool) openapi.Saver {
-	assetRedeemableValue := lp.GetSaversAssetRedeemValue(pool)
-
-	gp := cosmos.NewDec(0)
-	if !lp.AssetDepositValue.IsZero() {
-		adv := cosmos.NewDec(lp.AssetDepositValue.BigInt().Int64())
-		arv := cosmos.NewDec(assetRedeemableValue.BigInt().Int64())
-		gp = arv.Sub(adv)
-		gp = gp.Quo(adv)
-	}
-
-	return openapi.Saver{
-		Asset:              lp.Asset.GetLayer1Asset().String(),
-		AssetAddress:       lp.AssetAddress.String(),
-		LastAddHeight:      wrapInt64(lp.LastAddHeight),
-		LastWithdrawHeight: wrapInt64(lp.LastWithdrawHeight),
-		Units:              lp.Units.String(),
-		AssetDepositValue:  lp.AssetDepositValue.String(),
-		AssetRedeemValue:   assetRedeemableValue.String(),
-		GrowthPct:          gp.String(),
-	}
-}
-
 // queryLiquidityProviders
-// isSavers is true if request is for the savers of a Savers Pool, if false the request is for an L1 pool
-func queryLiquidityProviders(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs, isSavers bool) ([]byte, error) {
+func queryLiquidityProviders(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
 	if len(path) == 0 {
 		return nil, errors.New("asset not provided")
-	}
-	if isSavers {
-		path[0] = strings.Replace(path[0], ".", "/", 1)
 	}
 	asset, err := common.NewAsset(path[0])
 	if err != nil {
 		ctx.Logger().Error("fail to get parse asset", "error", err)
 		return nil, fmt.Errorf("fail to parse asset: %w", err)
 	}
-	if isSavers && !asset.IsVaultAsset() {
-		return nil, fmt.Errorf("invalid request: requested pool is not a SaversPool")
-	} else if !isSavers && asset.IsVaultAsset() {
+	if asset.IsVaultAsset() {
 		return nil, fmt.Errorf("invalid request: requested pool is a SaversPool")
 	}
 
-	poolAsset := asset
-	if isSavers {
-		poolAsset = asset.GetSyntheticAsset()
-	}
-
-	pool, err := mgr.Keeper().GetPool(ctx, poolAsset)
+	_, err = mgr.Keeper().GetPool(ctx, asset)
 	if err != nil {
 		ctx.Logger().Error("fail to get pool", "error", err)
 		return nil, fmt.Errorf("fail to get pool: %w", err)
 	}
 
 	var lps []openapi.LiquidityProvider
-	var savers []openapi.Saver
 	iterator := mgr.Keeper().GetLiquidityProviderIterator(ctx, asset)
 	defer iterator.Close()
 	for ; iterator.Valid(); iterator.Next() {
 		var lp LiquidityProvider
 		mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
-		if !isSavers {
-			bondedNodes := make([]openapi.LPBondedNode, len(lp.BondedNodes))
+		bondedNodes := make([]openapi.LPBondedNode, len(lp.BondedNodes))
 
-			for i := range lp.BondedNodes {
-				bondedNodes[i] = openapi.LPBondedNode{
-					NodeAddress: lp.BondedNodes[i].NodeAddress.String(),
-					Units:       lp.BondedNodes[i].Units.String(),
-				}
+		for i := range lp.BondedNodes {
+			bondedNodes[i] = openapi.LPBondedNode{
+				NodeAddress: lp.BondedNodes[i].NodeAddress.String(),
+				Units:       lp.BondedNodes[i].Units.String(),
 			}
-
-			lps = append(lps, openapi.LiquidityProvider{
-				// No redeem or LUVI calculations for the array response.
-				Asset:              lp.Asset.GetLayer1Asset().String(),
-				CacaoAddress:       wrapString(lp.CacaoAddress.String()),
-				AssetAddress:       wrapString(lp.AssetAddress.String()),
-				LastAddHeight:      wrapInt64(lp.LastAddHeight),
-				LastWithdrawHeight: wrapInt64(lp.LastWithdrawHeight),
-				Units:              lp.Units.String(),
-				PendingCacao:       lp.PendingCacao.String(),
-				PendingAsset:       lp.PendingAsset.String(),
-				PendingTxId:        wrapString(lp.PendingTxID.String()),
-				CacaoDepositValue:  lp.CacaoDepositValue.String(),
-				AssetDepositValue:  lp.AssetDepositValue.String(),
-				BondedNodes:        bondedNodes,
-				WithdrawCounter:    lp.WithdrawCounter.String(),
-			})
-		} else {
-			savers = append(savers, newSaver(lp, pool))
 		}
+
+		lps = append(lps, openapi.LiquidityProvider{
+			// No redeem or LUVI calculations for the array response.
+			Asset:              lp.Asset.GetLayer1Asset().String(),
+			CacaoAddress:       wrapString(lp.CacaoAddress.String()),
+			AssetAddress:       wrapString(lp.AssetAddress.String()),
+			LastAddHeight:      wrapInt64(lp.LastAddHeight),
+			LastWithdrawHeight: wrapInt64(lp.LastWithdrawHeight),
+			Units:              lp.Units.String(),
+			PendingCacao:       lp.PendingCacao.String(),
+			PendingAsset:       lp.PendingAsset.String(),
+			PendingTxId:        wrapString(lp.PendingTxID.String()),
+			CacaoDepositValue:  lp.CacaoDepositValue.String(),
+			AssetDepositValue:  lp.AssetDepositValue.String(),
+			BondedNodes:        bondedNodes,
+			WithdrawCounter:    lp.WithdrawCounter.String(),
+		})
 	}
-	if !isSavers {
-		return jsonify(ctx, lps)
-	} else {
-		return jsonify(ctx, savers)
-	}
+	return jsonify(ctx, lps)
 }
 
 // queryLiquidityProvider
-// isSavers is true if request is for the savers of a Savers Pool, if false the request is for an L1 pool
-func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs, isSavers bool) ([]byte, error) {
+func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
 	if len(path) < 2 {
 		return nil, errors.New("asset/lp not provided")
-	}
-	if isSavers {
-		path[0] = strings.Replace(path[0], ".", "/", 1)
 	}
 	asset, err := common.NewAsset(path[0])
 	if err != nil {
@@ -1280,9 +1225,7 @@ func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQ
 		return nil, fmt.Errorf("fail to parse asset: %w", err)
 	}
 
-	if isSavers && !asset.IsVaultAsset() {
-		return nil, fmt.Errorf("invalid request: requested pool is not a SaversPool")
-	} else if !isSavers && asset.IsVaultAsset() {
+	if asset.IsVaultAsset() {
 		return nil, fmt.Errorf("invalid request: requested pool is a SaversPool")
 	}
 
@@ -1297,66 +1240,56 @@ func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQ
 		return nil, fmt.Errorf("fail to liquidity provider: %w", err)
 	}
 
-	poolAsset := asset
-	if isSavers {
-		poolAsset = asset.GetSyntheticAsset()
-	}
-
-	pool, err := mgr.Keeper().GetPool(ctx, poolAsset)
+	pool, err := mgr.Keeper().GetPool(ctx, asset)
 	if err != nil {
 		ctx.Logger().Error("fail to get pool", "error", err)
 		return nil, fmt.Errorf("fail to get pool: %w", err)
 	}
 
-	if !isSavers {
-		synthSupply := mgr.Keeper().GetTotalSupply(ctx, poolAsset.GetSyntheticAsset())
-		_, cacaoRedeemValue := lp.GetRuneRedeemValue(mgr.GetVersion(), pool, synthSupply)
-		_, assetRedeemValue := lp.GetAssetRedeemValue(mgr.GetVersion(), pool, synthSupply)
-		_, luviDepositValue := lp.GetLuviDepositValue(pool)
-		_, luviRedeemValue := lp.GetLuviRedeemValue(cacaoRedeemValue, assetRedeemValue)
+	synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
+	_, cacaoRedeemValue := lp.GetRuneRedeemValue(mgr.GetVersion(), pool, synthSupply)
+	_, assetRedeemValue := lp.GetAssetRedeemValue(mgr.GetVersion(), pool, synthSupply)
+	_, luviDepositValue := lp.GetLuviDepositValue(pool)
+	_, luviRedeemValue := lp.GetLuviRedeemValue(cacaoRedeemValue, assetRedeemValue)
 
-		lgp := cosmos.NewDec(0)
-		if !luviDepositValue.IsZero() {
-			ldv := cosmos.NewDec(luviDepositValue.BigInt().Int64())
-			lrv := cosmos.NewDec(luviRedeemValue.BigInt().Int64())
-			lgp = lrv.Sub(ldv)
-			lgp = lgp.Quo(ldv)
-		}
-
-		bondedNodes := make([]openapi.LPBondedNode, len(lp.GetBondedNodes()))
-
-		for i := range lp.GetBondedNodes() {
-			bondedNodes[i] = openapi.LPBondedNode{
-				NodeAddress: lp.BondedNodes[i].NodeAddress.String(),
-				Units:       lp.BondedNodes[i].Units.String(),
-			}
-		}
-
-		liqp := openapi.LiquidityProvider{
-			Asset:              lp.Asset.GetLayer1Asset().String(),
-			CacaoAddress:       wrapString(lp.CacaoAddress.String()),
-			AssetAddress:       wrapString(lp.AssetAddress.String()),
-			LastAddHeight:      wrapInt64(lp.LastAddHeight),
-			LastWithdrawHeight: wrapInt64(lp.LastWithdrawHeight),
-			Units:              lp.Units.String(),
-			PendingCacao:       lp.PendingCacao.String(),
-			PendingAsset:       lp.PendingAsset.String(),
-			PendingTxId:        wrapString(lp.PendingTxID.String()),
-			CacaoDepositValue:  lp.CacaoDepositValue.String(),
-			AssetDepositValue:  lp.AssetDepositValue.String(),
-			CacaoRedeemValue:   wrapString(cacaoRedeemValue.String()),
-			AssetRedeemValue:   wrapString(assetRedeemValue.String()),
-			LuviDepositValue:   wrapString(luviDepositValue.String()),
-			LuviRedeemValue:    wrapString(luviRedeemValue.String()),
-			LuviGrowthPct:      wrapString(lgp.String()),
-			BondedNodes:        bondedNodes,
-			WithdrawCounter:    lp.WithdrawCounter.String(),
-		}
-		return jsonify(ctx, liqp)
-	} else {
-		saver := newSaver(lp, pool)
-		return jsonify(ctx, saver)
+	lgp := cosmos.NewDec(0)
+	if !luviDepositValue.IsZero() {
+		ldv := cosmos.NewDec(luviDepositValue.BigInt().Int64())
+		lrv := cosmos.NewDec(luviRedeemValue.BigInt().Int64())
+		lgp = lrv.Sub(ldv)
+		lgp = lgp.Quo(ldv)
 	}
+
+	bondedNodes := make([]openapi.LPBondedNode, len(lp.GetBondedNodes()))
+
+	for i := range lp.GetBondedNodes() {
+		bondedNodes[i] = openapi.LPBondedNode{
+			NodeAddress: lp.BondedNodes[i].NodeAddress.String(),
+			Units:       lp.BondedNodes[i].Units.String(),
+		}
+	}
+
+	liqp := openapi.LiquidityProvider{
+		Asset:              lp.Asset.GetLayer1Asset().String(),
+		CacaoAddress:       wrapString(lp.CacaoAddress.String()),
+		AssetAddress:       wrapString(lp.AssetAddress.String()),
+		LastAddHeight:      wrapInt64(lp.LastAddHeight),
+		LastWithdrawHeight: wrapInt64(lp.LastWithdrawHeight),
+		Units:              lp.Units.String(),
+		PendingCacao:       lp.PendingCacao.String(),
+		PendingAsset:       lp.PendingAsset.String(),
+		PendingTxId:        wrapString(lp.PendingTxID.String()),
+		CacaoDepositValue:  lp.CacaoDepositValue.String(),
+		AssetDepositValue:  lp.AssetDepositValue.String(),
+		CacaoRedeemValue:   wrapString(cacaoRedeemValue.String()),
+		AssetRedeemValue:   wrapString(assetRedeemValue.String()),
+		LuviDepositValue:   wrapString(luviDepositValue.String()),
+		LuviRedeemValue:    wrapString(luviRedeemValue.String()),
+		LuviGrowthPct:      wrapString(lgp.String()),
+		BondedNodes:        bondedNodes,
+		WithdrawCounter:    lp.WithdrawCounter.String(),
+	}
+	return jsonify(ctx, liqp)
 }
 
 func newStreamingSwap(streamingSwap StreamingSwap, msgSwap MsgSwap) openapi.StreamingSwap {
@@ -1503,19 +1436,10 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		return nil, fmt.Errorf("pool: %s doesn't exist", path[0])
 	}
 
-	// Get Savers Vault for this L1 pool if it's a gas asset
-	saversAsset := pool.Asset.GetSyntheticAsset()
-	saversPool, err := mgr.Keeper().GetPool(ctx, saversAsset)
-	if err != nil {
-		return nil, fmt.Errorf("fail to unmarshal savers vault: %w", err)
-	}
-
-	saversDepth := saversPool.BalanceAsset
-	saversUnits := saversPool.LPUnits
-
+	synthAsset := pool.Asset.GetSyntheticAsset()
 	synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	pool.CalcUnits(mgr.GetVersion(), synthSupply)
-	synthMintPausedErr := isSynthMintPaused(ctx, mgr, saversAsset, cosmos.ZeroUint())
+	synthMintPausedErr := isSynthMintPaused(ctx, mgr, synthAsset, cosmos.ZeroUint())
 
 	bondablePools := GetLiquidityPools(mgr.GetVersion())
 	bondable := bondablePools.Contains(pool.Asset)
@@ -1532,8 +1456,6 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		SynthSupply:         synthSupply.String(),
 		PendingInboundCacao: pool.PendingInboundCacao.String(),
 		PendingInboundAsset: pool.PendingInboundAsset.String(),
-		SaversDepth:         saversDepth.String(),
-		SaversUnits:         saversUnits.String(),
 		SynthMintPaused:     synthMintPausedErr != nil,
 		Bondable:            bondable,
 	}
@@ -1564,19 +1486,10 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 			continue
 		}
 
-		// Get Savers Vault
-		saversAsset := pool.Asset.GetSyntheticAsset()
-		saversPool, err := mgr.Keeper().GetPool(ctx, saversAsset)
-		if err != nil {
-			return nil, fmt.Errorf("fail to unmarshal savers vault: %w", err)
-		}
-
-		saversDepth := saversPool.BalanceAsset
-		saversUnits := saversPool.LPUnits
-
+		synthAsset := pool.Asset.GetSyntheticAsset()
 		synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 		pool.CalcUnits(mgr.GetVersion(), synthSupply)
-		synthMintPausedErr := isSynthMintPaused(ctx, mgr, saversAsset, cosmos.ZeroUint())
+		synthMintPausedErr := isSynthMintPaused(ctx, mgr, synthAsset, cosmos.ZeroUint())
 
 		bondable := bondablePools.Contains(pool.Asset)
 
@@ -1592,8 +1505,6 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 			SynthSupply:         synthSupply.String(),
 			PendingInboundCacao: pool.PendingInboundCacao.String(),
 			PendingInboundAsset: pool.PendingInboundAsset.String(),
-			SaversDepth:         saversDepth.String(),
-			SaversUnits:         saversUnits.String(),
 			SynthMintPaused:     synthMintPausedErr != nil,
 			Bondable:            bondable,
 		}

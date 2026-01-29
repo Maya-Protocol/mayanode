@@ -367,6 +367,11 @@ func (a *RagnarokPoolActor) sendRagnarokMimir(config *OpConfig) OpResult {
 	if !a.ragnarokAttempted {
 		key := fmt.Sprintf("RAGNAROK-%s", a.asset.MimirString())
 		if err := a.broadcastMimir(config, key, 1, "broadcasted ragnarok mimir without bond-enabled gate"); err != nil {
+			if strings.Contains(err.Error(), "incorrect account sequence") {
+				a.Log().Info().Msg("account sequence error, retrying...")
+			} else {
+				a.Log().Error().Err(err).Msg("failed to broadcast mimir retrying...")
+			}
 			return OpResult{Continue: false}
 		}
 

@@ -44,6 +44,7 @@ const (
 	CodeInvalidTier                    uint32 = 142
 	CodeWithdrawLiquidityMismatchAddr  uint32 = 143
 	CodeInvalidSymbolicNodeMimirValue  uint32 = 144
+	CodeSaversNotSupported             uint32 = 145
 )
 
 var (
@@ -74,6 +75,7 @@ var (
 	errMaxWithdrawReach               = se.Register(DefaultCodespace, CodeMaxWithdrawReach, "address already reached the max amount of withdraw")
 	errMaxWithdrawWillBeReach         = se.Register(DefaultCodespace, CodeMaxWithdrawWillBeReach, "max amount to withdraw exceeded")
 	errInvalidSymbolicNodeMimirValue  = se.Register(DefaultCodespace, CodeInvalidSymbolicNodeMimirValue, "invalid symbolic node mimir value")
+	errSaversNotSupported             = se.Register(DefaultCodespace, CodeSaversNotSupported, "savers are no longer supported")
 )
 
 // ErrInternal return an error  of errInternal with additional message

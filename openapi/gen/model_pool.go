@@ -31,10 +31,6 @@ type Pool struct {
 	SynthSupply string `json:"synth_supply"`
 	PendingInboundCacao string `json:"pending_inbound_cacao"`
 	PendingInboundAsset string `json:"pending_inbound_asset"`
-	// the balance of L1 asset deposited into the Savers Vault
-	SaversDepth interface{} `json:"savers_depth"`
-	// the number of units owned by Savers
-	SaversUnits string `json:"savers_units"`
 	// whether additional synths cannot be minted
 	SynthMintPaused bool `json:"synth_mint_paused"`
 	// whether LPs can bond liquidity in the pool to a node
@@ -45,7 +41,7 @@ type Pool struct {
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits string, poolUnits string, status string, synthUnits string, synthSupply string, pendingInboundCacao string, pendingInboundAsset string, saversDepth interface{}, saversUnits string, synthMintPaused bool, bondable bool) *Pool {
+func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits string, poolUnits string, status string, synthUnits string, synthSupply string, pendingInboundCacao string, pendingInboundAsset string, synthMintPaused bool, bondable bool) *Pool {
 	this := Pool{}
 	this.BalanceCacao = balanceCacao
 	this.BalanceAsset = balanceAsset
@@ -57,8 +53,6 @@ func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits str
 	this.SynthSupply = synthSupply
 	this.PendingInboundCacao = pendingInboundCacao
 	this.PendingInboundAsset = pendingInboundAsset
-	this.SaversDepth = saversDepth
-	this.SaversUnits = saversUnits
 	this.SynthMintPaused = synthMintPaused
 	this.Bondable = bondable
 	return &this
@@ -344,56 +338,6 @@ func (o *Pool) SetPendingInboundAsset(v string) {
 	o.PendingInboundAsset = v
 }
 
-// GetSaversDepth returns the SaversDepth field value
-// If the value is explicit nil, the zero value for interface{} will be returned
-func (o *Pool) GetSaversDepth() interface{} {
-	if o == nil {
-		var ret interface{}
-		return ret
-	}
-
-	return o.SaversDepth
-}
-
-// GetSaversDepthOk returns a tuple with the SaversDepth field value
-// and a boolean to check if the value has been set.
-// NOTE: If the value is an explicit nil, `nil, true` will be returned
-func (o *Pool) GetSaversDepthOk() (*interface{}, bool) {
-	if o == nil || o.SaversDepth == nil {
-		return nil, false
-	}
-	return &o.SaversDepth, true
-}
-
-// SetSaversDepth sets field value
-func (o *Pool) SetSaversDepth(v interface{}) {
-	o.SaversDepth = v
-}
-
-// GetSaversUnits returns the SaversUnits field value
-func (o *Pool) GetSaversUnits() string {
-	if o == nil {
-		var ret string
-		return ret
-	}
-
-	return o.SaversUnits
-}
-
-// GetSaversUnitsOk returns a tuple with the SaversUnits field value
-// and a boolean to check if the value has been set.
-func (o *Pool) GetSaversUnitsOk() (*string, bool) {
-	if o == nil {
-		return nil, false
-	}
-	return &o.SaversUnits, true
-}
-
-// SetSaversUnits sets field value
-func (o *Pool) SetSaversUnits(v string) {
-	o.SaversUnits = v
-}
-
 // GetSynthMintPaused returns the SynthMintPaused field value
 func (o *Pool) GetSynthMintPaused() bool {
 	if o == nil {
@@ -476,12 +420,6 @@ func (o Pool) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if true {
 		toSerialize["pending_inbound_asset"] = o.PendingInboundAsset
-	}
-	if o.SaversDepth != nil {
-		toSerialize["savers_depth"] = o.SaversDepth
-	}
-	if true {
-		toSerialize["savers_units"] = o.SaversUnits
 	}
 	if true {
 		toSerialize["synth_mint_paused"] = o.SynthMintPaused

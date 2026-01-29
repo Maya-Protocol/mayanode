@@ -64,7 +64,7 @@ const (
 	MaxSlashRatio
 	MaxSynthPerAssetDepth
 	MaxSynthPerPoolDepth
-	MaxSynthsForSaversYield
+	MaxSynthsForSaversYield // TODO: Remove on hardfork
 	VirtualMultSynths
 	VirtualMultSynthsBasisPoints
 	MinSlashPointsForBadValidator
@@ -105,8 +105,8 @@ const (
 	RagnarokProcessNumOfLPPerIteration
 	RagnarokForceRemoveLP
 	RagnarokWithBondEnabled
-	SaverDepositDisabled
-	SaverWithdrawalDisabled
+	SaverDepositDisabled    // TODO: Remove on hardfork
+	SaverWithdrawalDisabled // TODO: Remove on hardfork
 	SwapOutDexAggregationDisabled
 	POLMaxNetworkDeposit
 	POLMaxPoolMovement
@@ -134,7 +134,7 @@ const (
 	StreamingSwapMinBPFee
 	StreamingSwapMaxLength
 	StreamingSwapMaxLengthNative
-	SaversStreamingSwapsInterval
+	SynthsStreamingSwapsInterval
 	CloutReset
 	CloutLimit
 	KeygenRetryInterval
@@ -168,6 +168,10 @@ const (
 	CheckTVLCapForPendingLiquidity
 
 	MayaAutoBuyerSwapHalt
+)
+
+const (
+	SaversStreamingSwapsInterval = SynthsStreamingSwapsInterval // TODO: remove on hardfork
 )
 
 var nameToString = map[ConstantName]string{

@@ -25,7 +25,6 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
@@ -568,42 +567,6 @@ func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
 		o.logger.Info().Str("thorchain hash", txID.String()).Msg("sign and send to thorchain successfully")
 		return nil
 	}, bf)
-}
-
-// getSaversMemo returns an add or withdraw memo for a Savers Vault
-// If the tx is not a valid savers tx, an empty string will be returned
-// Savers tx criteria:
-// - Inbound amount must be gas asset
-// - Inbound amount must be greater than the Dust Threshold of the tx chain (see chain.DustThreshold())
-func (o *Observer) getSaversMemo(chain common.Chain, tx *types.TxInItem) string {
-	// Savers txs should have one Coin input
-	if len(tx.Coins) > 1 || len(tx.Coins) == 0 {
-		return ""
-	}
-
-	txAmt := tx.Coins[0].Amount
-	dustThreshold := chain.DustThreshold()
-
-	// Below dust threshold, ignore
-	if txAmt.LT(dustThreshold) {
-		return ""
-	}
-
-	asset := tx.Coins[0].Asset
-	synthAsset := asset.GetSyntheticAsset()
-	bps := txAmt.Sub(dustThreshold)
-
-	switch {
-	case bps.IsZero():
-		// Amount is too low, ignore
-		return ""
-	case bps.LTE(cosmos.NewUint(10_000)):
-		// Amount is within or includes dustThreshold + 10_000, generate withdraw memo
-		return fmt.Sprintf("-:%s:%s", synthAsset.String(), bps.String())
-	default:
-		// Amount is above dustThreshold + 10_000, generate add memo
-		return fmt.Sprintf("+:%s", synthAsset.String())
-	}
 }
 
 // getThorchainTxIns convert to the type thorchain expected

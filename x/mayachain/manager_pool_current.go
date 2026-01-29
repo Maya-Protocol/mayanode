@@ -97,7 +97,7 @@ func (pm *PoolMgrVCUR) cyclePools(ctx cosmos.Context, maxAvailablePools, minCaca
 		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &pool); err != nil {
 			return err
 		}
-		// skip all cycling on saver pools
+		// skip all cycling on synthetic pools
 		if pool.Asset.IsSyntheticAsset() {
 			continue
 		}

@@ -401,108 +401,6 @@ func (vm *NetworkMgrVCUR) migrateFunds(ctx cosmos.Context, mgr Manager) error {
 	return nil
 }
 
-// paySaverYield - takes a pool asset and total rune collected in yield to the pool, then pays out savers their proportion of yield based on its size (relative to dual side LPs) and the SynthYieldBasisPoints
-func (vm *NetworkMgrVCUR) paySaverYield(ctx cosmos.Context, asset common.Asset, runeAmt cosmos.Uint) error {
-	pool, err := vm.k.GetPool(ctx, asset.GetLayer1Asset())
-	if err != nil {
-		return err
-	}
-
-	// if saver's layer 1 pool is empty, skip
-	// if the pool is not active, no need to pay synths for yield
-	if pool.BalanceAsset.IsZero() || pool.Status != PoolAvailable {
-		return nil
-	}
-
-	saver, err := vm.k.GetPool(ctx, asset.GetSyntheticAsset())
-	if err != nil {
-		return err
-	}
-
-	if saver.BalanceAsset.IsZero() || saver.LPUnits.IsZero() {
-		return nil
-	}
-
-	basisPts, err := vm.k.GetMimir(ctx, constants.SynthYieldBasisPoints.String())
-	if basisPts < 0 || err != nil {
-		constAccessor := constants.GetConstantValues(vm.k.GetVersion())
-		basisPts = constAccessor.GetInt64Value(constants.SynthYieldBasisPoints)
-		if err != nil {
-			ctx.Logger().Error("fail to fetch mimir value", "key", constants.SynthYieldBasisPoints.String(), "error", err)
-			return err
-		}
-	}
-
-	// scale yield to 0 as utilization approaches MaxSynthsForSaversYield
-	max, err := vm.k.GetMimir(ctx, constants.MaxSynthsForSaversYield.String())
-	if max < 0 || err != nil {
-		constAccessor := constants.GetConstantValues(vm.k.GetVersion())
-		max = constAccessor.GetInt64Value(constants.MaxSynthsForSaversYield)
-		if err != nil {
-			ctx.Logger().Error("fail to fetch mimir value", "key", constants.SynthYieldBasisPoints.String(), "error", err)
-			return err
-		}
-	}
-
-	if max > 0 {
-		maxSaversForSynthYield := cosmos.NewUint(uint64(max))
-		synthSupply := vm.k.GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
-		pool.CalcUnits(vm.k.GetVersion(), synthSupply)
-		synthPerPoolDepth := common.GetUncappedShare(pool.SynthUnits, pool.GetPoolUnits(), cosmos.NewUint(10_000))
-		lostYield := common.GetUncappedShare(synthPerPoolDepth, maxSaversForSynthYield, cosmos.NewUint(uint64(basisPts)))
-		basisPts = common.SafeSub(cosmos.NewUint(uint64(basisPts)), lostYield).BigInt().Int64()
-	}
-
-	if basisPts <= 0 {
-		return nil
-	}
-
-	assetAmt := pool.RuneValueInAsset(runeAmt)
-	// get the portion of the assetAmt based on the pool depth (asset * 2) and
-	// the saver asset balance
-	earnings := common.GetSafeShare(saver.BalanceAsset, pool.BalanceAsset.MulUint64(2), assetAmt)
-	earnings = common.GetSafeShare(cosmos.NewUint(uint64(basisPts)), cosmos.NewUint(10_000), earnings)
-	if earnings.IsZero() {
-		return nil
-	}
-
-	// Mint the corresponding amount of synths
-	coin := common.NewCoin(saver.Asset.GetSyntheticAsset(), earnings)
-	if err = vm.k.MintToModule(ctx, ModuleName, coin); err != nil {
-		ctx.Logger().Error("fail to mint synth rewards", "error", err)
-		return err
-	}
-
-	// send synths to asgard module
-	if err = vm.k.SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(coin)); err != nil {
-		ctx.Logger().Error("fail to move module synths", "error", err)
-		return err
-	}
-
-	// update synthetic saver state with new synths
-	saver.BalanceAsset = saver.BalanceAsset.Add(earnings)
-	if err = vm.k.SetPool(ctx, saver); err != nil {
-		ctx.Logger().Error("fail to save saver", "saver", saver.Asset, "error", err)
-		return err
-	}
-
-	// emit event
-	modAddress, err := vm.k.GetModuleAddress(ModuleName)
-	if err != nil {
-		return err
-	}
-	asgardAddress, err := vm.k.GetModuleAddress(AsgardName)
-	if err != nil {
-		return err
-	}
-	tx := common.NewTx(common.BlankTxID, modAddress, asgardAddress, common.NewCoins(coin), nil, "SAVERS-YIELD")
-	donateEvt := NewEventDonate(saver.Asset, tx)
-	if err := vm.eventMgr.EmitEvent(ctx, donateEvt); err != nil {
-		return cosmos.Wrapf(errFailSaveEvent, "fail to save donate events: %w", err)
-	}
-	return nil
-}
-
 func (vm *NetworkMgrVCUR) POLCycle(ctx cosmos.Context, mgr Manager) error {
 	maxDeposit := vm.k.GetConfigInt64(ctx, constants.POLMaxNetworkDeposit)
 	movement := vm.k.GetConfigInt64(ctx, constants.POLMaxPoolMovement)
@@ -1448,9 +1346,6 @@ func (vm *NetworkMgrVCUR) deductPoolRewardDeficit(ctx cosmos.Context, pools Pool
 			continue
 		}
 		poolDeficit := vm.calcPoolDeficit(lpDeficit, totalLiquidityFees, poolFees)
-		if err := vm.paySaverYield(ctx, pool.Asset, common.SafeSub(poolFees, poolDeficit)); err != nil {
-			ctx.Logger().Error("fail to pay saver yield", "error", err)
-		}
 		// when pool deficit is zero , the pool doesn't pay deficit
 		if poolDeficit.IsZero() {
 			continue

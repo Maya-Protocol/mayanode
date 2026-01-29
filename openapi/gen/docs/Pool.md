@@ -15,8 +15,6 @@ Name | Type | Description | Notes
 **SynthSupply** | **string** | the total supply of synths for the asset | 
 **PendingInboundCacao** | **string** |  | 
 **PendingInboundAsset** | **string** |  | 
-**SaversDepth** | **interface{}** | the balance of L1 asset deposited into the Savers Vault | 
-**SaversUnits** | **string** | the number of units owned by Savers | 
 **SynthMintPaused** | **bool** | whether additional synths cannot be minted | 
 **Bondable** | **bool** | whether LPs can bond liquidity in the pool to a node | 
 
@@ -24,7 +22,7 @@ Name | Type | Description | Notes
 
 ### NewPool
 
-`func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits string, poolUnits string, status string, synthUnits string, synthSupply string, pendingInboundCacao string, pendingInboundAsset string, saversDepth interface{}, saversUnits string, synthMintPaused bool, bondable bool, ) *Pool`
+`func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits string, poolUnits string, status string, synthUnits string, synthSupply string, pendingInboundCacao string, pendingInboundAsset string, synthMintPaused bool, bondable bool, ) *Pool`
 
 NewPool instantiates a new Pool object
 This constructor will assign default values to properties that have it defined,
@@ -262,56 +260,6 @@ and a boolean to check if the value has been set.
 `func (o *Pool) SetPendingInboundAsset(v string)`
 
 SetPendingInboundAsset sets PendingInboundAsset field to given value.
-
-
-### GetSaversDepth
-
-`func (o *Pool) GetSaversDepth() interface{}`
-
-GetSaversDepth returns the SaversDepth field if non-nil, zero value otherwise.
-
-### GetSaversDepthOk
-
-`func (o *Pool) GetSaversDepthOk() (*interface{}, bool)`
-
-GetSaversDepthOk returns a tuple with the SaversDepth field if it's non-nil, zero value otherwise
-and a boolean to check if the value has been set.
-
-### SetSaversDepth
-
-`func (o *Pool) SetSaversDepth(v interface{})`
-
-SetSaversDepth sets SaversDepth field to given value.
-
-
-### SetSaversDepthNil
-
-`func (o *Pool) SetSaversDepthNil(b bool)`
-
- SetSaversDepthNil sets the value for SaversDepth to be an explicit nil
-
-### UnsetSaversDepth
-`func (o *Pool) UnsetSaversDepth()`
-
-UnsetSaversDepth ensures that no value is present for SaversDepth, not even an explicit nil
-### GetSaversUnits
-
-`func (o *Pool) GetSaversUnits() string`
-
-GetSaversUnits returns the SaversUnits field if non-nil, zero value otherwise.
-
-### GetSaversUnitsOk
-
-`func (o *Pool) GetSaversUnitsOk() (*string, bool)`
-
-GetSaversUnitsOk returns a tuple with the SaversUnits field if it's non-nil, zero value otherwise
-and a boolean to check if the value has been set.
-
-### SetSaversUnits
-
-`func (o *Pool) SetSaversUnits(v string)`
-
-SetSaversUnits sets SaversUnits field to given value.
 
 
 ### GetSynthMintPaused

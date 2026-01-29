@@ -446,8 +446,10 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 // GetNetworkManager  retrieve a NetworkManager that is compatible with the given version
 func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore TxOutStore, eventMgr EventManager) (NetworkManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, maya-pool
+	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
 		return newNetworkMgrVCUR(keeper, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, maya-pool
+		return newNetworkMgrV127(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.125.0")): // gasless-tx && eddsa-rc
 		return newNetworkMgrV125(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.124.0")): // gasless-tx && eddsa-rc
@@ -523,8 +525,10 @@ func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, 
 // GetSwapQueue retrieve a SwapQueue that is compatible with the given version
 func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")): // feat/trade-asset-tx-status
+	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
 		return newSwapQueueVCUR(keeper), nil
+	case version.GTE(semver.MustParse("1.124.0")): // feat/trade-asset-tx-status
+		return newSwapQueueV124(keeper), nil
 	case version.GTE(semver.MustParse("1.118.0")):
 		return newSwapQueueV118(keeper), nil
 	case version.GTE(semver.MustParse("1.112.0")):

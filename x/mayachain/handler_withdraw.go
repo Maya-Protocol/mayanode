@@ -1,7 +1,6 @@
 package mayachain
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/armon/go-metrics"
@@ -49,6 +48,8 @@ func (h WithdrawLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos
 func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
+		return h.validateV128(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")):
 		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
@@ -62,19 +63,13 @@ func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLi
 	}
 }
 
-func (h WithdrawLiquidityHandler) validateV124(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
+func (h WithdrawLiquidityHandler) validateV128(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return errWithdrawFailValidation
 	}
 
-	// check if it is a withdrawal from Savers & if saver withdrawals are enabled
-	saverWithdrawalDisabled, err := h.mgr.Keeper().GetMimir(ctx, constants.SaverWithdrawalDisabled.String())
-	if saverWithdrawalDisabled < 0 || err != nil {
-		saverWithdrawalDisabled = 0
-	}
-	if saverWithdrawalDisabled != 0 && msg.Asset.IsSyntheticAsset() {
-		ctx.Logger().Info("Saver withdrawals are disabled", "msg", msg)
-		return errors.New("saver withdrawals are disabled")
+	if msg.Asset.IsSyntheticAsset() {
+		return errSaversNotSupported
 	}
 
 	pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
@@ -319,11 +314,11 @@ func (h WithdrawLiquidityHandler) swapV110(ctx cosmos.Context, msg MsgWithdrawLi
 		return fmt.Errorf("txn hash conflict")
 	}
 
-	// Use layer 1 asset in case msg.Asset is synthetic (i.e. savers withdraw)
+	// Use layer 1 asset in case msg.Asset is synthetic
 	targetAsset := msg.Asset.GetLayer1Asset()
 
 	// Get streaming swaps interval to use for synth -> native swap
-	ssInterval := h.mgr.Keeper().GetConfigInt64(ctx, constants.SaversStreamingSwapsInterval)
+	ssInterval := h.mgr.Keeper().GetConfigInt64(ctx, constants.SynthsStreamingSwapsInterval)
 	if ssInterval <= 0 {
 		ssInterval = 0
 	}

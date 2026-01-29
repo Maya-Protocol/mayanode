@@ -672,7 +672,7 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerFromGenesisNode(c *C)
 	c.Check(reserveBalAfter.Sub(reserveBalBefore).Uint64(), Equals, expected.Amount.Uint64(), Commentf("%d", reserveBalAfter.Sub(reserveBalBefore).Uint64()))
 }
 
-func (HandlerObservedTxInSuite) TestWithdrawFromDisabledSavers(c *C) {
+func (HandlerObservedTxInSuite) TestWithdrawSaversNotSupported(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
 	asset := common.BTCAsset.GetSyntheticAsset()
@@ -724,25 +724,16 @@ func (HandlerObservedTxInSuite) TestWithdrawFromDisabledSavers(c *C) {
 	//	err := h.addLiquidity(ctx, asset, cosmos.ZeroUint(), addCoin.Amount, common.NoAddress, addr, tx, false, constAccessor, 0)
 	//	c.Assert(err, IsNil)
 
-	// happy path add
+	// savers are no longer supported
 	msg := NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 1)
 	_, err := addHandler.Run(ctx, msg)
-	c.Assert(err, IsNil)
+	c.Assert(errors.Is(err, errSaversNotSupported), Equals, true)
 
-	// withdraw should be ok
+	// savers withdraws are no longer supported
 	tx.ID = GetRandomTxHash()
-	msgWithdraw := NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)/2), common.BTCAsset, common.BaseAsset(), signer)
-	err = withdrawHandler.validate(ctx, *msgWithdraw)
-	c.Assert(err, IsNil)
-
-	mgr.Keeper().SetMimir(ctx, "SaverWithdrawalDisabled", 1)
-
-	// withdraw the rest, but withdrawals are disabled
-	tx.ID = GetRandomTxHash()
-	msgWithdraw = NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), asset, common.BaseAsset(), signer)
+	msgWithdraw := NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), asset, common.BaseAsset(), signer)
 	_, err = withdrawHandler.Run(ctx, msgWithdraw)
-	c.Assert(err, NotNil)
-	c.Assert(strings.Contains(err.Error(), "saver withdrawals are disabled"), Equals, true)
+	c.Assert(errors.Is(err, errSaversNotSupported), Equals, true)
 
 	// normal add liquidity works fine
 	asset = common.BTCAsset

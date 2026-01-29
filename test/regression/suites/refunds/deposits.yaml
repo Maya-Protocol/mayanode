@@ -366,23 +366,8 @@ asserts:
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499984000000000
 ---
 ########################################################################################
-# cacao saver deposit when saver deposits disabled
+# cacao saver deposit -> saver are no longer supported
 ########################################################################################
-# Set SAVERDEPOSITDISABLED to 5
-type: tx-mimir
-key: "SAVERDEPOSITDISABLED"
-value: 1
-signer: {{ addr_maya_dog }}
-sequence: 0
----
-type: create-blocks
-count: 1
----
-type: check
-endpoint: http://localhost:1317/mayachain/mimir
-asserts:
-  - .SAVERDEPOSITDISABLED == 1
----
 type: tx-deposit
 signer: {{ addr_maya_fox }}
 coins:
@@ -403,4 +388,4 @@ type: check
 endpoint: http://localhost:1317/mayachain/block
 asserts:
   - .txs|length == 1
-  - .txs[0]|.result.log|contains("saver deposits are disabled")
+  - .txs[0]|.result.log|contains("savers are no longer supported")

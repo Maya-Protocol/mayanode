@@ -25,7 +25,7 @@
             "@type": "/cosmos.crypto.secp256k1.PubKey",
             "key": "AmF4AUTWZEUSBtgqiR5n2Lgic/Yrr1mWupMo5TAubNRO"
           },
-          "sequence": "11"
+          "sequence": "10"
         },
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
@@ -388,18 +388,13 @@
         }
       ],
       "mayanames": [],
-      "mimirs": [
-        {
-          "key": "SAVERDEPOSITDISABLED",
-          "value": "1"
-        }
-      ],
+      "mimirs": [],
       "msg_swaps": [],
       "network": {
         "LPIncomeSplit": "9997",
         "NodeIncomeSplit": "3",
         "bond_reward_rune": "0",
-        "total_bond_units": "16"
+        "total_bond_units": "15"
       },
       "network_fees": [
         {
@@ -540,5 +535,5 @@
     },
     "version": {}
   },
-  "initial_height": "17"
+  "initial_height": "16"
 }
