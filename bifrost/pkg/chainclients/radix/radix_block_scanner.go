@@ -1,8 +1,10 @@
 package radix
 
 import (
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,6 +19,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/types"
 
 	"github.com/radixdlt/maya/radix_core_api_client/models"
+	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
@@ -24,26 +27,29 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
+	memo "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 )
 
 type SolvencyReporter func(int64) error
 
 type RadixScanner struct {
-	cfg              config.BifrostBlockScannerConfiguration
-	logger           zerolog.Logger
-	scannerStorage   blockscanner.ScannerStorage
-	metrics          *metrics.Metrics
-	coreApiWrapper   *coreapi.CoreApiWrapper
-	network          types.Network
-	mayaBridge       mayaclient.MayachainBridge
-	pubKeyValidator  pubkeymanager.PubKeyValidator
-	solvencyReporter SolvencyReporter
-	tokensByAddress  map[string]tokenlist.RadixToken
-	networkFeeSnap   atomic.Pointer[feeSnapshot]
+	cfg                config.BifrostBlockScannerConfiguration
+	logger             zerolog.Logger
+	scannerStorage     blockscanner.ScannerStorage
+	metrics            *metrics.Metrics
+	coreApiWrapper     *coreapi.CoreApiWrapper
+	network            types.Network
+	mayaBridge         mayaclient.MayachainBridge
+	pubKeyValidator    pubkeymanager.PubKeyValidator
+	solvencyReporter   SolvencyReporter
+	tokensByAddress    map[string]tokenlist.RadixToken
+	networkFeeSnap     atomic.Pointer[feeSnapshot]
+	signerCacheManager *signercache.CacheManager
 }
 
 // feeSnapshot stores an immutable view of the latest network-fee data.
@@ -62,6 +68,7 @@ func NewRadixScanner(
 	pubKeyValidator pubkeymanager.PubKeyValidator,
 	network types.Network,
 	tokensByAddress map[string]tokenlist.RadixToken,
+	signerCacheManager *signercache.CacheManager,
 ) (*RadixScanner, error) {
 	if scannerStorage == nil {
 		return nil, errors.New("scannerStorage is nil")
@@ -80,15 +87,16 @@ func NewRadixScanner(
 		Str("chain", common.XRDChain.String()).Logger()
 
 	rs := &RadixScanner{
-		cfg:             cfg,
-		logger:          logger,
-		scannerStorage:  scannerStorage,
-		metrics:         metrics,
-		coreApiWrapper:  coreApiWrapper,
-		network:         network,
-		mayaBridge:      mayaBridge,
-		pubKeyValidator: pubKeyValidator,
-		tokensByAddress: tokensByAddress,
+		cfg:                cfg,
+		logger:             logger,
+		scannerStorage:     scannerStorage,
+		metrics:            metrics,
+		coreApiWrapper:     coreApiWrapper,
+		network:            network,
+		mayaBridge:         mayaBridge,
+		pubKeyValidator:    pubKeyValidator,
+		tokensByAddress:    tokensByAddress,
+		signerCacheManager: signerCacheManager,
 	}
 
 	// seed network fee snapshot with defaults
@@ -218,17 +226,41 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 	stateVersion := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()
 	receipt := committedTxn.GetReceipt()
 
-	var txnId string
+	var (
+		txnId        string
+		notarizedTxn models.NotarizedTransactionable
+		intent       models.TransactionIntentable
+	)
 	switch ledgerTransaction := committedTxn.GetLedgerTransaction().(type) {
 	case models.UserLedgerTransactionable:
 		userTransaction := ledgerTransaction
-		txnId = *userTransaction.
-			GetNotarizedTransaction().
-			GetSignedIntent().
-			GetIntent().
-			GetHash()
+		notarizedTxn = userTransaction.GetNotarizedTransaction()
+		intent = notarizedTxn.GetSignedIntent().GetIntent()
+		txnId = *intent.GetHash()
 	default:
 		// Not a user transaction, ignore
+		return []*stypes.TxInItem{}, nil
+	}
+
+	routersAddresses := e.pubKeyValidator.GetContracts(common.XRDChain)
+
+	// Check if the transaction failed on-chain
+	// If it failed, remove from signer cache so it can be retried
+	if receipt.GetStatus() != nil && *receipt.GetStatus() != models.SUCCEEDED_TRANSACTIONSTATUS {
+		e.logger.Info().Str("txid", txnId).Msgf("tx failed with status: %s", receipt.GetStatus().String())
+		if e.signerCacheManager != nil {
+			// Use bech32m hash to match cache key format (txId.AsStr()).
+			if intentHashBech32m := intent.GetHashBech32m(); intentHashBech32m != nil && *intentHashBech32m != "" {
+				e.signerCacheManager.RemoveSigned(*intentHashBech32m)
+			} else {
+				e.logger.Warn().Str("txid", txnId).Msg("missing bech32m intent hash; cannot remove from signer cache")
+			}
+		}
+		txInItem := e.getTxInFromFailedTransaction(txnId, stateVersion, receipt, intent, notarizedTxn, routersAddresses)
+		if txInItem != nil {
+			return []*stypes.TxInItem{txInItem}, nil
+		}
+		// Don't return error - just skip processing events for failed transactions
 		return []*stypes.TxInItem{}, nil
 	}
 
@@ -236,8 +268,6 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 	if err != nil {
 		e.logger.Error().Err(err).Msgf("fail to get version: err:%s", err)
 	}
-
-	routersAddresses := e.pubKeyValidator.GetContracts(common.XRDChain)
 
 	var resultantTxInItems []*stypes.TxInItem
 
@@ -332,6 +362,188 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 	}
 
 	return resultantTxInItems, nil
+}
+
+func (e *RadixScanner) getTxInFromFailedTransaction(
+	txnId string,
+	blockHeight int64,
+	receipt models.TransactionReceiptable,
+	intent models.TransactionIntentable,
+	notarizedTxn models.NotarizedTransactionable,
+	routerAddresses []common.Address,
+) *stypes.TxInItem {
+	if receipt == nil || receipt.GetStatus() == nil || *receipt.GetStatus() == models.SUCCEEDED_TRANSACTIONSTATUS {
+		e.logger.Info().Str("txid", txnId).Msg("successful transaction should not get into getTxInFromFailedTransaction")
+		return nil
+	}
+
+	sender, err := e.getVaultAddressFromNotary(intent)
+	if err != nil {
+		e.logger.Info().Err(err).Str("txid", txnId).Msg("failed to derive vault address from notary key")
+		return nil
+	}
+
+	if ok, _ := e.pubKeyValidator.IsValidPoolAddress(sender, common.XRDChain); !ok {
+		return nil
+	}
+
+	recipient, err := e.getRecipientFromIntent(intent, notarizedTxn, routerAddresses)
+	if err != nil {
+		e.logger.Info().Err(err).Str("txid", txnId).Msg("failed to extract recipient from manifest")
+		return nil
+	}
+
+	totalFee, err := GetTotalTxnFee(receipt)
+	if err != nil {
+		e.logger.Info().Err(err).Str("txid", txnId).Msg("failed to calculate transaction fee, using estimated fee")
+		// Use estimated fee as fallback if fee calculation fails
+		totalFee = common.Gas{
+			common.NewCoin(common.XRDAsset, XrdFeeEstimateInMayaSubunits),
+		}
+	}
+
+	return &stypes.TxInItem{
+		BlockHeight: blockHeight,
+		Tx:          txnId,
+		Memo:        memo.NewOutboundMemo(common.TxID(txnId)).String(),
+		Sender:      sender,
+		To:          recipient,
+		Coins:       common.NewCoins(common.NewCoin(common.XRDAsset, cosmos.NewUint(1))),
+		Gas:         totalFee,
+	}
+}
+
+func (e *RadixScanner) getVaultAddressFromNotary(intent models.TransactionIntentable) (string, error) {
+	if intent == nil {
+		return "", errors.New("intent is nil")
+	}
+	header := intent.GetHeader()
+	if header == nil {
+		return "", errors.New("intent header is nil")
+	}
+	notaryKey := header.GetNotaryPublicKey()
+	if notaryKey == nil {
+		return "", errors.New("notary public key is nil")
+	}
+
+	switch key := notaryKey.(type) {
+	case *models.EcdsaSecp256k1PublicKey:
+		keyHex := key.GetKeyHex()
+		if keyHex == nil || *keyHex == "" {
+			return "", errors.New("notary key hex is empty")
+		}
+		keyBytes, err := hex.DecodeString(*keyHex)
+		if err != nil {
+			return "", fmt.Errorf("invalid notary key hex: %w", err)
+		}
+		retPubKey := ret.PublicKeySecp256k1{Value: keyBytes}
+		addr, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, e.network.Id)
+		if err != nil {
+			return "", fmt.Errorf("failed to derive vault address: %w", err)
+		}
+		return addr.AddressString(), nil
+	default:
+		return "", fmt.Errorf("unsupported notary public key type %T", notaryKey)
+	}
+}
+
+func (e *RadixScanner) getRecipientFromIntent(
+	intent models.TransactionIntentable,
+	notarizedTxn models.NotarizedTransactionable,
+	routerAddresses []common.Address,
+) (string, error) {
+	instructions, err := e.getIntentInstructions(intent, notarizedTxn)
+	if err != nil {
+		return "", err
+	}
+
+	recipient, ok := extractRecipientFromInstructions(instructions, routerAddresses)
+	if !ok {
+		return "", errors.New("recipient address not found in manifest")
+	}
+	return recipient, nil
+}
+
+func (e *RadixScanner) getIntentInstructions(
+	intent models.TransactionIntentable,
+	notarizedTxn models.NotarizedTransactionable,
+) (string, error) {
+	if intent != nil {
+		if raw := intent.GetInstructions(); raw != nil && strings.TrimSpace(*raw) != "" {
+			return *raw, nil
+		}
+	}
+
+	if notarizedTxn == nil || notarizedTxn.GetPayloadHex() == nil || *notarizedTxn.GetPayloadHex() == "" {
+		return "", errors.New("transaction payload is missing")
+	}
+
+	e.logger.Debug().Msg("instructions not available in intent, falling back to decompiling transaction payload")
+
+	payloadBytes, err := hex.DecodeString(*notarizedTxn.GetPayloadHex())
+	if err != nil {
+		return "", fmt.Errorf("invalid transaction payload hex: %w", err)
+	}
+
+	decompiled, err := ret.NotarizedTransactionDecompile(payloadBytes)
+	if err != nil {
+		return "", fmt.Errorf("failed to decompile notarized transaction: %w", err)
+	}
+
+	signedIntent := decompiled.SignedIntent()
+	if signedIntent == nil || signedIntent.Intent() == nil || signedIntent.Intent().Manifest() == nil {
+		return "", errors.New("decompiled manifest is missing")
+	}
+
+	instructions, err := signedIntent.Intent().Manifest().Instructions().AsStr()
+	if err != nil {
+		return "", fmt.Errorf("failed to render manifest instructions: %w", err)
+	}
+	if strings.TrimSpace(instructions) == "" {
+		return "", errors.New("manifest instructions are empty")
+	}
+	return instructions, nil
+}
+
+func extractRecipientFromInstructions(instructions string, routerAddresses []common.Address) (string, bool) {
+	normalized := strings.Join(strings.Fields(instructions), " ")
+	if normalized == "" {
+		return "", false
+	}
+
+	for _, routerAddress := range routerAddresses {
+		router := routerAddress.String()
+		if router == "" {
+			continue
+		}
+		pattern := fmt.Sprintf(`CALL_METHOD Address\("%s"\) "(transfer|direct_deposit)" Address\("([^"]+)"\)`, regexp.QuoteMeta(router))
+		re := regexp.MustCompile(pattern)
+		if match := re.FindStringSubmatch(normalized); match != nil {
+			return match[2], true
+		}
+	}
+
+	re := regexp.MustCompile(`CALL_METHOD Address\("([^"]+)"\) "(transfer|direct_deposit)" Address\("([^"]+)"\)`)
+	if match := re.FindStringSubmatch(normalized); match != nil {
+		// Don't accept transactions when router list is empty - this prevents false positives
+		if len(routerAddresses) == 0 {
+			return "", false
+		}
+		if containsAddress(routerAddresses, match[1]) {
+			return match[3], true
+		}
+	}
+
+	return "", false
+}
+
+func containsAddress(addresses []common.Address, value string) bool {
+	for _, address := range addresses {
+		if strings.EqualFold(address.String(), value) {
+			return true
+		}
+	}
+	return false
 }
 
 func (e *RadixScanner) GetHeight() (int64, error) {

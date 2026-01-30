@@ -2,7 +2,6 @@ package features
 
 import (
 	"fmt"
-	"sync"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -41,7 +40,6 @@ type ConsolidateActor struct {
 	consolidateCount int64
 	donateAmount     cosmos.Uint
 	scanHeight       int64
-	mu               sync.Mutex
 }
 
 func NewConsolidateActor(asset common.Asset, consolidateCount int64) *Actor {

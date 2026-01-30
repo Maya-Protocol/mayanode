@@ -84,6 +84,11 @@ func (w *CoreApiWrapper) GetSingleTransactionAtStateVersion(stateVersion int64) 
 	sborFormatOptions.SetProgrammaticJson(&t)
 	req.SetSborFormatOptions(&sborFormatOptions)
 
+	// Set TransactionFormatOptions to ensure we get decompiled instructions and payload
+	// This ensures intent.GetInstructions() and notarizedTxn.GetPayloadHex() are populated
+	txFormatOptions := models.NewTransactionFormatOptions()
+	req.SetTransactionFormatOptions(txFormatOptions)
+
 	txnsResp, err := w.coreApiClient.Stream().Transactions().Post(ctx, req, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get txns: %w", err)

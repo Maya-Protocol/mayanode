@@ -287,8 +287,6 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	switch {
 	case version.GTE(semver.MustParse("1.127.0")): // zoly/tc/GasRate-in-gas_rate_units
 		return h.handleV127(ctx, msg)
-	case version.GTE(semver.MustParse("1.127.0")):
-		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return h.handleV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):

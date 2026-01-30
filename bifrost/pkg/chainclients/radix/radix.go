@@ -157,7 +157,7 @@ func NewClient(
 		tokensByAddress[strings.ToUpper(token.Address)] = token
 	}
 
-	radixScanner, err := NewRadixScanner(cfg.BlockScanner, blockScannerStorage, &coreApiWrapper, mayaBridge, metrics, pubKeyValidator, network, tokensByAddress)
+	radixScanner, err := NewRadixScanner(cfg.BlockScanner, blockScannerStorage, &coreApiWrapper, mayaBridge, metrics, pubKeyValidator, network, tokensByAddress, signerCacheManager)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create radix block scanner: %w", err)
 	}

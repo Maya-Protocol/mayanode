@@ -1546,8 +1546,7 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 	// Find the smallest input that the legacy simulation (without the new
 	// voter) believes is safe.
 	useNewVoter := false
-	am1 := cosmos.NewUint(uint64(20 * common.One))
-	am1 = cosmos.ZeroUint()
+	am1 := cosmos.ZeroUint()
 	am2 := cosmos.NewUint(uint64(21 * common.One))
 	for am2.Sub(am1).GT(cosmos.NewUint(1)) {
 		mid := am1.Add(am2).QuoUint64(2)
@@ -1562,7 +1561,6 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 
 	// Repeat with the new voter enabled; this reflects the real minimum.
 	useNewVoter = true
-	am1 = cosmos.NewUint(uint64(20 * common.One))
 	am1 = cosmos.ZeroUint()
 	am2 = cosmos.NewUint(uint64(21 * common.One))
 	for am2.Sub(am1).GT(cosmos.NewUint(1)) {

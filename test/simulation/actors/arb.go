@@ -215,7 +215,7 @@ func (a *ArbActor) bootstrapTradeAssets(config *OpConfig) OpResult {
 			// create tx out
 			tx := SimTx{
 				Chain:     asset.Chain,
-				ToAddress: common.Address(toAddress),
+				ToAddress: toAddress,
 				Coin:      common.NewCoin(asset, depositAmount),
 				Memo:      memo,
 			}

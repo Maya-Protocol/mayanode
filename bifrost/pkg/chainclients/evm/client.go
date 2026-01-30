@@ -993,10 +993,3 @@ func (c *EVMClient) ShouldReportSolvency(height int64) bool {
 func (c *EVMClient) getTimeoutContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), c.cfg.BlockScanner.HTTPRequestTimeout)
 }
-
-func (c *EVMClient) evmConvertMayachainAmount(txOutItemGasRate *big.Int) *big.Int {
-	if c.cfg.ChainID.Equals(common.ARBChain) {
-		return common.ConvertMayachainAmountToCentiWei(txOutItemGasRate)
-	}
-	return common.ConvertMayachainAmountToWei(txOutItemGasRate)
-}

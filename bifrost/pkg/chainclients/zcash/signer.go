@@ -725,21 +725,22 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 func (c *Client) finalizeReservation(txOut stypes.TxOutItem, txId string) error {
 	reservationKey := pendingReservationKey(txOut)
 	committed, reservationHeight, commitErr := c.temporalStorage.CommitPendingTxSpends(reservationKey)
-	if commitErr != nil {
+	switch {
+	case commitErr != nil:
 		c.logger.Err(commitErr).
 			Str("tag", "[ZEC-UTXO]").
 			Str("reservation_key", reservationKey).
 			Int64("reservation_height", reservationHeight).
 			Msg("fail to commit pending utxos for broadcast tx")
 		// Treat commit failures like a broadcast failure: keep the reservation pending so
-		// future buildPtx calls don’t reuse the inputs. Retry the commit on the next
-		// broadcast attempt (which will see “already in block chain”).
+		// future buildPtx calls don't reuse the inputs. Retry the commit on the next
+		// broadcast attempt (which will see "already in block chain").
 		return fmt.Errorf("fail to commit pending utxos: %w", commitErr)
-	} else if reservationHeight <= 0 {
+	case reservationHeight <= 0:
 		c.logger.Warn().
 			Str("reservation_key", reservationKey).
 			Msg("no reservation height found for broadcast tx")
-	} else {
+	default:
 		if len(committed) == 0 {
 			c.logger.Warn().
 				Str("tag", "[ZEC-UTXO]").
