@@ -724,6 +724,10 @@ func (c *Client) consolidateUTXOs() {
 				c.logger.Err(err).Msg("fail to sign consolidate txout item")
 				return
 			}
+			if len(rawTx) == 0 {
+				c.logger.Warn().Msg("signed consolidate transaction is empty, skipping broadcast")
+				return
+			}
 			var txID string
 			txID, err = c.BroadcastTx(txOutItem, rawTx)
 			if err != nil {
