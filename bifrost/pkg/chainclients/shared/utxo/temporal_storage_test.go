@@ -1,7 +1,6 @@
 package utxo
 
 import (
-	"encoding/binary"
 	"fmt"
 	"strings"
 
@@ -109,55 +108,6 @@ func (s *BitcoinTemporalStorageTestSuite) TestPruneMempoolTx(c *C) {
 
 	c.Assert(store.mempoolTxIDCache.Contains("mempool-tx1"), Equals, false)
 	c.Assert(store.mempoolTxIDCache.Contains("mempool-tx2"), Equals, true)
-
-	c.Assert(db.Close(), IsNil)
-}
-
-// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
-func (s *BitcoinTemporalStorageTestSuite) TestMigrateLegacyObservedTxHeights(c *C) {
-	memStorage := storage.NewMemStorage()
-	db, err := leveldb.Open(memStorage, nil)
-	c.Assert(err, IsNil)
-
-	store, err := NewTemporalStorage(db, 0)
-	c.Assert(err, IsNil)
-
-	bm10 := NewBlockMeta("", 10, "")
-	bm10.AddCustomerTransaction("TXA")
-	c.Assert(store.SaveBlockMeta(bm10.Height, bm10), IsNil)
-
-	bm12 := NewBlockMeta("", 12, "")
-	bm12.AddCustomerTransaction("txa")
-	bm12.AddSelfTransaction("txb")
-	c.Assert(store.SaveBlockMeta(bm12.Height, bm12), IsNil)
-
-	// Legacy format: observed-<txid> -> value=<txid>
-	c.Assert(db.Put([]byte(store.getObservedTxKey("txa")), []byte("txa"), nil), IsNil)
-	c.Assert(db.Put([]byte(store.getObservedTxKey("txc")), []byte("txc"), nil), IsNil) // not present in block metas
-
-	// New format: observed-<txid> -> value=<8-byte height>
-	buf := make([]byte, 8)
-	binary.BigEndian.PutUint64(buf, uint64(5))
-	c.Assert(db.Put([]byte(store.getObservedTxKey("txd")), buf, nil), IsNil)
-
-	migrated, err := store.MigrateLegacyObservedTxHeights(100)
-	c.Assert(err, IsNil)
-	c.Assert(migrated, Equals, 2)
-
-	val, err := db.Get([]byte(store.getObservedTxKey("txa")), nil)
-	c.Assert(err, IsNil)
-	c.Assert(len(val), Equals, 8)
-	c.Assert(int64(binary.BigEndian.Uint64(val)), Equals, int64(12)) // uses highest block meta height
-
-	val, err = db.Get([]byte(store.getObservedTxKey("txc")), nil)
-	c.Assert(err, IsNil)
-	c.Assert(len(val), Equals, 8)
-	c.Assert(int64(binary.BigEndian.Uint64(val)), Equals, int64(100)) // defaults to current height
-
-	val, err = db.Get([]byte(store.getObservedTxKey("txd")), nil)
-	c.Assert(err, IsNil)
-	c.Assert(len(val), Equals, 8)
-	c.Assert(int64(binary.BigEndian.Uint64(val)), Equals, int64(5)) // unchanged
 
 	c.Assert(db.Close(), IsNil)
 }

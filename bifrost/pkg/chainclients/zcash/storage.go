@@ -21,7 +21,6 @@ type storage interface {
 	SaveBlockMeta(height int64, blockMeta *utxo.BlockMeta) error
 	TrackObservedTx(txid string, height int64) (bool, error)
 	UntrackObservedTx(txid string) error
-	MigrateLegacyObservedTxHeights(currentHeight int64) (int, error)
 	PruneObservedTxBeforeHeight(height int64) error
 	PruneBlockMeta(height int64, filter utxo.PruneBlockMetaFunc) error
 	PrunePendingTxUtxos(height int64) error

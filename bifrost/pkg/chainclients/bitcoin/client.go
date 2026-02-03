@@ -181,28 +181,9 @@ func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan ty
 	c.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
 	c.tssKeySigner.Start()
-	// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
-	c.migrateLegacyObservedTxHeights()
 	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
-}
-
-// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
-func (c *Client) migrateLegacyObservedTxHeights() {
-	if c.temporalStorage != nil {
-		currentHeight, err := c.GetHeight()
-		if err != nil || currentHeight <= 0 {
-			currentHeight = c.blockScanner.PreviousHeight()
-		}
-		if currentHeight > 0 {
-			if migrated, err := c.temporalStorage.MigrateLegacyObservedTxHeights(currentHeight); err != nil {
-				c.logger.Warn().Err(err).Msg("fail to migrate legacy observed tx entries")
-			} else if migrated > 0 {
-				c.logger.Info().Int("count", migrated).Msg("migrated legacy observed tx entries")
-			}
-		}
-	}
 }
 
 // Stop stops the block scanner
