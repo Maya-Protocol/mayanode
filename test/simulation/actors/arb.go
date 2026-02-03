@@ -282,9 +282,10 @@ func (a *ArbActor) verifyTradeAsset(config *OpConfig) OpResult {
 	mayaAddress, err := a.account.GetAddress(common.BASEChain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get maya address")
+		a.account.Release()
 		return OpResult{
-			Continue: false,
-			Error:    err,
+			Finish: true,
+			Error:  err,
 		}
 	}
 	tas, err := mayanode.GetTradeAccount(mayaAddress)
@@ -331,9 +332,10 @@ func (a *ArbActor) arb(config *OpConfig) OpResult {
 	mayaAddress, err := a.account.GetAddress(common.BASEChain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get maya address")
+		a.account.Release()
 		return OpResult{
-			Continue: false,
-			Error:    err,
+			Finish: true,
+			Error:  err,
 		}
 	}
 	mayaBalances, err := mayanode.GetBalances(mayaAddress)
