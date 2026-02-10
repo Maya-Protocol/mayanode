@@ -44,6 +44,7 @@ type RadixScanner struct {
 	solvencyReporter SolvencyReporter
 	tokensByAddress  map[string]tokenlist.RadixToken
 	networkFeeSnap   atomic.Pointer[feeSnapshot]
+	lastFeePostSV    atomic.Int64 // last state version at which we posted a network fee
 }
 
 // feeSnapshot stores an immutable view of the latest network-fee data.
@@ -134,56 +135,45 @@ func (e *RadixScanner) FetchTxs(fetchHeight, chainHeight int64) (stypes.TxIn, er
 	return resultantTxIn, nil
 }
 
-// func (e *RadixScanner) postNetworkFeeToMayaIfNeeded(committedTxn models.CommittedTransactionable) error {
-// 	shouldPost := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()%1000 == 0
-// 	if shouldPost {
-// 		// Similarly to e.g. BNB, we post the total fee amount as a single value,
-// 		// accompanied by a transaction size of 1.
-// 		// In Radix the sender of the transaction doesn't specify the "gas price".
-// 		// Txn prioritization is done via a tipping mechanism instead.
-// 		// We're just using a fixed fee here (and a fixed tip percentage when signing).
-// 		_, err := e.mayaBridge.PostNetworkFee(
-// 			*committedTxn.GetResultantStateIdentifiers().GetStateVersion(),
-// 			common.XRDChain,
-// 			1,
-// 			XrdFeeEstimateInMayaSubunits.Uint64())
-// 		return err
-// 	}
-// 	return nil
-// }
+// networkFeePostInterval is the minimum number of state versions between fee posts.
+const networkFeePostInterval int64 = 1000
 
 // postNetworkFeeToMayaIfNeeded publishes the latest Radix network fee (derived from the receipt)
-// to Maya at a regular cadence, falling back to a static estimate when parsing fails.
+// to Maya at a regular cadence. Only user transactions are sampled because system transactions
+// (round changes, epoch transitions) have zero cost units and no meaningful fee data.
 func (e *RadixScanner) postNetworkFeeToMayaIfNeeded(committedTxn models.CommittedTransactionable) error {
-	shouldPost := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()%1000 == 0
-	if shouldPost {
-		feeSummary := committedTxn.GetReceipt().GetFeeSummary()
+	stateVersion := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()
 
-		txSize, txFeeRate, totalFeeMaya, err := ExtractNetworkFeeFromSummary(feeSummary)
-		if err != nil || txSize == 0 || txFeeRate == 0 || totalFeeMaya.IsZero() {
-			if err != nil {
-				e.logger.Warn().Err(err).Msg("failed to derive network fee from fee summary, using fallback")
-			} else {
-				e.logger.Warn().
-					Uint64("txSize", txSize).
-					Uint64("txFeeRate", txFeeRate).
-					Str("totalFeeMaya", totalFeeMaya.String()).
-					Msg("fee summary produced invalid values, using fallback")
-			}
-			txSize = 1
-			txFeeRate = XrdFeeEstimateInRadixSubunits.Uint64()
-			totalFeeMaya = XrdFeeEstimateInMayaSubunits
-		}
+	// Only sample user transactions; system transactions have zero cost units.
+	if _, ok := committedTxn.GetLedgerTransaction().(models.UserLedgerTransactionable); !ok {
+		return nil
+	}
 
-		e.setNetworkFee(txSize, txFeeRate, totalFeeMaya)
+	// Rate-limit: only post if at least networkFeePostInterval state versions have passed.
+	lastPost := e.lastFeePostSV.Load()
+	if stateVersion-lastPost < networkFeePostInterval {
+		return nil
+	}
 
-		_, err = e.mayaBridge.PostNetworkFee(
-			*committedTxn.GetResultantStateIdentifiers().GetStateVersion(),
-			common.XRDChain,
-			txSize,
-			txFeeRate)
+	feeSummary := committedTxn.GetReceipt().GetFeeSummary()
+
+	txSize, txFeeRate, totalFeeMaya, err := ExtractNetworkFeeFromSummary(feeSummary)
+	if err != nil || txSize == 0 || txFeeRate == 0 || totalFeeMaya.IsZero() {
+		e.logger.Warn().Err(err).Int64("state_version", stateVersion).Msg("failed to derive network fee from fee summary, using fallback")
+		txSize = 1
+		txFeeRate = XrdFeeEstimateInRadixSubunits.Uint64()
+		totalFeeMaya = XrdFeeEstimateInMayaSubunits
+	}
+
+	e.setNetworkFee(txSize, txFeeRate, totalFeeMaya)
+
+	_, err = e.mayaBridge.PostNetworkFee(stateVersion, common.XRDChain, txSize, txFeeRate)
+	if err != nil {
+		e.logger.Err(err).Int64("state_version", stateVersion).Msg("failed to broadcast network fee to Maya")
 		return err
 	}
+
+	e.lastFeePostSV.Store(stateVersion)
 	return nil
 }
 
