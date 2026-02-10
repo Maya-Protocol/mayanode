@@ -599,8 +599,10 @@ func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, er
 // GetSwapper return an implementation of Swapper
 func GetSwapper(version semver.Version) (Swapper, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")):
+	case version.GTE(semver.MustParse("1.128.0")): // fix/v127-lp-double-deduction
 		return newSwapperVCUR(), nil
+	case version.GTE(semver.MustParse("1.127.0")): // maya-pool
+		return newSwapperV127(), nil
 	case version.GTE(semver.MustParse("1.124.0")):
 		return newSwapperV124(), nil
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts

@@ -70,7 +70,7 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_dog }}
 asserts:
-  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${PREV_DOG_BAL=499827997837922}
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${PREV_DOG_BAL=499827997957197}
 ---
 ########################################################################################
 # simple swap using dog as affiliate with overridden affiliate bps 100 (1%) 

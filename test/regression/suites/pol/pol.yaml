@@ -120,8 +120,8 @@ count: 2
 type: check
 endpoint: http://localhost:1317/mayachain/pol
 asserts:
-    - .current_deposit|tonumber == 57866304888
-    - .cacao_deposited|tonumber == 57866304888
+    - .current_deposit|tonumber == 61424091855
+    - .cacao_deposited|tonumber == 61424091855
 ---
 ########################################################################################
 # Ensure Max Deposit is Respected
@@ -132,8 +132,8 @@ count: 1
 type: check
 endpoint: http://localhost:1317/mayachain/pol
 asserts:
-    - .current_deposit|tonumber == 91553221912
-    - .cacao_deposited|tonumber == 91553221912
+    - .current_deposit|tonumber == 96512368441
+    - .cacao_deposited|tonumber == 96512368441
     - .cacao_withdrawn|tonumber == 0
 ---
 ########################################################################################
@@ -164,8 +164,8 @@ count: 1
 type: check
 endpoint: http://localhost:1317/mayachain/pol
 asserts:
-  - .current_deposit|tonumber == 91585330796
-  - .cacao_deposited|tonumber == 91585330796
+  - .current_deposit|tonumber == 96550420326
+  - .cacao_deposited|tonumber == 96550420326
 # TODO: Currently we don't have the logic to trigger this, we need to implement TC MR !2843
 # in the meantime we will leave this as 0
   - .cacao_withdrawn|tonumber == 0
@@ -181,8 +181,8 @@ count: 2
 type: check
 endpoint: http://localhost:1317/mayachain/pol
 asserts:
-  - .current_deposit|tonumber == 114224358032
-  - .cacao_deposited|tonumber == 114224358032
+  - .current_deposit|tonumber == 117975773812
+  - .cacao_deposited|tonumber == 117975773812
 # TODO: Currently we don't have the logic to trigger this, we need to implement TC MR !2843
 # in the meantime we will leave this as 0
   - .cacao_withdrawn|tonumber == 0

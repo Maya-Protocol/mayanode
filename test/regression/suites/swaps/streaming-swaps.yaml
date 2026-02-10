@@ -115,8 +115,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43331207}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43331207}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43331589}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -220,7 +219,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=42672004}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=42674540}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -290,7 +289,7 @@ asserts:
   - .|length == 2
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=6438211}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=6439010}"
   - .[0]|.memo == "OUT:${INBOUND_TXID}"
   - .[1]|.in_hash == "${INBOUND_TXID}"
   - .[1]|.coin.asset == "${INPUT_ASSET}"
@@ -386,7 +385,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=33604977}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=33611666}"
   - .[0]|.memo == "OUT:${INBOUND_TXID}"
 ---
 type: create-blocks
@@ -457,7 +456,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=320189}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=320600}"
   - .[0]|.memo == "OUT:${INBOUND_TXID}"
 ---
 type: create-blocks

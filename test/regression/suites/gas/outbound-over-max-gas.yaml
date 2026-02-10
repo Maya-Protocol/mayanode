@@ -35,7 +35,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_cat }}
       coins:
-        - amount: "5851406000"
+        - amount: "5851843800"
           asset: "${ASSET}"
           decimals: 8
       gas:

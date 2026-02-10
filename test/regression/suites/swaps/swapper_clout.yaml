@@ -166,9 +166,9 @@ type: check
 endpoint: http://localhost:1317/mayachain/clout/swap/{{ addr_btc_fox }}
 asserts:
   - .address == "{{ addr_btc_fox }}"
-  - .score|tonumber == 38144574670
+  - .score|tonumber == 38190108165
   - .reclaimed|tonumber == 20748698480
-  - .spent|tonumber == 58893273150
+  - .spent|tonumber == 58938806645
   - .last_spent_height == 6
   - .last_reclaim_height == 4
 ---
@@ -176,9 +176,9 @@ type: check
 endpoint: http://localhost:1317/mayachain/clout/swap/{{ addr_eth_fox }}
 asserts:
   - .address == "{{ addr_eth_fox }}"
-  - .score|tonumber == 38144574671
+  - .score|tonumber == 38190108167
   - .reclaimed|tonumber == 20748698481
-  - .spent|tonumber == 58893273152
+  - .spent|tonumber == 58938806648
   - .last_spent_height == 6
   - .last_reclaim_height == 4
 ---
@@ -209,9 +209,9 @@ type: check
 endpoint: http://localhost:1317/mayachain/clout/swap/{{ addr_btc_fox }}
 asserts:
   - .address == "{{ addr_btc_fox }}"
-  - .score|tonumber == 52876412134
-  - .reclaimed|tonumber == 58893273150
-  - .spent|tonumber == 111769685284
+  - .score|tonumber == 52996787508
+  - .reclaimed|tonumber == 58938806645
+  - .spent|tonumber == 111935594153
   - .last_spent_height == 17
   - .last_reclaim_height == 4
 ---
@@ -219,9 +219,9 @@ type: check
 endpoint: http://localhost:1317/mayachain/clout/swap/{{ addr_eth_fox }}
 asserts:
   - .address == "{{ addr_eth_fox }}"
-  - .score|tonumber == 52876412137
-  - .reclaimed|tonumber == 58893273152
-  - .spent|tonumber == 111769685289
+  - .score|tonumber == 52996787511
+  - .reclaimed|tonumber == 58938806648
+  - .spent|tonumber == 111935594159
   - .last_spent_height == 17
   - .last_reclaim_height == 4
 ---
@@ -234,7 +234,7 @@ txs:
     from_address: {{ addr_eth_dog }}
     to_address: {{ addr_eth_fox }}
     coins:
-      - amount: "33857944"
+      - amount: "33876753"
         asset: "ETH.ETH"
         decimals: 8
     gas:
@@ -257,7 +257,7 @@ txs:
     from_address: {{ addr_eth_dog }}
     to_address: {{ addr_eth_fox }}
     coins:
-      - amount: "28899424"
+      - amount: "28936147"
         asset: "ETH.ETH"
         decimals: 8
     gas:
@@ -302,7 +302,7 @@ asserts:
       vault_pub_key: "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
       coin: {
           asset: "ETH.ETH",
-          amount: "66177339"
+          amount: "65926820"
       },
       memo: "OUT:347A731D7D756B7C7408258529EDF1C66134678634DAB1CFD9E9353A79B74FC8",
       max_gas: [

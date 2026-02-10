@@ -72,7 +72,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499894010098999
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499894010099494
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/block

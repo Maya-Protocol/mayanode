@@ -384,7 +384,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "1415600000")
-	c.Check(swp.Out.String(), Equals, "1152891579")
+	c.Check(swp.Out.String(), Equals, "1150955034")
 
 	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
 	_, err = handler.handle(ctx, *msg)
@@ -392,7 +392,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "2123400000")
-	c.Check(swp.Out.String(), Equals, "1637274204")
+	c.Check(swp.Out.String(), Equals, "1632259562")
 
 	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
 	_, err = handler.handle(ctx, *msg)
@@ -400,7 +400,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "2123400000")
-	c.Check(swp.Out.String(), Equals, "1637274204")
+	c.Check(swp.Out.String(), Equals, "1632259562")
 }
 
 func (s *HandlerSwapSuite) TestSwapSynthERC20(c *C) {
