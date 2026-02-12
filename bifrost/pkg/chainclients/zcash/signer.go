@@ -682,7 +682,7 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 		}
 	}()
 	txId, broadcastErr := c.client.BroadcastRawTx(payload)
-	if broadcastErr != nil && !strings.Contains(broadcastErr.Error(), "already in block chain") {
+	if broadcastErr != nil && !isAlreadyBroadcastError(broadcastErr) {
 		c.logger.Error().
 			Str("tag", "[ZEC-TX]").
 			Str("tx_hex", truncateTxHex(payload)).
@@ -720,6 +720,18 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 		c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
 	}
 	return txId, nil
+}
+
+func isAlreadyBroadcastError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	msg := strings.ToLower(err.Error())
+	// Accept idempotent duplicate responses from both zcashd and Zebra.
+	return strings.Contains(msg, "already in block chain") || // zcashd
+		strings.Contains(msg, "transaction already exists in mempool") || // Zebra
+		strings.Contains(msg, "transaction was committed to the best chain") // Zebra
 }
 
 func (c *Client) finalizeReservation(txOut stypes.TxOutItem, txId string) error {
