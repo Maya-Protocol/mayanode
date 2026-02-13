@@ -415,38 +415,6 @@ func (s *NetworkManagerVCURTestSuite) TestRecoverPoolDeficit(c *C) {
 	c.Assert(pool.BalanceCacao.String(), Equals, pools[0].BalanceCacao.Sub(lpDeficit).String())
 }
 
-func (s *NetworkManagerVCURTestSuite) TestSaverYield(c *C) {
-	var err error
-	ctx, mgr := setupManagerForTest(c)
-	net := newNetworkMgrVCUR(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
-	mgr.Keeper().SetMimir(ctx, constants.SynthYieldCycle.String(), 5_000)
-
-	// mint synths
-	coin := common.NewCoin(common.BTCAsset.GetSyntheticAsset(), cosmos.NewUint(10*common.One))
-	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, coin), IsNil)
-	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(coin)), IsNil)
-
-	spool := NewPool()
-	spool.Asset = common.BTCAsset.GetSyntheticAsset()
-	spool.BalanceAsset = coin.Amount
-	spool.LPUnits = cosmos.NewUint(100)
-	c.Assert(mgr.Keeper().SetPool(ctx, spool), IsNil)
-
-	// first pool
-	pool := NewPool()
-	pool.Asset = common.BTCAsset
-	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
-	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = cosmos.NewUint(100)
-	pool.CalcUnits(mgr.GetVersion(), coin.Amount)
-	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-
-	c.Assert(net.paySaverYield(ctx, common.BTCAsset, cosmos.NewUint(50*common.One)), IsNil)
-	spool, err = mgr.Keeper().GetPool(ctx, spool.Asset)
-	c.Assert(err, IsNil)
-	c.Assert(spool.BalanceAsset.Uint64(), Equals, uint64(1102400000), Commentf("%d", spool.BalanceAsset.Uint64()))
-}
-
 func (s *NetworkManagerVCURTestSuite) TestCalcSynthYield(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	// net := newNetworkMgrVCUR(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
@@ -950,87 +918,6 @@ func (*NetworkManagerVCURTestSuite) TestPOLLiquidityWithdraw(c *C) {
 	lp, err = mgr.Keeper().GetLiquidityProvider(ctx, btcPool.Asset, polAddress)
 	c.Assert(err, IsNil)
 	c.Check(lp.Units.Uint64(), Equals, uint64(788), Commentf("%d", lp.Units.Uint64()))
-}
-
-func (s *NetworkManagerVCURTestSuite) TestSaverYieldFunc(c *C) {
-	var err error
-	ctx, mgr := setupManagerForTest(c)
-	net := newNetworkMgrVCUR(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
-
-	// mint synths
-	coin := common.NewCoin(common.BTCAsset.GetSyntheticAsset(), cosmos.NewUint(10*common.One))
-	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, coin), IsNil)
-	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(coin)), IsNil)
-
-	spool := NewPool()
-	spool.Asset = common.BTCAsset.GetSyntheticAsset()
-	spool.BalanceAsset = coin.Amount
-	spool.LPUnits = cosmos.NewUint(100)
-	c.Assert(mgr.Keeper().SetPool(ctx, spool), IsNil)
-
-	// first pool
-	pool := NewPool()
-	pool.Asset = common.BTCAsset
-	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
-	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = cosmos.NewUint(100)
-	pool.CalcUnits(mgr.GetVersion(), coin.Amount)
-	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-
-	c.Assert(net.paySaverYield(ctx, common.BTCAsset, cosmos.NewUint(50*common.One)), IsNil)
-	spool, err = mgr.Keeper().GetPool(ctx, spool.Asset)
-	c.Assert(err, IsNil)
-	c.Assert(spool.BalanceAsset.String(), Equals, "1102400000", Commentf("%d", spool.BalanceAsset.Uint64()))
-}
-
-func (s *NetworkManagerVCURTestSuite) TestSaverYieldCall(c *C) {
-	var err error
-	ctx, mgr := setupManagerForTest(c)
-	ver := GetCurrentVersion()
-	constAccessor := constants.GetConstantValues(ver)
-
-	na := GetRandomValidatorNode(NodeActive)
-	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
-
-	coin := common.NewCoin(common.BTCAsset.GetSyntheticAsset(), cosmos.NewUint(10*common.One))
-	spool := NewPool()
-	spool.Asset = common.BTCAsset.GetSyntheticAsset()
-	spool.BalanceAsset = coin.Amount
-	spool.LPUnits = cosmos.NewUint(100)
-	c.Assert(mgr.Keeper().SetPool(ctx, spool), IsNil)
-
-	// first pool
-	pool := NewPool()
-	pool.Asset = common.BTCAsset
-	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
-	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = cosmos.NewUint(100)
-	pool.CalcUnits(mgr.GetVersion(), coin.Amount)
-	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-
-	networkMgr := newNetworkMgrVCUR(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
-
-	// test no fees collected
-	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.gasMgr, mgr.eventMgr), IsNil)
-	spool, err = mgr.Keeper().GetPool(ctx, spool.Asset.GetSyntheticAsset())
-	c.Assert(err, IsNil)
-	c.Check(spool.BalanceAsset.Uint64(), Equals, uint64(1000000000), Commentf("%d", spool.BalanceAsset.Uint64()))
-
-	c.Assert(mgr.Keeper().AddToLiquidityFees(ctx, pool.Asset, cosmos.NewUint(50*common.One)), IsNil)
-	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.gasMgr, mgr.eventMgr), IsNil)
-	spool, err = mgr.Keeper().GetPool(ctx, spool.Asset.GetSyntheticAsset())
-	c.Assert(err, IsNil)
-	c.Check(spool.BalanceAsset.String(), Equals, "1000000000", Commentf("%d", spool.BalanceAsset.Uint64()))
-
-	// check we don't give yield when synth utilization is too high
-	// add some synths
-	coins := cosmos.NewCoins(cosmos.NewCoin("btc/btc", cosmos.NewInt(101*common.One))) // 51% utilization
-	c.Assert(mgr.coinKeeper.MintCoins(ctx, ModuleName, coins), IsNil)
-	c.Assert(mgr.Keeper().AddToLiquidityFees(ctx, pool.Asset, cosmos.NewUint(50*common.One)), IsNil)
-	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.gasMgr, mgr.eventMgr), IsNil)
-	spool, err = mgr.Keeper().GetPool(ctx, spool.Asset.GetSyntheticAsset())
-	c.Assert(err, IsNil)
-	c.Check(spool.BalanceAsset.String(), Equals, "1000000000", Commentf("%d", spool.BalanceAsset.Uint64()))
 }
 
 func (s *NetworkManagerVCURTestSuite) TestAutoBuyerSwapCacaoToMaya(c *C) {

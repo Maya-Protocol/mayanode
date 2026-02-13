@@ -493,28 +493,21 @@ asserts:
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/THOR.RUNE/savers
+status: 501
 asserts:
-  - .|length == 2
-  - .[0].asset == "THOR.RUNE"
-  - .[0].asset_redeem_value|tonumber == 250000000000
-  - .[1].asset == "THOR.RUNE"
-  - .[1].asset_redeem_value|tonumber == 750000000000
+  - .message == "Not Implemented"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/ETH.ETH/savers
+status: 501
 asserts:
-  - .|length == 2
-  - .[0].asset == "ETH.ETH"
-  - .[0].asset_redeem_value|tonumber == 400000000000
-  - .[1].asset == "ETH.ETH"
-  - .[1].asset_redeem_value|tonumber == 600000000000
+  - .message == "Not Implemented"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/BTC.BTC/savers
+status: 501
 asserts:
-  - .|length == 1
-  - .[0].asset == "BTC.BTC"
-  - .[0].asset_redeem_value|tonumber == 1000000000000
+  - .message == "Not Implemented"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/THOR.RUNE
@@ -561,12 +554,6 @@ asserts:
   - .[0].asset == "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9"
   - .[0].cacao_address == "{{ addr_maya_dog }}"
   - .[0].cacao_deposit_value|tonumber == 10000000000000
----
-# no savers for dash
-type: check
-endpoint: http://localhost:1317/mayachain/pool/DASH.DASH/savers
-asserts:
-  - .|length == 0
 ---
 type: tx-version
 signer: {{ addr_maya_dog }}
@@ -804,18 +791,21 @@ asserts:
 # lps should be removed
 type: check
 endpoint: http://localhost:1317/mayachain/pool/ETH.ETH/savers
+status: 501
 asserts:
-  - .|length == 0
+  - .message == "Not Implemented"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/THOR.RUNE/savers
+status: 501
 asserts:
-  - .|length == 0
+  - .message == "Not Implemented"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/BTC.BTC/savers
+status: 501
 asserts:
-  - .|length == 0
+  - .message == "Not Implemented"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/THOR.RUNE/liquidity_providers

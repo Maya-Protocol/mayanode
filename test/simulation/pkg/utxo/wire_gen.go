@@ -3,15 +3,13 @@
 package utxo
 
 import (
-  "github.com/btcsuite/btcd/wire"
-  "github.com/btcsuite/btcd/chaincfg/chainhash"
-  btcwire "github.com/btcsuite/btcd/wire"
-  btcchainhash "github.com/btcsuite/btcd/chaincfg/chainhash"
-  dashwire "gitlab.com/mayachain/dashd-go/wire"
-  dashchainhash "gitlab.com/mayachain/dashd-go/chaincfg/chainhash"
+	btcchainhash "github.com/btcsuite/btcd/chaincfg/chainhash"
+	btcwire "github.com/btcsuite/btcd/wire"
+	dashchainhash "gitlab.com/mayachain/dashd-go/chaincfg/chainhash"
+	dashwire "gitlab.com/mayachain/dashd-go/wire"
 )
 
-func wireToBTC(tx *wire.MsgTx) *btcwire.MsgTx {
+func wireToBTC(tx *btcwire.MsgTx) *btcwire.MsgTx {
 	txc := &btcwire.MsgTx{
 		Version:  tx.Version,
 		LockTime: tx.LockTime,
@@ -38,25 +36,25 @@ func wireToBTC(tx *wire.MsgTx) *btcwire.MsgTx {
 	return txc
 }
 
-func btcToWire(txc *btcwire.MsgTx) *wire.MsgTx {
-	tx := &wire.MsgTx{
+func btcToWire(txc *btcwire.MsgTx) *btcwire.MsgTx {
+	tx := &btcwire.MsgTx{
 		Version:  txc.Version,
 		LockTime: txc.LockTime,
 	}
 	for _, rtx := range txc.TxIn {
-		txi := &wire.TxIn{
-			PreviousOutPoint: wire.OutPoint{
-				Hash:  chainhash.Hash(rtx.PreviousOutPoint.Hash),
+		txi := &btcwire.TxIn{
+			PreviousOutPoint: btcwire.OutPoint{
+				Hash:  btcchainhash.Hash(rtx.PreviousOutPoint.Hash),
 				Index: rtx.PreviousOutPoint.Index,
 			},
 			SignatureScript: rtx.SignatureScript,
-			Witness:         wire.TxWitness(rtx.Witness),
+			Witness:         btcwire.TxWitness(rtx.Witness),
 			Sequence:        rtx.Sequence,
 		}
 		tx.TxIn = append(tx.TxIn, txi)
 	}
 	for _, stx := range txc.TxOut {
-		txo := &wire.TxOut{
+		txo := &btcwire.TxOut{
 			Value:    stx.Value,
 			PkScript: stx.PkScript,
 		}
@@ -65,7 +63,7 @@ func btcToWire(txc *btcwire.MsgTx) *wire.MsgTx {
 	return tx
 }
 
-func wireToDASH(tx *wire.MsgTx) *dashwire.MsgTx {
+func wireToDASH(tx *btcwire.MsgTx) *dashwire.MsgTx {
 	txc := &dashwire.MsgTx{
 		Version:  tx.Version,
 		LockTime: tx.LockTime,
@@ -92,25 +90,25 @@ func wireToDASH(tx *wire.MsgTx) *dashwire.MsgTx {
 	return txc
 }
 
-func dashToWire(txc *dashwire.MsgTx) *wire.MsgTx {
-	tx := &wire.MsgTx{
+func dashToWire(txc *dashwire.MsgTx) *btcwire.MsgTx {
+	tx := &btcwire.MsgTx{
 		Version:  txc.Version,
 		LockTime: txc.LockTime,
 	}
 	for _, rtx := range txc.TxIn {
-		txi := &wire.TxIn{
-			PreviousOutPoint: wire.OutPoint{
-				Hash:  chainhash.Hash(rtx.PreviousOutPoint.Hash),
+		txi := &btcwire.TxIn{
+			PreviousOutPoint: btcwire.OutPoint{
+				Hash:  btcchainhash.Hash(rtx.PreviousOutPoint.Hash),
 				Index: rtx.PreviousOutPoint.Index,
 			},
 			SignatureScript: rtx.SignatureScript,
-			Witness:         wire.TxWitness(rtx.Witness),
+			Witness:         btcwire.TxWitness(rtx.Witness),
 			Sequence:        rtx.Sequence,
 		}
 		tx.TxIn = append(tx.TxIn, txi)
 	}
 	for _, stx := range txc.TxOut {
-		txo := &wire.TxOut{
+		txo := &btcwire.TxOut{
 			Value:    stx.Value,
 			PkScript: stx.PkScript,
 		}

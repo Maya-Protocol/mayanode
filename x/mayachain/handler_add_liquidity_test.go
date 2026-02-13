@@ -514,12 +514,12 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerWithSwap(c *C) {
 
 	pool, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(924322720087161), Commentf("%d", pool.BalanceCacao.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(924351713466224), Commentf("%d", pool.BalanceCacao.Uint64()))
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(89525872745), Commentf("%d", pool.BalanceAsset.Uint64()))
 
 	pool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(224958388983104), Commentf("%d", pool.BalanceCacao.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(225074076800571), Commentf("%d", pool.BalanceCacao.Uint64()))
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(2189430478930), Commentf("%d", pool.BalanceAsset.Uint64()))
 
 	lp, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, btcAddr)
@@ -898,10 +898,10 @@ func (HandlerAddLiquiditySuite) TestSynthValidate(c *C) {
 		fmt.Sprintf("add:%s", asset.String()),
 	)
 
-	// happy path
+	// savers are no longer supported
 	msg := NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 1)
 	err := handler.validate(ctx, *msg)
-	c.Assert(err, IsNil)
+	c.Assert(errors.Is(err, errSaversNotSupported), Equals, true)
 
 	// don't allow non-gas assets
 	busd, err := common.NewAsset("BNB.BUSD-BD1")
@@ -927,7 +927,7 @@ func (HandlerAddLiquiditySuite) TestSynthValidate(c *C) {
 	c.Assert(err, NotNil)
 }
 
-func (HandlerObservedTxInSuite) TestAddToDisabledSavers(c *C) {
+func (HandlerObservedTxInSuite) TestAddSaversNotSupported(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
 	asset := common.BTCAsset.GetSyntheticAsset()
@@ -956,17 +956,10 @@ func (HandlerObservedTxInSuite) TestAddToDisabledSavers(c *C) {
 		fmt.Sprintf("add:%s", asset.String()),
 	)
 
-	// happy path
+	// savers are no longer supported
 	msg := NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 1)
 	err := handler.validate(ctx, *msg)
-	c.Assert(err, IsNil)
-
-	mgr.Keeper().SetMimir(ctx, "SaverDepositDisabled", 1)
-
-	// unhappy path as Savers are disabled
-	err = handler.validate(ctx, *msg)
-	c.Assert(err, NotNil)
-	c.Assert(strings.Contains(err.Error(), "saver deposits are disabled"), Equals, true)
+	c.Assert(errors.Is(err, errSaversNotSupported), Equals, true)
 
 	// normal add liquidity works fine
 	asset = common.BTCAsset

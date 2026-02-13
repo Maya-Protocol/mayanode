@@ -112,11 +112,7 @@ Class | Method | HTTP request | Description
 *QueueApi* | [**QueueOutbound**](docs/QueueApi.md#queueoutbound) | **Get** /mayachain/queue/outbound | 
 *QueueApi* | [**QueueScheduled**](docs/QueueApi.md#queuescheduled) | **Get** /mayachain/queue/scheduled | 
 *QueueApi* | [**QueueSwap**](docs/QueueApi.md#queueswap) | **Get** /mayachain/queue/swap | 
-*QuoteApi* | [**Quotesaverdeposit**](docs/QuoteApi.md#quotesaverdeposit) | **Get** /mayachain/quote/saver/deposit | 
-*QuoteApi* | [**Quotesaverwithdraw**](docs/QuoteApi.md#quotesaverwithdraw) | **Get** /mayachain/quote/saver/withdraw | 
 *QuoteApi* | [**Quoteswap**](docs/QuoteApi.md#quoteswap) | **Get** /mayachain/quote/swap | 
-*SaversApi* | [**Saver**](docs/SaversApi.md#saver) | **Get** /mayachain/pool/{asset}/saver/{address} | 
-*SaversApi* | [**Savers**](docs/SaversApi.md#savers) | **Get** /mayachain/pool/{asset}/savers | 
 *StreamingSwapApi* | [**StreamSwap**](docs/StreamingSwapApi.md#streamswap) | **Get** /mayachain/swap/streaming/{hash} | 
 *StreamingSwapApi* | [**StreamSwaps**](docs/StreamingSwapApi.md#streamswaps) | **Get** /mayachain/swaps/streaming | 
 *TSSApi* | [**KeygenPubkey**](docs/TSSApi.md#keygenpubkey) | **Get** /mayachain/keygen/{height}/{pubkey} | 
@@ -203,10 +199,7 @@ Class | Method | HTTP request | Description
  - [Pool](docs/Pool.md)
  - [QueueResponse](docs/QueueResponse.md)
  - [QuoteFees](docs/QuoteFees.md)
- - [QuoteSaverDepositResponse](docs/QuoteSaverDepositResponse.md)
- - [QuoteSaverWithdrawResponse](docs/QuoteSaverWithdrawResponse.md)
  - [QuoteSwapResponse](docs/QuoteSwapResponse.md)
- - [Saver](docs/Saver.md)
  - [ShieldedMemoConfig](docs/ShieldedMemoConfig.md)
  - [StreamingStatus](docs/StreamingStatus.md)
  - [StreamingSwap](docs/StreamingSwap.md)

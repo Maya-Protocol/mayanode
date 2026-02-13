@@ -43,6 +43,8 @@ func (h SetNodeKeysHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resul
 func (h SetNodeKeysHandler) validate(ctx cosmos.Context, msg MsgSetNodeKeys) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.128.0")):
+		return h.validateV128(ctx, msg)
 	case version.GTE(semver.MustParse("1.127.0")):
 		return h.validateV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")):
@@ -56,7 +58,7 @@ func (h SetNodeKeysHandler) validate(ctx cosmos.Context, msg MsgSetNodeKeys) err
 	}
 }
 
-func (h SetNodeKeysHandler) validateV127(ctx cosmos.Context, msg MsgSetNodeKeys) error {
+func (h SetNodeKeysHandler) validateV128(ctx cosmos.Context, msg MsgSetNodeKeys) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -76,21 +78,28 @@ func (h SetNodeKeysHandler) validateV127(ctx cosmos.Context, msg MsgSetNodeKeys)
 		return cosmos.ErrUnauthorized("not enough balance")
 	}
 
-	// You should not able to update node address when the node is in active mode
-	// for example if they update observer address
+	// Active nodes may only add a missing ed25519 key (no other key changes allowed).
 	if nodeAccount.Status == NodeActive {
-		return fmt.Errorf("node %s is active, so it can't update itself", nodeAccount.NodeAddress)
+		isEd25519OnlyUpdate := !msg.PubKeySetSet.Ed25519.IsEmpty() &&
+			nodeAccount.PubKeySet.Ed25519.IsEmpty() &&
+			msg.ValidatorConsPubKey == nodeAccount.ValidatorConsPubKey &&
+			(msg.PubKeySetSet.Secp256k1.IsEmpty() || msg.PubKeySetSet.Secp256k1.Equals(nodeAccount.PubKeySet.Secp256k1))
+		if !isEd25519OnlyUpdate {
+			return fmt.Errorf("node %s is active, so it can't update itself", nodeAccount.NodeAddress)
+		}
 	}
 	// You should not able to update node address when the node is disabled
 	if nodeAccount.Status == NodeDisabled {
 		return fmt.Errorf("node %s is disabled, so it can't update itself", nodeAccount.NodeAddress)
 	}
 
-	// Only check uniqueness if keys are different from current node's keys
-	// This allows updating individual keys (like ed25519) while keeping others the same
+	// Only check uniqueness if keys are different from current node's keys.
+	// This allows updating individual keys (like ed25519) while keeping others the same.
+	// The extra IsEmpty() check on the node's current key handles the case where a node
+	// is adding a missing key for the first time (e.g. ed25519 was empty, now being set).
 	keysAreSameAsCurrentNode := msg.ValidatorConsPubKey == nodeAccount.ValidatorConsPubKey &&
-		(msg.PubKeySetSet.Secp256k1.IsEmpty() || msg.PubKeySetSet.Secp256k1.Equals(nodeAccount.PubKeySet.Secp256k1)) &&
-		(msg.PubKeySetSet.Ed25519.IsEmpty() || msg.PubKeySetSet.Ed25519.Equals(nodeAccount.PubKeySet.Ed25519))
+		(msg.PubKeySetSet.Secp256k1.IsEmpty() || msg.PubKeySetSet.Secp256k1.Equals(nodeAccount.PubKeySet.Secp256k1) || nodeAccount.PubKeySet.Secp256k1.IsEmpty()) &&
+		(msg.PubKeySetSet.Ed25519.IsEmpty() || msg.PubKeySetSet.Ed25519.Equals(nodeAccount.PubKeySet.Ed25519) || nodeAccount.PubKeySet.Ed25519.IsEmpty())
 	if !keysAreSameAsCurrentNode {
 		if err = h.mgr.Keeper().EnsureNodeKeysUnique(ctx, msg.ValidatorConsPubKey, msg.PubKeySetSet); err != nil {
 			return err
@@ -126,6 +135,8 @@ func (h SetNodeKeysHandler) handle(ctx cosmos.Context, msg MsgSetNodeKeys) (*cos
 	ctx.Logger().Info("handleMsgSetNodeKeys request")
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.128.0")):
+		return h.handleV128(ctx, msg)
 	case version.GTE(semver.MustParse("1.127.0")):
 		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")):
@@ -139,7 +150,7 @@ func (h SetNodeKeysHandler) handle(ctx cosmos.Context, msg MsgSetNodeKeys) (*cos
 	}
 }
 
-func (h SetNodeKeysHandler) handleV127(ctx cosmos.Context, msg MsgSetNodeKeys) (*cosmos.Result, error) {
+func (h SetNodeKeysHandler) handleV128(ctx cosmos.Context, msg MsgSetNodeKeys) (*cosmos.Result, error) {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.Signer)
 	if err != nil {
 		ctx.Logger().Error("fail to get node account", "error", err, "address", msg.Signer.String())
@@ -154,7 +165,10 @@ func (h SetNodeKeysHandler) handleV127(ctx cosmos.Context, msg MsgSetNodeKeys) (
 		}
 	}
 
-	nodeAccount.UpdateStatus(NodeStandby, ctx.BlockHeight())
+	// Don't change status if an active node is only adding a missing ed25519 key.
+	if nodeAccount.Status != NodeActive {
+		nodeAccount.UpdateStatus(NodeStandby, ctx.BlockHeight())
+	}
 
 	// Merge keys: only update keys that are provided in msg and empty in nodeAccount
 	if !msg.PubKeySetSet.Secp256k1.IsEmpty() {

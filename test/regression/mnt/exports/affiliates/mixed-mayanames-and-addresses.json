@@ -232,7 +232,7 @@
           "address": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
           "coins": [
             {
-              "amount": "2471708898835",
+              "amount": "2472377943160",
               "denom": "cacao"
             }
           ]
@@ -241,7 +241,7 @@
           "address": "tmaya1pnmhtlt8umryv9h4uz60ylc07x5d6lkxzufvfm",
           "coins": [
             {
-              "amount": "2873610495781",
+              "amount": "2877329874086",
               "denom": "cacao"
             }
           ]
@@ -263,7 +263,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "82867352317",
+              "amount": "82867373098",
               "denom": "cacao"
             }
           ]
@@ -281,7 +281,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "100082495414178213",
+              "amount": "100090752709279152",
               "denom": "cacao"
             }
           ]
@@ -299,7 +299,7 @@
           "address": "tmaya12yvzh8lnzz2ns2v2vv6cm4l8z64hw47fvzpg7d",
           "coins": [
             {
-              "amount": "2514615540743",
+              "amount": "2514727028353",
               "denom": "cacao"
             }
           ]
@@ -308,7 +308,7 @@
           "address": "tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp",
           "coins": [
             {
-              "amount": "2402615146086",
+              "amount": "2402726630689",
               "denom": "cacao"
             }
           ]
@@ -326,7 +326,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3509165071253600",
+              "amount": "3500900337366250",
               "denom": "cacao"
             }
           ]
@@ -335,7 +335,7 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "2499979571322913",
+              "amount": "2499980285085161",
               "denom": "cacao"
             }
           ]
@@ -344,7 +344,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "828673523173",
+              "amount": "828673730979",
               "denom": "cacao"
             }
           ]
@@ -353,7 +353,7 @@
           "address": "tmaya143gxxhrxn9p7zec7240m7ry6sct8ad82jq83ph",
           "coins": [
             {
-              "amount": "2529234724527",
+              "amount": "2529457727481",
               "denom": "cacao"
             }
           ]
@@ -362,7 +362,7 @@
           "address": "tmaya1csl8dvpyrcpr2r0qrz5pzx85r9akr2yfjxl2yh",
           "coins": [
             {
-              "amount": "2694973967464",
+              "amount": "2696461222926",
               "denom": "cacao"
             }
           ]
@@ -371,7 +371,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "413236761586",
+              "amount": "413236865489",
               "denom": "cacao"
             }
           ]
@@ -380,7 +380,7 @@
           "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
           "coins": [
             {
-              "amount": "2499915233145637",
+              "amount": "2499915456136568",
               "denom": "cacao"
             }
           ]
@@ -389,7 +389,7 @@
           "address": "tmaya17xpyg3033swl7y6wvplpapqhwrm9g2scu33ymp",
           "coins": [
             {
-              "amount": "2523385503738",
+              "amount": "2523563888775",
               "denom": "cacao"
             }
           ]
@@ -398,7 +398,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "6611788185387",
+              "amount": "6611789847833",
               "denom": "cacao"
             }
           ]
@@ -649,7 +649,7 @@
       "msg_swaps": [],
       "network": {
         "NodeIncomeSplit": "10000",
-        "bond_reward_rune": "6611788185387",
+        "bond_reward_rune": "6611789847833",
         "total_bond_units": "15"
       },
       "network_fees": [
@@ -685,7 +685,7 @@
       "outbound_fee_spent_cacao": [],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "166612587",
+          "amount": "167873848",
           "asset": "BTC.BTC"
         }
       ],
@@ -694,7 +694,7 @@
           "LP_units": "1000000000000000",
           "asset": "BTC.BTC",
           "balance_asset": "91818195818",
-          "balance_cacao": "1082495414178213",
+          "balance_cacao": "1090752709279152",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -726,61 +726,61 @@
         {
           "address": "tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp",
           "reclaimed": "0",
-          "score": "98663",
+          "score": "99416",
           "spent": "0"
         },
         {
           "address": "tmaya12yvzh8lnzz2ns2v2vv6cm4l8z64hw47fvzpg7d",
           "reclaimed": "0",
-          "score": "98667",
+          "score": "99420",
           "spent": "0"
         },
         {
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "reclaimed": "0",
-          "score": "4043777",
+          "score": "4074623",
           "spent": "0"
         },
         {
           "address": "tmaya143gxxhrxn9p7zec7240m7ry6sct8ad82jq83ph",
           "reclaimed": "0",
-          "score": "394749",
+          "score": "397760",
           "spent": "0"
         },
         {
           "address": "tmaya17xpyg3033swl7y6wvplpapqhwrm9g2scu33ymp",
           "reclaimed": "0",
-          "score": "252601",
+          "score": "254528",
           "spent": "0"
         },
         {
           "address": "tmaya1csl8dvpyrcpr2r0qrz5pzx85r9akr2yfjxl2yh",
           "reclaimed": "0",
-          "score": "17557311",
+          "score": "17691238",
           "spent": "0"
         },
         {
           "address": "tmaya1pnmhtlt8umryv9h4uz60ylc07x5d6lkxzufvfm",
           "reclaimed": "0",
-          "score": "109822167",
+          "score": "110659865",
           "spent": "0"
         },
         {
           "address": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
           "reclaimed": "0",
-          "score": "3553217",
+          "score": "3580321",
           "spent": "0"
         },
         {
           "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
           "reclaimed": "0",
-          "score": "394717",
+          "score": "397728",
           "spent": "0"
         },
         {
           "address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "reclaimed": "0",
-          "score": "4132367615864",
+          "score": "4132368654892",
           "spent": "0"
         }
       ],

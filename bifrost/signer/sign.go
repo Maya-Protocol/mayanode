@@ -674,6 +674,11 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, *types.TxInItem,
 			Stringer("chain", tx.Chain).
 			Dur("elapsed", elapse).
 			Msg("chain.SignTx completed")
+
+		item.SignedTx = signedTx
+		if storeErr := s.storage.Set(item); storeErr != nil {
+			s.logger.Error().Err(storeErr).Msg("fail to persist signed tx before broadcast")
+		}
 	}
 
 	// looks like the transaction is already signed

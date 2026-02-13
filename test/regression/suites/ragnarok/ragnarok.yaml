@@ -145,8 +145,9 @@ asserts:
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/ETH.ETH/savers
+status: 501
 asserts:
-  - .|length == 0
+  - .message == "Not Implemented"
 ---
 # mint some synths via swaps (no savers in Maya)
 type: tx-deposit

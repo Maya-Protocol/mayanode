@@ -446,8 +446,10 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 // GetNetworkManager  retrieve a NetworkManager that is compatible with the given version
 func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore TxOutStore, eventMgr EventManager) (NetworkManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, maya-pool
+	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
 		return newNetworkMgrVCUR(keeper, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, maya-pool
+		return newNetworkMgrV127(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.125.0")): // gasless-tx && eddsa-rc
 		return newNetworkMgrV125(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.124.0")): // gasless-tx && eddsa-rc
@@ -523,8 +525,10 @@ func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, 
 // GetSwapQueue retrieve a SwapQueue that is compatible with the given version
 func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")): // feat/trade-asset-tx-status
+	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
 		return newSwapQueueVCUR(keeper), nil
+	case version.GTE(semver.MustParse("1.124.0")): // feat/trade-asset-tx-status
+		return newSwapQueueV124(keeper), nil
 	case version.GTE(semver.MustParse("1.118.0")):
 		return newSwapQueueV118(keeper), nil
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -551,8 +555,10 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 // GetSlasher return an implementation of Slasher
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, zoly/tc/GasRate-in-gas_rate_units
+	case version.GTE(semver.MustParse("1.128.0")): // fix/instant-observe-sensitivity
 		return newSlasherVCUR(keeper, eventMgr), nil
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, zoly/tc/GasRate-in-gas_rate_units
+		return newSlasherV127(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.124.0")):
 		return newSlasherV124(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.115.0")):
@@ -593,8 +599,10 @@ func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, er
 // GetSwapper return an implementation of Swapper
 func GetSwapper(version semver.Version) (Swapper, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")):
+	case version.GTE(semver.MustParse("1.128.0")): // fix/v127-lp-double-deduction
 		return newSwapperVCUR(), nil
+	case version.GTE(semver.MustParse("1.127.0")): // maya-pool
+		return newSwapperV127(), nil
 	case version.GTE(semver.MustParse("1.124.0")):
 		return newSwapperV124(), nil
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts

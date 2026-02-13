@@ -44,7 +44,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_fox }}
       coins:
-        - amount: "8150242700"
+        - amount: "8151048700"
           asset: "ETH.USDC-0X9999999999999999999999999999999999999999"
           decimals: 8
       gas:
@@ -163,7 +163,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_fox }}
       coins:
-        - amount: "8150942100"
+        - amount: "8494770"
           asset: "ETH.ETH"
           decimals: 8
       gas:
@@ -174,7 +174,10 @@ txs:
     finalise_height: 2
     observed_pub_key: {{ pubkey_dog }}
 ---
+type: create-blocks
+count: 1
+---
 type: check
 endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
-  - .|length == 1
+  - .|length == 0

@@ -37,8 +37,6 @@ var (
 	QueryPools                = Query{Key: "pools", EndpointTemplate: "/%s/pools"}
 	QueryLiquidityProviders   = Query{Key: "lps", EndpointTemplate: "/%s/pool/{%s}/liquidity_providers"}
 	QueryLiquidityProvider    = Query{Key: "lp", EndpointTemplate: "/%s/pool/{%s}/liquidity_provider/{%s}"}
-	QuerySavers               = Query{Key: "savers", EndpointTemplate: "/%s/pool/{%s}/savers"}
-	QuerySaver                = Query{Key: "saver", EndpointTemplate: "/%s/pool/{%s}/saver/{%s}"}
 	QueryTx                   = Query{Key: "tx", EndpointTemplate: "/%s/tx/{%s}"}
 	QueryTradeUnit            = Query{Key: "tradeunit", EndpointTemplate: "/%s/trade/unit/{%s}"}
 	QueryTradeUnits           = Query{Key: "tradeunits", EndpointTemplate: "/%s/trade/units"}
@@ -92,8 +90,6 @@ var (
 	QueryMAYAName             = Query{Key: "mayaname", EndpointTemplate: "/%s/mayaname/{%s}"}
 	QueryLiquidityAuctionTier = Query{Key: "la_tier", EndpointTemplate: "/%s/liquidity_auction_tier/{%s}/{%s}"}
 	QueryQuoteSwap            = Query{Key: "quoteswap", EndpointTemplate: "/%s/quote/swap"}
-	QueryQuoteSaverDeposit    = Query{Key: "quotesaverdeposit", EndpointTemplate: "/%s/quote/saver/deposit"}
-	QueryQuoteSaverWithdraw   = Query{Key: "quotesaverwithdraw", EndpointTemplate: "/%s/quote/saver/withdraw"}
 	QueryBlock                = Query{Key: "block", EndpointTemplate: "/%s/block"}
 	QueryInvariants           = Query{Key: "invariants", EndpointTemplate: "/%s/invariants"}
 	QueryInvariant            = Query{Key: "invariant", EndpointTemplate: "/%s/invariant/{%s}"}
@@ -108,8 +104,6 @@ var Queries = []Query{
 	QueryPools,
 	QueryLiquidityProviders,
 	QueryLiquidityProvider,
-	QuerySavers,
-	QuerySaver,
 	QueryTxStages,
 	QueryTxStatus,
 	QueryTradeUnit,
@@ -163,8 +157,6 @@ var Queries = []Query{
 	QueryMAYAName,
 	QueryLiquidityAuctionTier,
 	QueryQuoteSwap,
-	QueryQuoteSaverDeposit,
-	QueryQuoteSaverWithdraw,
 	QueryBlock,
 	QueryInvariants,
 	QueryInvariant,

@@ -171,7 +171,7 @@
           "address": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
           "coins": [
             {
-              "amount": "30000234",
+              "amount": "30000238",
               "denom": "cacao"
             }
           ]
@@ -193,7 +193,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "20004249168676",
+              "amount": "20006101550276",
               "denom": "cacao"
             }
           ]
@@ -202,15 +202,15 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "10013659915",
+              "amount": "10013659542",
               "denom": "aztec"
             },
             {
-              "amount": "199946011032358972",
+              "amount": "199981551215284614",
               "denom": "cacao"
             },
             {
-              "amount": "10000286769",
+              "amount": "10000277525",
               "denom": "maya"
             }
           ]
@@ -237,7 +237,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3533048041792015",
+              "amount": "3497506619807484",
               "denom": "cacao"
             }
           ]
@@ -246,15 +246,15 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "9989986340085",
+              "amount": "9989986340458",
               "denom": "aztec"
             },
             {
-              "amount": "9799999979999938756",
+              "amount": "9799999979999944999",
               "denom": "cacao"
             },
             {
-              "amount": "9989999713231",
+              "amount": "9989999722475",
               "denom": "maya"
             }
           ]
@@ -263,7 +263,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "3555970757437",
+              "amount": "3556065007718",
               "denom": "cacao"
             }
           ]
@@ -272,7 +272,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "1777085378716",
+              "amount": "1777132503857",
               "denom": "cacao"
             }
           ]
@@ -290,7 +290,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "23590605194",
+              "amount": "22835900814",
               "denom": "cacao"
             }
           ]
@@ -498,7 +498,7 @@
       "network": {
         "LPIncomeSplit": "9992",
         "NodeIncomeSplit": "8",
-        "bond_reward_rune": "23590605194",
+        "bond_reward_rune": "22835900814",
         "total_bond_units": "15"
       },
       "network_fees": [
@@ -533,13 +533,13 @@
       "observed_tx_out_voters": null,
       "outbound_fee_spent_cacao": [
         {
-          "amount": "720446467",
+          "amount": "715636040",
           "asset": "BTC.BTC"
         }
       ],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "963233598",
+          "amount": "976520456",
           "asset": "BTC.BTC"
         }
       ],
@@ -547,8 +547,8 @@
         {
           "LP_units": "200000000000000",
           "asset": "BTC.BTC",
-          "balance_asset": "16808775041",
-          "balance_cacao": "480509810148774",
+          "balance_asset": "16808775781",
+          "balance_cacao": "496454332821138",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -569,8 +569,8 @@
         {
           "LP_units": "100000000000000000",
           "asset": "MAYA.AZTEC",
-          "balance_asset": "10013659915",
-          "balance_cacao": "99863770488591664",
+          "balance_asset": "10013659542",
+          "balance_cacao": "99883273657382135",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
@@ -579,8 +579,8 @@
         {
           "LP_units": "100000000000000000",
           "asset": "MAYA.MAYA",
-          "balance_asset": "10000286769",
-          "balance_cacao": "99997330733618534",
+          "balance_asset": "10000277525",
+          "balance_cacao": "99997423225081341",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
@@ -594,13 +594,13 @@
         {
           "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
           "reclaimed": "0",
-          "score": "8024373780473",
+          "score": "8024373882488",
           "spent": "0"
         },
         {
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "reclaimed": "0",
-          "score": "47165985886831",
+          "score": "47168771244196",
           "spent": "0"
         },
         {
@@ -627,7 +627,7 @@
           ],
           "coins": [
             {
-              "amount": "16808775041",
+              "amount": "16808775781",
               "asset": "BTC.BTC",
               "decimals": "8"
             },

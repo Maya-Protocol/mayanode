@@ -58,7 +58,7 @@ func (d *dispatcher) runner(getBackoffForChain func(chain common.Chain) time.Dur
 			return
 		case chainToProcess := <-tickChan:
 			// Check a specific chain
-			d.logger.Info().Stringer("chain", chainToProcess).Msg("runner triggered check for chain")
+			d.logger.Debug().Stringer("chain", chainToProcess).Msg("runner triggered check for chain")
 			d.wg.Add(1)
 			go d.processInternal(chainToProcess, fromRunner, 0)
 		}

@@ -588,12 +588,12 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 
 	pool, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(924322720087161), Commentf("%d", pool.BalanceCacao.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(924351713466224), Commentf("%d", pool.BalanceCacao.Uint64()))
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(89525872745), Commentf("%d", pool.BalanceAsset.Uint64()))
 
 	pool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(224958388983104), Commentf("%d", pool.BalanceCacao.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(225074076800571), Commentf("%d", pool.BalanceCacao.Uint64()))
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(2189430478930), Commentf("%d", pool.BalanceAsset.Uint64()))
 
 	lp, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, btcAddr)
@@ -618,7 +618,7 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(outbound, HasLen, 1)
 
-	expected := common.NewCoin(common.BTCAsset, cosmos.NewUint(462246680))
+	expected := common.NewCoin(common.BTCAsset, cosmos.NewUint(462467571))
 	c.Check(outbound[0].Coin.Equals(expected), Equals, true, Commentf("%s", outbound[0].Coin))
 }
 
@@ -672,7 +672,7 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerFromGenesisNode(c *C)
 	c.Check(reserveBalAfter.Sub(reserveBalBefore).Uint64(), Equals, expected.Amount.Uint64(), Commentf("%d", reserveBalAfter.Sub(reserveBalBefore).Uint64()))
 }
 
-func (HandlerObservedTxInSuite) TestWithdrawFromDisabledSavers(c *C) {
+func (HandlerObservedTxInSuite) TestWithdrawSaversNotSupported(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
 	asset := common.BTCAsset.GetSyntheticAsset()
@@ -724,25 +724,16 @@ func (HandlerObservedTxInSuite) TestWithdrawFromDisabledSavers(c *C) {
 	//	err := h.addLiquidity(ctx, asset, cosmos.ZeroUint(), addCoin.Amount, common.NoAddress, addr, tx, false, constAccessor, 0)
 	//	c.Assert(err, IsNil)
 
-	// happy path add
+	// savers are no longer supported
 	msg := NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 1)
 	_, err := addHandler.Run(ctx, msg)
-	c.Assert(err, IsNil)
+	c.Assert(errors.Is(err, errSaversNotSupported), Equals, true)
 
-	// withdraw should be ok
+	// savers withdraws are no longer supported
 	tx.ID = GetRandomTxHash()
-	msgWithdraw := NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)/2), common.BTCAsset, common.BaseAsset(), signer)
-	err = withdrawHandler.validate(ctx, *msgWithdraw)
-	c.Assert(err, IsNil)
-
-	mgr.Keeper().SetMimir(ctx, "SaverWithdrawalDisabled", 1)
-
-	// withdraw the rest, but withdrawals are disabled
-	tx.ID = GetRandomTxHash()
-	msgWithdraw = NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), asset, common.BaseAsset(), signer)
+	msgWithdraw := NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), asset, common.BaseAsset(), signer)
 	_, err = withdrawHandler.Run(ctx, msgWithdraw)
-	c.Assert(err, NotNil)
-	c.Assert(strings.Contains(err.Error(), "saver withdrawals are disabled"), Equals, true)
+	c.Assert(errors.Is(err, errSaversNotSupported), Equals, true)
 
 	// normal add liquidity works fine
 	asset = common.BTCAsset

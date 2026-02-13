@@ -16,7 +16,6 @@ api_pol.go
 api_pools.go
 api_queue.go
 api_quote.go
-api_savers.go
 api_streaming_swap.go
 api_trade_account.go
 api_trade_accounts.go
@@ -101,11 +100,7 @@ docs/QueueApi.md
 docs/QueueResponse.md
 docs/QuoteApi.md
 docs/QuoteFees.md
-docs/QuoteSaverDepositResponse.md
-docs/QuoteSaverWithdrawResponse.md
 docs/QuoteSwapResponse.md
-docs/Saver.md
-docs/SaversApi.md
 docs/ShieldedMemoConfig.md
 docs/StreamingStatus.md
 docs/StreamingSwap.md
@@ -201,10 +196,7 @@ model_pol_response.go
 model_pool.go
 model_queue_response.go
 model_quote_fees.go
-model_quote_saver_deposit_response.go
-model_quote_saver_withdraw_response.go
 model_quote_swap_response.go
-model_saver.go
 model_shielded_memo_config.go
 model_streaming_status.go
 model_streaming_swap.go

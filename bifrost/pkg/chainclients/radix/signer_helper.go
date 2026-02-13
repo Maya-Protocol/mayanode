@@ -34,7 +34,7 @@ func NewSignerHelper(privateKey *ecdsa.PrivateKey, pubKey common.PubKey, keyMana
 	}
 }
 
-func (h *SignerHelper) Sign(txOutItem stypes.TxOutItem, signedIntent *ret.SignedIntent, poolPubKey common.PubKey, mayaHeight int64) (*ret.NotarizedTransaction, error) {
+func (h *SignerHelper) Sign(txOutItem stypes.TxOutItem, signedIntent *ret.SignedTransactionIntentV1, poolPubKey common.PubKey, mayaHeight int64) (*ret.NotarizedTransactionV1, error) {
 	if signedIntent == nil {
 		return nil, errors.New("tx is nil")
 	}
@@ -47,7 +47,7 @@ func (h *SignerHelper) Sign(txOutItem stypes.TxOutItem, signedIntent *ret.Signed
 		return nil, errors.New("failed to get signed intent hash")
 	}
 
-	var signature ret.Signature
+	var signature ret.SignatureV1
 	if h.pubKey.Equals(poolPubKey) {
 		// The transaction should be signed with our local key, so just sign
 		retPrivKey, err := ret.NewPrivateKey(h.privKey.D.Bytes(), ret.CurveSecp256k1)
@@ -73,10 +73,10 @@ func (h *SignerHelper) Sign(txOutItem stypes.TxOutItem, signedIntent *ret.Signed
 			}
 			return nil, fmt.Errorf("fail to TSS sign: %w", err)
 		}
-		signature = ret.SignatureSecp256k1{Value: sigBytes}
+		signature = ret.SignatureV1Secp256k1{Value: sigBytes}
 	}
 
-	notarizedTransaction := ret.NewNotarizedTransaction(signedIntent, signature)
+	notarizedTransaction := ret.NewNotarizedTransactionV1(signedIntent, signature)
 
 	return notarizedTransaction, nil
 }

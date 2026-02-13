@@ -49,6 +49,7 @@ type RadixScanner struct {
 	solvencyReporter   SolvencyReporter
 	tokensByAddress    map[string]tokenlist.RadixToken
 	networkFeeSnap     atomic.Pointer[feeSnapshot]
+	lastFeePostSV      atomic.Int64 // last state version at which we posted a network fee
 	signerCacheManager *signercache.CacheManager
 }
 
@@ -142,56 +143,45 @@ func (e *RadixScanner) FetchTxs(fetchHeight, chainHeight int64) (stypes.TxIn, er
 	return resultantTxIn, nil
 }
 
-// func (e *RadixScanner) postNetworkFeeToMayaIfNeeded(committedTxn models.CommittedTransactionable) error {
-// 	shouldPost := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()%1000 == 0
-// 	if shouldPost {
-// 		// Similarly to e.g. BNB, we post the total fee amount as a single value,
-// 		// accompanied by a transaction size of 1.
-// 		// In Radix the sender of the transaction doesn't specify the "gas price".
-// 		// Txn prioritization is done via a tipping mechanism instead.
-// 		// We're just using a fixed fee here (and a fixed tip percentage when signing).
-// 		_, err := e.mayaBridge.PostNetworkFee(
-// 			*committedTxn.GetResultantStateIdentifiers().GetStateVersion(),
-// 			common.XRDChain,
-// 			1,
-// 			XrdFeeEstimateInMayaSubunits.Uint64())
-// 		return err
-// 	}
-// 	return nil
-// }
+// networkFeePostInterval is the minimum number of state versions between fee posts.
+const networkFeePostInterval int64 = 1000
 
 // postNetworkFeeToMayaIfNeeded publishes the latest Radix network fee (derived from the receipt)
-// to Maya at a regular cadence, falling back to a static estimate when parsing fails.
+// to Maya at a regular cadence. Only user transactions are sampled because system transactions
+// (round changes, epoch transitions) have zero cost units and no meaningful fee data.
 func (e *RadixScanner) postNetworkFeeToMayaIfNeeded(committedTxn models.CommittedTransactionable) error {
-	shouldPost := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()%1000 == 0
-	if shouldPost {
-		feeSummary := committedTxn.GetReceipt().GetFeeSummary()
+	stateVersion := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()
 
-		txSize, txFeeRate, totalFeeMaya, err := ExtractNetworkFeeFromSummary(feeSummary)
-		if err != nil || txSize == 0 || txFeeRate == 0 || totalFeeMaya.IsZero() {
-			if err != nil {
-				e.logger.Warn().Err(err).Msg("failed to derive network fee from fee summary, using fallback")
-			} else {
-				e.logger.Warn().
-					Uint64("txSize", txSize).
-					Uint64("txFeeRate", txFeeRate).
-					Str("totalFeeMaya", totalFeeMaya.String()).
-					Msg("fee summary produced invalid values, using fallback")
-			}
-			txSize = 1
-			txFeeRate = XrdFeeEstimateInRadixSubunits.Uint64()
-			totalFeeMaya = XrdFeeEstimateInMayaSubunits
-		}
+	// Only sample user transactions; system transactions have zero cost units.
+	if _, ok := committedTxn.GetLedgerTransaction().(models.UserLedgerTransactionable); !ok {
+		return nil
+	}
 
-		e.setNetworkFee(txSize, txFeeRate, totalFeeMaya)
+	// Rate-limit: only post if at least networkFeePostInterval state versions have passed.
+	lastPost := e.lastFeePostSV.Load()
+	if stateVersion-lastPost < networkFeePostInterval {
+		return nil
+	}
 
-		_, err = e.mayaBridge.PostNetworkFee(
-			*committedTxn.GetResultantStateIdentifiers().GetStateVersion(),
-			common.XRDChain,
-			txSize,
-			txFeeRate)
+	feeSummary := committedTxn.GetReceipt().GetFeeSummary()
+
+	txSize, txFeeRate, totalFeeMaya, err := ExtractNetworkFeeFromSummary(feeSummary)
+	if err != nil || txSize == 0 || txFeeRate == 0 || totalFeeMaya.IsZero() {
+		e.logger.Warn().Err(err).Int64("state_version", stateVersion).Msg("failed to derive network fee from fee summary, using fallback")
+		txSize = 1
+		txFeeRate = XrdFeeEstimateInRadixSubunits.Uint64()
+		totalFeeMaya = XrdFeeEstimateInMayaSubunits
+	}
+
+	e.setNetworkFee(txSize, txFeeRate, totalFeeMaya)
+
+	_, err = e.mayaBridge.PostNetworkFee(stateVersion, common.XRDChain, txSize, txFeeRate)
+	if err != nil {
+		e.logger.Err(err).Int64("state_version", stateVersion).Msg("failed to broadcast network fee to Maya")
 		return err
 	}
+
+	e.lastFeePostSV.Store(stateVersion)
 	return nil
 }
 
@@ -235,7 +225,13 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 	case models.UserLedgerTransactionable:
 		userTransaction := ledgerTransaction
 		notarizedTxn = userTransaction.GetNotarizedTransaction()
+		if notarizedTxn == nil || notarizedTxn.GetSignedIntent() == nil || notarizedTxn.GetSignedIntent().GetIntent() == nil {
+			return nil, fmt.Errorf("malformed user transaction at state version %d: missing intent", stateVersion)
+		}
 		intent = notarizedTxn.GetSignedIntent().GetIntent()
+		if intent.GetHash() == nil {
+			return nil, fmt.Errorf("malformed user transaction at state version %d: missing intent hash", stateVersion)
+		}
 		txnId = *intent.GetHash()
 	default:
 		// Not a user transaction, ignore
@@ -245,22 +241,30 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 	routersAddresses := e.pubKeyValidator.GetContracts(common.XRDChain)
 
 	// Check if the transaction failed on-chain
-	// If it failed, remove from signer cache so it can be retried
+	// If it failed and it's from a vault, remove from signer cache so it can be retried
 	if receipt.GetStatus() != nil && *receipt.GetStatus() != models.SUCCEEDED_TRANSACTIONSTATUS {
-		e.logger.Info().Str("txid", txnId).Msgf("tx failed with status: %s", receipt.GetStatus().String())
-		if e.signerCacheManager != nil {
-			// Use bech32m hash to match cache key format (txId.AsStr()).
-			if intentHashBech32m := intent.GetHashBech32m(); intentHashBech32m != nil && *intentHashBech32m != "" {
-				e.signerCacheManager.RemoveSigned(*intentHashBech32m)
-			} else {
-				e.logger.Warn().Str("txid", txnId).Msg("missing bech32m intent hash; cannot remove from signer cache")
-			}
-		}
 		txInItem := e.getTxInFromFailedTransaction(txnId, stateVersion, receipt, intent, notarizedTxn, routersAddresses)
 		if txInItem != nil {
+			errMsg := ""
+			if receipt.GetErrorMessage() != nil {
+				errMsg = *receipt.GetErrorMessage()
+			}
+			e.logger.Info().
+				Str("txid", txnId).
+				Int64("state_version", stateVersion).
+				Str("error_message", errMsg).
+				Str("sender", txInItem.Sender).
+				Str("to", txInItem.To).
+				Msgf("vault tx failed with status: %s", receipt.GetStatus().String())
+
+			if e.signerCacheManager != nil {
+				if intentHashBech32m := intent.GetHashBech32m(); intentHashBech32m != nil && *intentHashBech32m != "" {
+					e.signerCacheManager.RemoveSigned(*intentHashBech32m)
+				}
+			}
 			return []*stypes.TxInItem{txInItem}, nil
 		}
-		// Don't return error - just skip processing events for failed transactions
+		// Not a vault transaction, skip silently
 		return []*stypes.TxInItem{}, nil
 	}
 
@@ -437,7 +441,22 @@ func (e *RadixScanner) getVaultAddressFromNotary(intent models.TransactionIntent
 			return "", fmt.Errorf("invalid notary key hex: %w", err)
 		}
 		retPubKey := ret.PublicKeySecp256k1{Value: keyBytes}
-		addr, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, e.network.Id)
+		addr, err := ret.DerivePreallocatedAccountAddressFromPublicKey(retPubKey, e.network.Id)
+		if err != nil {
+			return "", fmt.Errorf("failed to derive vault address: %w", err)
+		}
+		return addr.AddressString(), nil
+	case *models.EddsaEd25519PublicKey:
+		keyHex := key.GetKeyHex()
+		if keyHex == nil || *keyHex == "" {
+			return "", errors.New("notary ed25519 key hex is empty")
+		}
+		keyBytes, err := hex.DecodeString(*keyHex)
+		if err != nil {
+			return "", fmt.Errorf("invalid notary ed25519 key hex: %w", err)
+		}
+		retPubKey := ret.PublicKeyEd25519{Value: keyBytes}
+		addr, err := ret.DerivePreallocatedAccountAddressFromPublicKey(retPubKey, e.network.Id)
 		if err != nil {
 			return "", fmt.Errorf("failed to derive vault address: %w", err)
 		}
@@ -485,7 +504,7 @@ func (e *RadixScanner) getIntentInstructions(
 		return "", fmt.Errorf("invalid transaction payload hex: %w", err)
 	}
 
-	decompiled, err := ret.NotarizedTransactionDecompile(payloadBytes)
+	decompiled, err := ret.NotarizedTransactionV1FromPayloadBytes(payloadBytes)
 	if err != nil {
 		return "", fmt.Errorf("failed to decompile notarized transaction: %w", err)
 	}

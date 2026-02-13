@@ -139,7 +139,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=223012507}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=286474505}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}

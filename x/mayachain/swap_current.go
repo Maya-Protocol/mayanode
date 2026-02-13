@@ -373,35 +373,17 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 
 	ctx.Logger().Info("post swap", "pool", pool.Asset, "cacao", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits, "emit asset", emitAssets)
 
-	// Deduct LiquidityFeeInCacao from the pool's CACAO depth and send it to Reserve or MayaAutoBuyer.
-	// (So that the liquidity fee isn't used for later swaps in the same block.)
-	targetModule := ReserveName
-	if pool.Asset.Equals(common.MayaNative) {
-		targetModule = MayaAutoBuyerName
-	}
-
-	ctx.Logger().Info("liquidity fee routing",
-		"pool", pool.Asset,
-		"liquidity_fee_cacao", swapEvt.LiquidityFeeInCacao,
-		"is_zero", swapEvt.LiquidityFeeInCacao.IsZero(),
-		"target_module", targetModule)
-
+	// MAYA pool: deduct liq fee from pool and route to MayaAutoBuyer for the auto-buy mechanism.
+	// Other pools: fees stay in pool (taken by deductPoolRewardDeficit at end of block).
 	if !swapEvt.LiquidityFeeInCacao.IsZero() {
-		pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, swapEvt.LiquidityFeeInCacao)
-		liqFeeCoin := common.NewCoin(common.BaseNative, swapEvt.LiquidityFeeInCacao)
-
-		if err := mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, targetModule, common.NewCoins(liqFeeCoin)); err != nil {
-			ctx.Logger().Error("fail to move liquidity fee CACAO during swap", "module", targetModule, "error", err)
-			return cosmos.ZeroUint(), evt, err
-		}
-
-		ctx.Logger().Info("liquidity fee sent",
-			"pool", pool.Asset,
-			"amount", swapEvt.LiquidityFeeInCacao,
-			"module", targetModule)
-
-		// Only add to liquidity fees if not MAYA pool
-		if !pool.Asset.Equals(common.MayaNative) {
+		if pool.Asset.Equals(common.MayaNative) {
+			pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, swapEvt.LiquidityFeeInCacao)
+			liqFeeCoin := common.NewCoin(common.BaseNative, swapEvt.LiquidityFeeInCacao)
+			if err := mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, MayaAutoBuyerName, common.NewCoins(liqFeeCoin)); err != nil {
+				ctx.Logger().Error("fail to move liquidity fee to maya auto buyer", "error", err)
+				return cosmos.ZeroUint(), evt, err
+			}
+		} else {
 			if err := keeper.AddToLiquidityFees(ctx, pool.Asset, swapEvt.LiquidityFeeInCacao); err != nil {
 				return cosmos.ZeroUint(), evt, fmt.Errorf("fail to add to liquidity fees: %w", err)
 			}

@@ -77,26 +77,6 @@
     "begin_block_events": [],
     "end_block_events": [
       {
-        "amount": "226757369cacao",
-        "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "coin_spent"
-      },
-      {
-        "amount": "226757369cacao",
-        "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "type": "coin_received"
-      },
-      {
-        "amount": "226757369cacao",
-        "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "transfer"
-      },
-      {
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "message"
-      },
-      {
         "chain": "BTC",
         "coin": "5000000 BTC.BTC",
         "emit_asset": "4535147392 MAYA.CACAO",
@@ -383,7 +363,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "970066B46608BA20B7DDF94DB49DC9F1CBA0BF7AF1FB9C309E4A60005A4F4A39",
+      "app_hash": "0A398C983EF3BE69222E65889765A8F86677A0CE85FB95AE80F791F41E54F40F",
       "last_results_hash": "C35218B5DD2E672AB10146E26F79EC759CD6B0E77997AB78CBE8C1C322A2C0AE",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -496,7 +476,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "709D7D323D896C71AA3EB867E3E1CDD1AABFDBCB1165541DC5CD4EBD57ACF983",
+      "app_hash": "7F7A130358DD997491B73F7653D2C64623620108874EE27587D3F14C89777FE9",
       "last_results_hash": "04CB7C0A955ED91023C6A80A0E6FBCD7DEB41D786250D32395F6262D548490E5",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"

@@ -4,29 +4,21 @@ FROM registry.gitlab.com/mayachain/mayanode:builder-v8@sha256:9d39b645cda9368857
 
 ENV GOBIN=/go/bin
 ENV GOPATH=/go
-# Enable CGO and specify the Radix library path
+# Static library linking - libraries compiled into binary
 ENV CGO_ENABLED=1
-# Force the linker and runtime loader to prefer the libs we copy in
-ENV CGO_LDFLAGS="-L/usr/lib -Wl,-rpath,/usr/lib -lradix_engine_toolkit_uniffi -lzec"
-ENV LD_LIBRARY_PATH="/usr/lib"
-ENV ZEC_DIR=/usr/lib
-ENV LIB_DIR=/usr/lib
+ENV CGO_LDFLAGS="-static-libgcc -static-libstdc++ -Wl,--allow-multiple-definition /usr/lib/libzec.a /usr/lib/libradix_engine_toolkit_uniffi.a -lm -ldl -lpthread"
+ENV ZEC_LIB=/usr/lib/libzec.a
 ENV GOOS=linux
 
 RUN mkdir /simtest
 
 WORKDIR /app
-# Copy Radix Engine Toolkit (RET) native lib
-COPY ./lib/libradix_engine_toolkit_uniffi.so /usr/lib
-# Copy zec lib
-# Copy simulation ZEC lib (Linux .so)
-COPY ./lib/sim/libzec.so /usr/lib
-# Copy Sapling parameters for ZCash shielded transactions
-RUN mkdir -p /root/.local/share/ZcashParams
-COPY ./ci/zcash-params/sapling-spend.params /root/.local/share/ZcashParams/
-COPY ./ci/zcash-params/sapling-output.params /root/.local/share/ZcashParams/
+# Copy static libraries for build (sim variant for ZEC)
+COPY ./lib/libradix_engine_toolkit_uniffi.a /usr/lib/
+COPY ./lib/sim/libzec.a /usr/lib/libzec.a
 # Note the use of musl-gcc here. See the comments above.
 COPY go.mod go.sum ./
+COPY chain/xrd/radix-engine-toolkit-go ./chain/xrd/radix-engine-toolkit-go
 RUN go mod download
 
 COPY . .

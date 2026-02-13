@@ -28,14 +28,14 @@ func BuildTransferOutTransaction(
 	maxFee *ret.Decimal,
 	network types.Network,
 	tx stypes.TxOutItem,
-) (*ret.SignedIntent, error) {
+) (*ret.SignedTransactionIntentV1, error) {
 	senderPubKeyBytes, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(tx.VaultPubKey))
 	if err != nil {
 		return nil, fmt.Errorf("manifest creation error: %w", err)
 	}
 	recipientAddress := tx.ToAddress.String()
 	retPubKey := ret.PublicKeySecp256k1{Value: senderPubKeyBytes.Bytes()}
-	vaultAddress, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, network.Id)
+	vaultAddress, err := ret.AddressPreallocatedAccountAddressFromPublicKey(retPubKey, network.Id)
 	if err != nil {
 		return nil, fmt.Errorf("manifest creation error: %w", err)
 	}
@@ -118,7 +118,7 @@ func BuildTransferOutTransaction(
 	manifest := manifestBuilder.build()
 
 	// We don't need any signatures here, the notary (that is `tx.VaultPubKey`) will act as a signatory.
-	header := ret.TransactionHeader{
+	header := ret.TransactionHeaderV1{
 		NetworkId:           network.Id,
 		StartEpochInclusive: currentEpoch,
 		EndEpochExclusive:   currentEpoch + TransactionValidityEpochs,
@@ -127,14 +127,14 @@ func BuildTransferOutTransaction(
 		NotaryIsSignatory:   true,
 		TipPercentage:       TipPercentage,
 	}
-	message := ret.MessagePlainText{Value: ret.PlainTextMessage{Message: ret.MessageContentStr{Value: ""}}}
-	intent := ret.NewIntent(header, manifest, message)
-	signedIntent := ret.NewSignedIntent(intent, []ret.SignatureWithPublicKey{})
+	message := ret.MessageV1PlainText{Value: ret.PlainTextMessageV1{Message: ret.MessageContentV1Str{Value: ""}}}
+	intent := ret.NewIntentV1(header, manifest, message)
+	signedIntent := ret.NewSignedTransactionIntentV1(intent, []ret.SignatureWithPublicKeyV1{})
 	return signedIntent, nil
 }
 
 type ManifestBuilderWrapper struct {
-	builder              *ret.ManifestBuilder
+	builder              *ret.ManifestV1Builder
 	networkId            uint8
 	routerForWithdrawals *ret.Address
 	routerForDeposits    *ret.Address
@@ -150,7 +150,7 @@ func NewManifestBuilderWrapper(routerForWithdrawals string, routerForDeposits st
 		return ManifestBuilderWrapper{}, fmt.Errorf("manifest creation error: %w", err)
 	}
 	return ManifestBuilderWrapper{
-		builder:              ret.NewManifestBuilder(),
+		builder:              ret.NewManifestV1Builder(),
 		routerForWithdrawals: routerForWithdrawalsRet,
 		routerForDeposits:    routerForDepositsRet,
 	}, nil
@@ -371,6 +371,6 @@ func (w *ManifestBuilderWrapper) routerDirectDeposit(recipientAddress string, bu
 	return nil
 }
 
-func (w *ManifestBuilderWrapper) build() *ret.TransactionManifest {
+func (w *ManifestBuilderWrapper) build() *ret.TransactionManifestV1 {
 	return w.builder.Build(w.networkId)
 }

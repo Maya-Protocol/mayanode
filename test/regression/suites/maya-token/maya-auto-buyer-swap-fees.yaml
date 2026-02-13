@@ -170,8 +170,8 @@ asserts:
   - .balances|length == 1
   - .balances[0].denom == "cacao"
   # Balance should increase due to UpdateNetwork 1% (even without MAYA pool swap)
-  - .balances[0].amount|tonumber == ${BTC_TO_MAYA_FEE} + ${NEW_TOTAL_LIQUIDITY_FEE=27324493}
-  - .balances[0].amount|tonumber == ${AFTER_ETH_SWAP=196331943}
+  - .balances[0].amount|tonumber == ${BTC_TO_MAYA_FEE} + ${NEW_TOTAL_LIQUIDITY_FEE=27325629}
+  - .balances[0].amount|tonumber == ${AFTER_ETH_SWAP=196333079}
 ---
 ########################################################################################
 # Another BTC->MAYA swap to accumulate more fees
@@ -211,7 +211,7 @@ asserts:
   - .balances|length == 1
   - .balances[0].denom == "cacao"
   # Should have even more CACAO after second MAYA swap
-  - .balances[0].amount|tonumber == ${AFTER_SECOND_MAYA_SWAP=323860030}
+  - .balances[0].amount|tonumber == ${AFTER_SECOND_MAYA_SWAP=323863593}
 ---
 ########################################################################################
 # Set BlocksPerDay to a small value for testing

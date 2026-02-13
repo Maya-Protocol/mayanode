@@ -292,7 +292,7 @@ func (s *BlockScannerTestSuite) TestGetTxInFromFailedTransaction(c *C) {
 	}
 	keyHex := strings.ToLower(fmt.Sprintf("%x", keyBytes))
 	retPubKey := ret.PublicKeySecp256k1{Value: keyBytes}
-	derivedAddr, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
+	derivedAddr, err := ret.DerivePreallocatedAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
 	c.Assert(err, IsNil)
 
 	routerAddr := common.Address("component_rdx1routerxxxxxxxxxxxxxxxxxxxxxxxxxx")
@@ -362,7 +362,7 @@ func (s *BlockScannerTestSuite) TestGetTxInFromFailedTransaction_SuccessfulTrans
 	}
 	keyHex := strings.ToLower(fmt.Sprintf("%x", keyBytes))
 	retPubKey := ret.PublicKeySecp256k1{Value: keyBytes}
-	derivedAddr, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
+	derivedAddr, err := ret.DerivePreallocatedAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
 	c.Assert(err, IsNil)
 
 	routerAddr := common.Address("component_rdx1routerxxxxxxxxxxxxxxxxxxxxxxxxxx")
@@ -395,7 +395,7 @@ func (s *BlockScannerTestSuite) TestGetTxInFromFailedTransaction_NilReceipt(c *C
 	}
 	keyHex := strings.ToLower(fmt.Sprintf("%x", keyBytes))
 	retPubKey := ret.PublicKeySecp256k1{Value: keyBytes}
-	derivedAddr, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
+	derivedAddr, err := ret.DerivePreallocatedAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
 	c.Assert(err, IsNil)
 
 	routerAddr := common.Address("component_rdx1routerxxxxxxxxxxxxxxxxxxxxxxxxxx")
@@ -459,7 +459,7 @@ func (s *BlockScannerTestSuite) TestGetTxInFromFailedTransaction_EmptyInstructio
 	}
 	keyHex := strings.ToLower(fmt.Sprintf("%x", keyBytes))
 	retPubKey := ret.PublicKeySecp256k1{Value: keyBytes}
-	derivedAddr, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
+	derivedAddr, err := ret.DerivePreallocatedAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
 	c.Assert(err, IsNil)
 
 	routerAddr := common.Address("component_rdx1routerxxxxxxxxxxxxxxxxxxxxxxxxxx")
@@ -495,7 +495,7 @@ func (s *BlockScannerTestSuite) TestGetTxInFromFailedTransaction_DirectDepositMe
 	}
 	keyHex := strings.ToLower(fmt.Sprintf("%x", keyBytes))
 	retPubKey := ret.PublicKeySecp256k1{Value: keyBytes}
-	derivedAddr, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
+	derivedAddr, err := ret.DerivePreallocatedAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
 	c.Assert(err, IsNil)
 
 	routerAddr := common.Address("component_rdx1routerxxxxxxxxxxxxxxxxxxxxxxxxxx")
@@ -546,7 +546,7 @@ func (s *BlockScannerTestSuite) TestGetTxInFromFailedTransaction_FeeCalculationF
 	}
 	keyHex := strings.ToLower(fmt.Sprintf("%x", keyBytes))
 	retPubKey := ret.PublicKeySecp256k1{Value: keyBytes}
-	derivedAddr, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
+	derivedAddr, err := ret.DerivePreallocatedAccountAddressFromPublicKey(retPubKey, types.NetworkFromChainNetwork(common.MainNet).Id)
 	c.Assert(err, IsNil)
 
 	routerAddr := common.Address("component_rdx1routerxxxxxxxxxxxxxxxxxxxxxxxxxx")

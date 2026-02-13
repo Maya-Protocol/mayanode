@@ -174,7 +174,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "1298855685",
+              "amount": "1302098002",
               "denom": "cacao"
             }
           ]
@@ -183,7 +183,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "19709285826282",
+              "amount": "19838774745884",
               "denom": "cacao"
             }
           ]
@@ -210,7 +210,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500166024027959",
+              "amount": "3500036223845971",
               "denom": "cacao"
             }
           ]
@@ -228,7 +228,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "12988556850",
+              "amount": "13020980015",
               "denom": "cacao"
             }
           ]
@@ -237,7 +237,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "6494278424",
+              "amount": "6510490006",
               "denom": "cacao"
             }
           ]
@@ -255,7 +255,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "103908454800",
+              "amount": "104167840122",
               "denom": "cacao"
             }
           ]
@@ -420,7 +420,7 @@
       "msg_swaps": [],
       "network": {
         "NodeIncomeSplit": "10000",
-        "bond_reward_rune": "103908454800",
+        "bond_reward_rune": "104167840122",
         "total_bond_units": "7"
       },
       "network_fees": [
@@ -462,7 +462,7 @@
             {
               "chain": "ZEC",
               "coin": {
-                "amount": "40601086",
+                "amount": "40764676",
                 "asset": "ZEC.ZEC"
               },
               "gas_rate": "1",
@@ -638,15 +638,15 @@
       "outbound_fee_spent_cacao": [],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "4411781135",
+          "amount": "4423263983",
           "asset": "BTC.BTC"
         },
         {
-          "amount": "25444545746",
+          "amount": "25503207711",
           "asset": "ETH.ETH"
         },
         {
-          "amount": "1086709837",
+          "amount": "1088982270",
           "asset": "ZEC.ZEC"
         }
       ],
@@ -655,7 +655,7 @@
           "LP_units": "10000000000000",
           "asset": "BTC.BTC",
           "balance_asset": "105901031",
-          "balance_cacao": "9380988936949",
+          "balance_cacao": "9444309157639",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -665,8 +665,8 @@
         {
           "LP_units": "10000000000000",
           "asset": "ETH.ETH",
-          "balance_asset": "1003432367",
-          "balance_cacao": "9921570530906",
+          "balance_asset": "1003458083",
+          "balance_cacao": "9967873623692",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -676,8 +676,8 @@
         {
           "LP_units": "10000000000000",
           "asset": "ZEC.ZEC",
-          "balance_asset": "959398914",
-          "balance_cacao": "10406726358427",
+          "balance_asset": "959235324",
+          "balance_cacao": "10426591964553",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -692,13 +692,13 @@
         {
           "address": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
           "reclaimed": "0",
-          "score": "44908447585",
+          "score": "44946050983",
           "spent": "0"
         },
         {
           "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
           "reclaimed": "0",
-          "score": "64942784250",
+          "score": "65104900075",
           "spent": "0"
         }
       ],
@@ -713,7 +713,7 @@
               "chain": "ZEC",
               "clout_spent": "0",
               "coin": {
-                "amount": "40601086",
+                "amount": "40764676",
                 "asset": "ZEC.ZEC"
               },
               "gas_rate": "1",

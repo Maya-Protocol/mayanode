@@ -542,26 +542,6 @@
     "begin_block_events": [],
     "end_block_events": [
       {
-        "amount": "22682324772cacao",
-        "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "coin_spent"
-      },
-      {
-        "amount": "22682324772cacao",
-        "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "type": "coin_received"
-      },
-      {
-        "amount": "22682324772cacao",
-        "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "transfer"
-      },
-      {
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "message"
-      },
-      {
         "chain": "BTC",
         "coin": "5000000 BTC.BTC",
         "emit_asset": "453601130794 MAYA.CACAO",
@@ -609,17 +589,17 @@
         "type": "outbound"
       },
       {
-        "amount": "6303338637cacao",
+        "amount": "6217064348cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "6303338637cacao",
+        "amount": "6217064348cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "6303338637cacao",
+        "amount": "6217064348cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -629,17 +609,17 @@
         "type": "message"
       },
       {
-        "amount": "1766873683cacao",
+        "amount": "1680599394cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "1766873683cacao",
+        "amount": "1680599394cacao",
         "receiver": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "type": "coin_received"
       },
       {
-        "amount": "1766873683cacao",
+        "amount": "1680599394cacao",
         "recipient": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -709,8 +689,8 @@
         "type": "message"
       },
       {
-        "BTC.BTC": "-6303338637",
-        "bond_reward": "1766873683",
+        "BTC.BTC": "-6217064348",
+        "bond_reward": "1680599394",
         "type": "rewards"
       }
     ],

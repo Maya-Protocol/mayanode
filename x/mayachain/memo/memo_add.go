@@ -35,6 +35,8 @@ func (p *parser) ParseAddLiquidityMemo() (AddLiquidityMemo, error) {
 		return ParseAddLiquidityMemoV1(p.ctx, p.keeper, p.getAsset(1, true, common.EmptyAsset), p.parts)
 	}
 	switch {
+	case p.version.GTE(semver.MustParse("1.128.0")): // remove-savers
+		return p.ParseAddLiquidityMemoV128()
 	case p.version.GTE(semver.MustParse("1.112.0")):
 		return p.ParseAddLiquidityMemoV112()
 	case p.version.GTE(semver.MustParse("1.110.0")):
@@ -44,16 +46,10 @@ func (p *parser) ParseAddLiquidityMemo() (AddLiquidityMemo, error) {
 	}
 }
 
-func (p *parser) ParseAddLiquidityMemoV112() (AddLiquidityMemo, error) {
+func (p *parser) ParseAddLiquidityMemoV128() (AddLiquidityMemo, error) {
 	asset := p.getAsset(1, true, common.EmptyAsset)
 	addr := p.getAddressWithKeeper(2, false, common.NoAddress, asset.Chain, p.version)
-	affChain := common.BASEChain
-	if asset.IsSyntheticAsset() {
-		// For a Savers add, an Affiliate MAYAName must be resolved
-		// to an address for the Layer 1 Chain of the synth to succeed.
-		affChain = asset.GetLayer1Asset().GetChain()
-	}
-	affAddr := p.getAddressWithKeeper(3, false, common.NoAddress, affChain, p.version)
+	affAddr := p.getAddressWithKeeper(3, false, common.NoAddress, common.BASEChain, p.version)
 	maxAffiliateFeeBasisPoints := uint64(p.getConfigInt64(constants.MaxAffiliateFeeBasisPoints))
 	affPts := p.getUintWithMaxValue(4, false, 0, maxAffiliateFeeBasisPoints)
 

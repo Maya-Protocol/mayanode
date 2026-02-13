@@ -186,7 +186,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "4394000179996",
+              "amount": "4394000229990",
               "denom": "cacao"
             }
           ]
@@ -213,7 +213,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500001780043094",
+              "amount": "3500001779993100",
               "denom": "cacao"
             }
           ]
@@ -483,7 +483,7 @@
           "LP_units": "306245984545657",
           "asset": "BTC.BTC",
           "balance_asset": "500027500106251",
-          "balance_cacao": "399995000179996",
+          "balance_cacao": "399995000229990",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",

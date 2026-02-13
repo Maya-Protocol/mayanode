@@ -161,6 +161,7 @@ func (a *ConsolidateActor) donate(config *OpConfig) OpResult {
 
 	from, err := a.account.GetAddress(a.asset.Chain)
 	if err != nil {
+		a.account.Release()
 		return OpResult{
 			Error:  err,
 			Finish: true,

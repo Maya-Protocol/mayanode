@@ -194,7 +194,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "100000994863728968",
+              "amount": "100000995861734827",
               "denom": "cacao"
             }
           ]
@@ -221,7 +221,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500002958209190",
+              "amount": "3500001960200340",
               "denom": "cacao"
             }
           ]
@@ -257,7 +257,7 @@
           "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
           "coins": [
             {
-              "amount": "2612629790944603",
+              "amount": "2612629790947594",
               "denom": "cacao"
             }
           ]
@@ -472,7 +472,7 @@
       "outbound_fee_spent_cacao": [],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "140279840",
+          "amount": "140279980",
           "asset": "BTC.BTC"
         }
       ],
@@ -481,7 +481,7 @@
           "LP_units": "1000000000000000",
           "asset": "BTC.BTC",
           "balance_asset": "99900513102",
-          "balance_cacao": "1000994863728968",
+          "balance_cacao": "1000995861734827",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",

@@ -501,8 +501,8 @@ func (s *SwapVCURSuite) TestSynthSwap_RuneSynthRune(c *C) {
 			Commentf("Actual: %d Exp: %d", totalSynthSupply.Uint64(), uint64(146354579)))
 		pool.CalcUnits(mgr.GetVersion(), totalSynthSupply)
 		c.Check(pool.BalanceAsset.Uint64(), Equals, newBalanceAsset.Uint64())
-		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(115992386351),
-			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(115992386351)))
+		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(116100000000),
+			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(116100000000)))
 		c.Check(pool.LPUnits.Uint64(), Equals, uint64(111100000000), Commentf("%d", pool.LPUnits.Uint64()))
 		// We don't check pool.SynthUnits to not duplicate the calculation here,
 		// but we did check BalanceAsset, LPUnits, and totalSynthSupply, the
@@ -571,8 +571,8 @@ func (s *SwapVCURSuite) TestSynthSwap_RuneSynthRune(c *C) {
 		c.Check(pool.BalanceAsset.Uint64(), Equals, expBalanceAsset.Uint64(),
 			Commentf("Actual: %d Exp: %d", pool.BalanceAsset.Uint64(), expBalanceAsset.Uint64()))
 		// Note: Expected value updated after gas fee distribution change (85/10/5 split in v1.125.0)
-		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(112630288197),
-			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(112630288197)))
+		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(112783553876),
+			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(112783553876)))
 		c.Check(pool.LPUnits.Uint64(), Equals, uint64(111100000000), Commentf("%d", pool.LPUnits.Uint64()))
 		// We don't check pool.SynthUnits to not duplicate the calculation here,
 		// but we did check BalanceAsset, LPUnits, and totalSynthSupply, the
@@ -640,20 +640,18 @@ func (s *SwapVCURSuite) TestSynthSwap_AssetSynth(c *C) {
 	c.Assert(err, IsNil)
 	// Note: Expected values updated after DistributeMayaFund optimization changed fee routing
 	// Actual swap result is now higher due to different liquidity fee distribution
-	c.Check(amount.Uint64(), Equals, uint64(296944701624), Commentf("%d", amount.Uint64()))
+	c.Check(amount.Uint64(), Equals, uint64(198584447660), Commentf("%d", amount.Uint64()))
 	pool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	c.Check(pool.BalanceAsset.Uint64(), Equals, expBalanceAsset.Uint64(),
 		Commentf("Actual: %d Exp: %d", pool.BalanceAsset.Uint64(), expBalanceAsset.Uint64()))
-	// Note: Expected values updated after gas fee distribution change (85/10/5 split in v1.125.0)
-	// Note2: Expected values updated after GasRate-in-gas_rate_units merge
-	// The new distribution affects fee routing and pool balances
-	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(6701177857911),
-		Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(6701177857911)))
+	// Note: Fees now stay in pool during swaps (pre-v127 behavior restored in v128)
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(11111100000000),
+		Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(11111100000000)))
 	totalSynthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
-	c.Check(totalSynthSupply.Uint64(), Equals, uint64(296944701624),
-		Commentf("Actual: %d Exp: %d", totalSynthSupply.Uint64(), uint64(296944701624)))
+	c.Check(totalSynthSupply.Uint64(), Equals, uint64(198584447660),
+		Commentf("Actual: %d Exp: %d", totalSynthSupply.Uint64(), uint64(198584447660)))
 	pool.CalcUnits(mgr.GetVersion(), totalSynthSupply)
 	c.Check(pool.LPUnits.Uint64(), Equals, expLPUnits.Uint64(), Commentf("%d", pool.LPUnits.Uint64()))
 	// We don't check pool.SynthUnits to not duplicate the calculation here,

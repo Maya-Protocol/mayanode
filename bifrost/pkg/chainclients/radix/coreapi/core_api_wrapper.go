@@ -84,9 +84,13 @@ func (w *CoreApiWrapper) GetSingleTransactionAtStateVersion(stateVersion int64) 
 	sborFormatOptions.SetProgrammaticJson(&t)
 	req.SetSborFormatOptions(&sborFormatOptions)
 
-	// Set TransactionFormatOptions to ensure we get decompiled instructions and payload
-	// This ensures intent.GetInstructions() and notarizedTxn.GetPayloadHex() are populated
+	// Set TransactionFormatOptions to ensure we get decompiled instructions and payload.
+	// manifest and raw_notarized_transaction must be explicitly enabled so that
+	// intent.GetInstructions() and notarizedTxn.GetPayloadHex() are populated.
 	txFormatOptions := models.NewTransactionFormatOptions()
+	txFormatOptions.SetManifest(&t)
+	txFormatOptions.SetRawNotarizedTransaction(&t)
+	txFormatOptions.SetMessage(&t)
 	req.SetTransactionFormatOptions(txFormatOptions)
 
 	txnsResp, err := w.coreApiClient.Stream().Transactions().Post(ctx, req, nil)

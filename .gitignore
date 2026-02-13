@@ -103,3 +103,6 @@ dist/
 # Zcash test files
 test/zcash/export
 test/zcash/regtest
+
+# macOS-specific static libraries (local dev only)
+lib/darwin/

@@ -306,6 +306,7 @@ func (a *InsolvencyActor) stealFunds(config *types.OpConfig) types.OpResult {
 		var toAddress common.Address
 		toAddress, err = a.userAccount.GetAddress(a.chain) // To: Our user address
 		if err != nil {
+			a.userAccount.Release()
 			return types.OpResult{
 				Error:  fmt.Errorf("failed to get userAccount address: %w", err),
 				Finish: true,

@@ -95,13 +95,15 @@ func ExtractNetworkFeeFromSummary(feeSummary models.FeeSummaryable) (transaction
 		return 0, 0, cosmos.Uint{}, fmt.Errorf("fee summary is nil")
 	}
 
+	// Extract cost units
 	totalCostUnits := cosmos.ZeroUint()
-	if exec := feeSummary.GetExecutionCostUnitsConsumed(); exec != nil && *exec > 0 {
-		totalCostUnits = totalCostUnits.Add(cosmos.NewUint(uint64(*exec)))
+	if ptr := feeSummary.GetExecutionCostUnitsConsumed(); ptr != nil && *ptr > 0 {
+		totalCostUnits = totalCostUnits.Add(cosmos.NewUint(uint64(*ptr)))
 	}
-	if fin := feeSummary.GetFinalizationCostUnitsConsumed(); fin != nil && *fin > 0 {
-		totalCostUnits = totalCostUnits.Add(cosmos.NewUint(uint64(*fin)))
+	if ptr := feeSummary.GetFinalizationCostUnitsConsumed(); ptr != nil && *ptr > 0 {
+		totalCostUnits = totalCostUnits.Add(cosmos.NewUint(uint64(*ptr)))
 	}
+
 	if totalCostUnits.IsZero() {
 		return 0, 0, cosmos.Uint{}, fmt.Errorf("total cost units is zero")
 	}
@@ -125,7 +127,7 @@ func ExtractNetworkFeeFromSummary(feeSummary models.FeeSummaryable) (transaction
 		}
 		subunits, convErr := decimal.NonNegativeDecimalToUintSubunits(dec)
 		if convErr != nil {
-			return 0, 0, cosmos.Uint{}, fmt.Errorf("failed to convert decimal to uint subunits: %w", convErr)
+			return 0, 0, cosmos.Uint{}, fmt.Errorf("failed to convert decimal to uint subunits for %s: %w", *val, convErr)
 		}
 		totalFeeSubunits = totalFeeSubunits.Add(subunits)
 	}

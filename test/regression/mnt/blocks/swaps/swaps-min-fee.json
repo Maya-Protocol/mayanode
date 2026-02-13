@@ -431,26 +431,6 @@
     "begin_block_events": [],
     "end_block_events": [
       {
-        "amount": "247518625cacao",
-        "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "coin_spent"
-      },
-      {
-        "amount": "247518625cacao",
-        "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "type": "coin_received"
-      },
-      {
-        "amount": "247518625cacao",
-        "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "transfer"
-      },
-      {
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "message"
-      },
-      {
         "chain": "BTC",
         "coin": "500000 BTC.BTC",
         "emit_asset": "49006212717 MAYA.CACAO",
@@ -498,17 +478,17 @@
         "type": "outbound"
       },
       {
-        "amount": "51459134cacao",
+        "amount": "51449283cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "51459134cacao",
+        "amount": "51449283cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "51459134cacao",
+        "amount": "51449283cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -518,17 +498,17 @@
         "type": "message"
       },
       {
-        "amount": "1955410cacao",
+        "amount": "1945559cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "1955410cacao",
+        "amount": "1945559cacao",
         "receiver": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "type": "coin_received"
       },
       {
-        "amount": "1955410cacao",
+        "amount": "1945559cacao",
         "recipient": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -598,8 +578,8 @@
         "type": "message"
       },
       {
-        "BTC.BTC": "-51459134",
-        "bond_reward": "1955410",
+        "BTC.BTC": "-51449283",
+        "bond_reward": "1945559",
         "type": "rewards"
       }
     ],
@@ -737,7 +717,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "38B44A39C14E9BE3371A0E397656EBD67E1F8469BEE6B4EAFF0FDF3EB7F5C4FF",
+      "app_hash": "3AEA33B1A1417FE21BF1331B885DD3F8DC020B3DFDD45F0A4D486F6C618995F0",
       "last_results_hash": "FC9371B3EDF18863042C0C73A1335D4AA4C00BFCB1CF016D8CD80721171A245E",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -745,33 +725,13 @@
     "begin_block_events": [],
     "end_block_events": [
       {
-        "amount": "984970268cacao",
-        "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "coin_spent"
-      },
-      {
-        "amount": "984970268cacao",
-        "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "type": "coin_received"
-      },
-      {
-        "amount": "984970268cacao",
-        "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "transfer"
-      },
-      {
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "message"
-      },
-      {
         "chain": "MAYA",
         "coin": "100000000000 MAYA.CACAO",
-        "emit_asset": "979982 BTC.BTC",
+        "emit_asset": "979958 BTC.BTC",
         "from": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
         "id": "B34DC0331E90F7F1D5D0E2C2D509578C073964A97CC635728A75AE8B3773DE3B",
         "liquidity_fee": "9948",
-        "liquidity_fee_in_cacao": "984970268",
+        "liquidity_fee_in_cacao": "984994770",
         "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
         "pool": "BTC.BTC",
         "streaming_swap_count": "1",
@@ -783,22 +743,22 @@
       },
       {
         "coins": "14000 BTC.BTC",
-        "pool_deduct": "1413546249",
+        "pool_deduct": "1413719265",
         "tx_id": "B34DC0331E90F7F1D5D0E2C2D509578C073964A97CC635728A75AE8B3773DE3B",
         "type": "fee"
       },
       {
-        "amount": "1413546249cacao",
+        "amount": "1413719265cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "1413546249cacao",
+        "amount": "1413719265cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "1413546249cacao",
+        "amount": "1413719265cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -809,7 +769,7 @@
       },
       {
         "chain": "BTC",
-        "coin_amount": "965982",
+        "coin_amount": "965958",
         "coin_asset": "BTC.BTC",
         "coin_decimals": "0",
         "gas_rate": "10",
@@ -825,17 +785,17 @@
         "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
       },
       {
-        "amount": "984970268cacao",
+        "amount": "984994770cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "984970268cacao",
+        "amount": "984994770cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "984970268cacao",
+        "amount": "984994770cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -845,17 +805,17 @@
         "type": "message"
       },
       {
-        "amount": "787976214cacao",
+        "amount": "787995816cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "787976214cacao",
+        "amount": "787995816cacao",
         "receiver": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "type": "coin_received"
       },
       {
-        "amount": "787976214cacao",
+        "amount": "787995816cacao",
         "recipient": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -865,17 +825,17 @@
         "type": "message"
       },
       {
-        "amount": "98497027cacao",
+        "amount": "98499477cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "98497027cacao",
+        "amount": "98499477cacao",
         "receiver": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
         "type": "coin_received"
       },
       {
-        "amount": "98497027cacao",
+        "amount": "98499477cacao",
         "recipient": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -885,17 +845,17 @@
         "type": "message"
       },
       {
-        "amount": "49248513cacao",
+        "amount": "49249738cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "49248513cacao",
+        "amount": "49249738cacao",
         "receiver": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
         "type": "coin_received"
       },
       {
-        "amount": "49248513cacao",
+        "amount": "49249738cacao",
         "recipient": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -905,17 +865,17 @@
         "type": "message"
       },
       {
-        "amount": "9849703cacao",
+        "amount": "9849948cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "9849703cacao",
+        "amount": "9849948cacao",
         "receiver": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
         "type": "coin_received"
       },
       {
-        "amount": "9849703cacao",
+        "amount": "9849948cacao",
         "recipient": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -925,8 +885,8 @@
         "type": "message"
       },
       {
-        "BTC.BTC": "-984970268",
-        "bond_reward": "787976214",
+        "BTC.BTC": "-984994770",
+        "bond_reward": "787995816",
         "type": "rewards"
       }
     ],
@@ -1113,11 +1073,11 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "5FC1956E874A472C8BDC2B207714B8394B9796A3CCFEFEAFCBC032B4DE636D2C",
+      "data_hash": "96914C9E05DB6853C5DB711C64854DDDD6ABA7F9393C1C53F473597A3AA478E9",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "0684486302ED215D41094E0119FB6930101E52CFC9F913AF9F26623F11855956",
+      "app_hash": "91BE23131FFABEC4D9112DD2C53D032975D63406D9E4F7BBA8E6009FB1E6B604",
       "last_results_hash": "044E7A9CE7908BE2843CD6FC12E917F6086A679C639D1009D6241D0B5070089C",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -1129,17 +1089,17 @@
         "type": "rewards"
       },
       {
-        "amount": "1059906663cacao",
+        "amount": "1060036405cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "1059906663cacao",
+        "amount": "1060036405cacao",
         "receiver": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_received"
       },
       {
-        "amount": "1059906663cacao",
+        "amount": "1060036405cacao",
         "recipient": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -1151,14 +1111,14 @@
       {
         "asset": "BTC.BTC",
         "asset_amt": "10500",
-        "cacao_amt": "1059906663",
+        "cacao_amt": "1060036405",
         "transaction_count": "1",
         "type": "gas"
       }
     ],
     "txs": [
       {
-        "hash": "35F6E0D25CE1A6FAA528AFE783434F976F446D177EE4A4DC967F35BFA42F9A66",
+        "hash": "6A480A8F50FE8DE742BC350DC13021BA98ACEC79B444C344259E1D176AD3B5A4",
         "tx": {
           "auth_info": {
             "fee": {
@@ -1205,7 +1165,7 @@
                       "chain": "BTC",
                       "coins": [
                         {
-                          "amount": "965982",
+                          "amount": "965958",
                           "asset": "BTC.BTC",
                           "decimals": "8"
                         }
@@ -1230,13 +1190,13 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "hI+YpqykPSTiSaD4iuCO48UhGY2aaxfRbf51luYlCZ0SH4t973Po/UE5D4fKAWy4PxkrcnhMItGg+KtRDDh7+Q=="
+            "OguBCUks3kHCmuzIG3G96aH+aFEWNVp2kFKx/s3lNfRjAfIGPXHU2T6931g4lIl14m2Fgk6yYDtXZYH4YDSp1w=="
           ]
         },
         "result": {
           "code": 0,
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
-          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"B34DC0331E90F7F1D5D0E2C2D509578C073964A97CC635728A75AE8B3773DE3B\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"to\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"coin\",\"value\":\"965982 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"OUT:B34DC0331E90F7F1D5D0E2C2D509578C073964A97CC635728A75AE8B3773DE3B\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"B34DC0331E90F7F1D5D0E2C2D509578C073964A97CC635728A75AE8B3773DE3B\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"to\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"coin\",\"value\":\"965958 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"OUT:B34DC0331E90F7F1D5D0E2C2D509578C073964A97CC635728A75AE8B3773DE3B\"}]}]}]",
           "gas_wanted": "2000000",
           "gas_used": "250678",
           "events": [
@@ -1250,7 +1210,7 @@
               "type": "tx"
             },
             {
-              "signature": "hI+YpqykPSTiSaD4iuCO48UhGY2aaxfRbf51luYlCZ0SH4t973Po/UE5D4fKAWy4PxkrcnhMItGg+KtRDDh7+Q==",
+              "signature": "OguBCUks3kHCmuzIG3G96aH+aFEWNVp2kFKx/s3lNfRjAfIGPXHU2T6931g4lIl14m2Fgk6yYDtXZYH4YDSp1w==",
               "type": "tx"
             },
             {
@@ -1259,7 +1219,7 @@
             },
             {
               "chain": "BTC",
-              "coin": "965982 BTC.BTC",
+              "coin": "965958 BTC.BTC",
               "from": "bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk",
               "id": "0000000000000000000000000000000000000000000000000000000000000001",
               "in_tx_id": "B34DC0331E90F7F1D5D0E2C2D509578C073964A97CC635728A75AE8B3773DE3B",
@@ -1300,53 +1260,13 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "6B9F5044F3B65DBE2A0FDB3120BECE3B1757D4675CB2C8269A28ED00A49F2DB8",
+      "app_hash": "57AF9AFBF20DBF5695F01C5B164D8C4BB406EB20C121245792223516B5E05372",
       "last_results_hash": "B7FDC376944B81EDEED59C85720D832684E1541ACC06FA63EBFF70E88CB2D5C2",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
     "begin_block_events": [],
     "end_block_events": [
-      {
-        "amount": "980296049cacao",
-        "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "coin_spent"
-      },
-      {
-        "amount": "980296049cacao",
-        "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "type": "coin_received"
-      },
-      {
-        "amount": "980296049cacao",
-        "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "transfer"
-      },
-      {
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "message"
-      },
-      {
-        "amount": "900706904cacao",
-        "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "coin_spent"
-      },
-      {
-        "amount": "900706904cacao",
-        "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "type": "coin_received"
-      },
-      {
-        "amount": "900706904cacao",
-        "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "transfer"
-      },
-      {
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "message"
-      },
       {
         "chain": "ETH",
         "coin": "10000000 ETH.ETH",
@@ -1367,11 +1287,11 @@
       {
         "chain": "ETH",
         "coin": "96049406920 MAYA.CACAO",
-        "emit_asset": "914540 BTC.BTC",
+        "emit_asset": "914430 BTC.BTC",
         "from": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
         "id": "0000000000000000000000000000000000000000000000000000000000000003",
-        "liquidity_fee": "8921",
-        "liquidity_fee_in_cacao": "900706904",
+        "liquidity_fee": "8919",
+        "liquidity_fee_in_cacao": "900615204",
         "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
         "pool": "BTC.BTC",
         "streaming_swap_count": "1",
@@ -1383,22 +1303,22 @@
       },
       {
         "coins": "13999 BTC.BTC",
-        "pool_deduct": "1439817980",
+        "pool_deduct": "1440118810",
         "tx_id": "0000000000000000000000000000000000000000000000000000000000000003",
         "type": "fee"
       },
       {
-        "amount": "1439817980cacao",
+        "amount": "1440118810cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "1439817980cacao",
+        "amount": "1440118810cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "1439817980cacao",
+        "amount": "1440118810cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -1409,7 +1329,7 @@
       },
       {
         "chain": "BTC",
-        "coin_amount": "900541",
+        "coin_amount": "900431",
         "coin_asset": "BTC.BTC",
         "coin_decimals": "0",
         "gas_rate": "10",
@@ -1425,17 +1345,17 @@
         "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
       },
       {
-        "amount": "900706904cacao",
+        "amount": "900615204cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "900706904cacao",
+        "amount": "900615204cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "900706904cacao",
+        "amount": "900615204cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -1465,17 +1385,17 @@
         "type": "message"
       },
       {
-        "amount": "1504802363cacao",
+        "amount": "1504729003cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "1504802363cacao",
+        "amount": "1504729003cacao",
         "receiver": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "type": "coin_received"
       },
       {
-        "amount": "1504802363cacao",
+        "amount": "1504729003cacao",
         "recipient": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -1485,17 +1405,17 @@
         "type": "message"
       },
       {
-        "amount": "188100295cacao",
+        "amount": "188091125cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "188100295cacao",
+        "amount": "188091125cacao",
         "receiver": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
         "type": "coin_received"
       },
       {
-        "amount": "188100295cacao",
+        "amount": "188091125cacao",
         "recipient": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -1505,17 +1425,17 @@
         "type": "message"
       },
       {
-        "amount": "94050147cacao",
+        "amount": "94045562cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "94050147cacao",
+        "amount": "94045562cacao",
         "receiver": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
         "type": "coin_received"
       },
       {
-        "amount": "94050147cacao",
+        "amount": "94045562cacao",
         "recipient": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -1525,17 +1445,17 @@
         "type": "message"
       },
       {
-        "amount": "18810030cacao",
+        "amount": "18809113cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "18810030cacao",
+        "amount": "18809113cacao",
         "receiver": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
         "type": "coin_received"
       },
       {
-        "amount": "18810030cacao",
+        "amount": "18809113cacao",
         "recipient": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -1545,9 +1465,9 @@
         "type": "message"
       },
       {
-        "BTC.BTC": "-900706904",
+        "BTC.BTC": "-900615204",
         "ETH.ETH": "-980296049",
-        "bond_reward": "1504802363",
+        "bond_reward": "1504729003",
         "type": "rewards"
       }
     ],
@@ -1681,11 +1601,11 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "823222449C46CB19D261953C6943B4DE944792F198E9A37E5529873E25C23937",
+      "data_hash": "318AD619DB3C810FC75660FE575B736FC4BAE3644265D0B2E9A2B90404AC65D2",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "B806988FE353559A249FC8BD519B0BB8D919E431A9B5EACD6177F3D2F30436F1",
+      "app_hash": "B787E6CB2FE8AD211C603B7E155BB226B1E40A539AA67F86ECB0A71EDC60B819",
       "last_results_hash": "9191424DC37E602F7357505BCBAE790D68ABD69C901E82A316E55D7C6761A27B",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -1697,17 +1617,17 @@
         "type": "rewards"
       },
       {
-        "amount": "1079691437cacao",
+        "amount": "1079917054cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "1079691437cacao",
+        "amount": "1079917054cacao",
         "receiver": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_received"
       },
       {
-        "amount": "1079691437cacao",
+        "amount": "1079917054cacao",
         "recipient": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -1719,14 +1639,14 @@
       {
         "asset": "BTC.BTC",
         "asset_amt": "10500",
-        "cacao_amt": "1079691437",
+        "cacao_amt": "1079917054",
         "transaction_count": "1",
         "type": "gas"
       }
     ],
     "txs": [
       {
-        "hash": "C28F4B8B110F858C004095B6784E04050CF27FF007761AC3DDC9031FEF22859A",
+        "hash": "4E3F3F7C1BA4070F9669B7CCD98A962D1B605E7610488B4F7EA4764CE33517B3",
         "tx": {
           "auth_info": {
             "fee": {
@@ -1773,7 +1693,7 @@
                       "chain": "BTC",
                       "coins": [
                         {
-                          "amount": "900541",
+                          "amount": "900431",
                           "asset": "BTC.BTC",
                           "decimals": "0"
                         }
@@ -1798,13 +1718,13 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "OZuIKfw8d014RalvDEDwD3KgshJbF7/XZYvxv54EDW1ciil5jHAGudeuFUVU5wkIpaI/FEH9stIJ94CkOeVaXQ=="
+            "AWWLT3EvAgFa1biBFQtzHXk+1ZOeHhXQ6I5iSErwFzYiRU0qLfSDJTRR6edqBPWzpFQy8U+clCXinAtPzXT3Ug=="
           ]
         },
         "result": {
           "code": 0,
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
-          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000003\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000004\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"to\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"coin\",\"value\":\"900541 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"OUT:0000000000000000000000000000000000000000000000000000000000000003\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000003\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000004\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"to\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"coin\",\"value\":\"900431 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"OUT:0000000000000000000000000000000000000000000000000000000000000003\"}]}]}]",
           "gas_wanted": "2000000",
           "gas_used": "258522",
           "events": [
@@ -1818,7 +1738,7 @@
               "type": "tx"
             },
             {
-              "signature": "OZuIKfw8d014RalvDEDwD3KgshJbF7/XZYvxv54EDW1ciil5jHAGudeuFUVU5wkIpaI/FEH9stIJ94CkOeVaXQ==",
+              "signature": "AWWLT3EvAgFa1biBFQtzHXk+1ZOeHhXQ6I5iSErwFzYiRU0qLfSDJTRR6edqBPWzpFQy8U+clCXinAtPzXT3Ug==",
               "type": "tx"
             },
             {
@@ -1827,7 +1747,7 @@
             },
             {
               "chain": "BTC",
-              "coin": "900541 BTC.BTC",
+              "coin": "900431 BTC.BTC",
               "from": "bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk",
               "id": "0000000000000000000000000000000000000000000000000000000000000004",
               "in_tx_id": "0000000000000000000000000000000000000000000000000000000000000003",
@@ -1868,7 +1788,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "AD5F7A1F67AAB2F08AE6CFF5C1C1AA50F1BF1665984CB819553F7EAAE047493E",
+      "app_hash": "5174F65F9E496E692B9777A78159000E011F93DDBC7BB2A8C5F80F4C82B590A4",
       "last_results_hash": "E6443B4186FACBF08945276C2D5B2147ABFC3DB70555C1496B49BFB070F407E7",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -1876,33 +1796,13 @@
     "begin_block_events": [],
     "end_block_events": [
       {
-        "amount": "966786743cacao",
-        "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "coin_spent"
-      },
-      {
-        "amount": "966786743cacao",
-        "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "type": "coin_received"
-      },
-      {
-        "amount": "966786743cacao",
-        "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "transfer"
-      },
-      {
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "message"
-      },
-      {
         "chain": "MAYA",
         "coin": "100000000000 MAYA.CACAO",
-        "emit_asset": "943771 BTC~BTC",
+        "emit_asset": "943578 BTC~BTC",
         "from": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
         "id": "ACEAE2C988A08174ECDD46323C6BCD11569CB7643E7E339A9AD1A890AD6DB699",
-        "liquidity_fee": "9400",
-        "liquidity_fee_in_cacao": "966786743",
+        "liquidity_fee": "9396",
+        "liquidity_fee_in_cacao": "966577283",
         "memo": "=:BTC~BTC:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
         "pool": "BTC.BTC",
         "streaming_swap_count": "1",
@@ -1913,7 +1813,7 @@
         "type": "swap"
       },
       {
-        "amount": "943771",
+        "amount": "943578",
         "asset": "BTC~BTC",
         "asset_address": "",
         "cacao_address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
@@ -1922,7 +1822,7 @@
       },
       {
         "chain": "MAYA",
-        "coin": "943771 BTC~BTC",
+        "coin": "943578 BTC~BTC",
         "from": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "id": "0000000000000000000000000000000000000000000000000000000000000000",
         "in_tx_id": "ACEAE2C988A08174ECDD46323C6BCD11569CB7643E7E339A9AD1A890AD6DB699",
@@ -1931,17 +1831,17 @@
         "type": "outbound"
       },
       {
-        "amount": "966786743cacao",
+        "amount": "966577283cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "966786743cacao",
+        "amount": "966577283cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "966786743cacao",
+        "amount": "966577283cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -1951,17 +1851,17 @@
         "type": "message"
       },
       {
-        "amount": "773429395cacao",
+        "amount": "773261827cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "773429395cacao",
+        "amount": "773261827cacao",
         "receiver": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "type": "coin_received"
       },
       {
-        "amount": "773429395cacao",
+        "amount": "773261827cacao",
         "recipient": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -1971,17 +1871,17 @@
         "type": "message"
       },
       {
-        "amount": "96678674cacao",
+        "amount": "96657728cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "96678674cacao",
+        "amount": "96657728cacao",
         "receiver": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
         "type": "coin_received"
       },
       {
-        "amount": "96678674cacao",
+        "amount": "96657728cacao",
         "recipient": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -1991,17 +1891,17 @@
         "type": "message"
       },
       {
-        "amount": "48339337cacao",
+        "amount": "48328864cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "48339337cacao",
+        "amount": "48328864cacao",
         "receiver": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
         "type": "coin_received"
       },
       {
-        "amount": "48339337cacao",
+        "amount": "48328864cacao",
         "recipient": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -2011,17 +1911,17 @@
         "type": "message"
       },
       {
-        "amount": "9667867cacao",
+        "amount": "9665773cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "9667867cacao",
+        "amount": "9665773cacao",
         "receiver": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
         "type": "coin_received"
       },
       {
-        "amount": "9667867cacao",
+        "amount": "9665773cacao",
         "recipient": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -2031,8 +1931,8 @@
         "type": "message"
       },
       {
-        "BTC.BTC": "-966786743",
-        "bond_reward": "773429395",
+        "BTC.BTC": "-966577283",
+        "bond_reward": "773261827",
         "type": "rewards"
       }
     ],

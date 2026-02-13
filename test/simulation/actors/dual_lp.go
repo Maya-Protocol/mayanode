@@ -132,9 +132,8 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 		mayaAccAddress, err := mayaAddress.AccAddress()
 		if err != nil {
 			a.Log().Error().Err(err).Msg("failed to get maya acc address")
-			return OpResult{
-				Continue: false,
-			}
+			user.Release()
+			continue
 		}
 
 		// set acquired account and amounts in state context

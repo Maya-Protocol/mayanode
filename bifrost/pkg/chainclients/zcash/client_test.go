@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -707,19 +706,23 @@ func (s *ZcashSuite) TestExtractShieldedMemoSaplingSuccess(c *C) {
 	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(1))
 }
 
-func (s *ZcashSuite) TestExtractShieldedMemoOrchardFallback(c *C) {
-	var saplingCalls, orchardCalls int
+func (s *ZcashSuite) TestExtractShieldedMemoSaplingFallback(c *C) {
+	var calls []string
 
 	restoreDecrypt := stubDecryptors(
-		func([]byte, []byte, uint32, zec.Network) (string, error) {
-			saplingCalls++
-			return "", errors.New("bad ciphertext")
-		},
 		func(txBytes, ivk []byte, height uint32, network zec.Network) (string, error) {
-			orchardCalls++
+			calls = append(calls, "sapling")
 			c.Assert(len(txBytes) > 0, Equals, true)
 			c.Assert(len(ivk) > 0, Equals, true)
-			return "orchard decrypt should not run when sapling note detected but memo decrypt failed", nil
+			c.Assert(height, Equals, uint32(202))
+			return "  memo-from-sapling  ", nil
+		},
+		func(txBytes, ivk []byte, height uint32, network zec.Network) (string, error) {
+			calls = append(calls, "orchard")
+			c.Assert(len(txBytes) > 0, Equals, true)
+			c.Assert(len(ivk) > 0, Equals, true)
+			c.Assert(height, Equals, uint32(202))
+			return "", nil
 		},
 	)
 	defer restoreDecrypt()
@@ -745,12 +748,10 @@ func (s *ZcashSuite) TestExtractShieldedMemoOrchardFallback(c *C) {
 	}
 
 	memo, err := s.client.extractShieldedMemo(&tx, 202)
-	c.Assert(err, NotNil)
-	c.Assert(strings.Contains(err.Error(), "fail to decrypt sapling memo: shielded memo decrypt failed: bad ciphertext"), Equals, true)
-	c.Assert(memo, Equals, "")
-	c.Assert(saplingCalls, Equals, 1)
-	c.Assert(orchardCalls, Equals, 0)
-	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(1))
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, "memo-from-sapling")
+	c.Assert(calls, DeepEquals, []string{"orchard", "sapling"})
+	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(2))
 }
 
 func (s *ZcashSuite) TestExtractShieldedMemoTrialLimit(c *C) {

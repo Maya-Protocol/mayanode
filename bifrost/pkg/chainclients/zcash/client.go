@@ -222,30 +222,11 @@ func NewClient(
 func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency, exInfoDispatcher stypes.ExInfoDispatcher) {
 	c.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
-	// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
-	c.migrateLegacyObservedTxHeights()
 	c.tssKeySigner.Start()
 	c.logger.Info().Msgf("Starting ZCASH blockscanner")
 	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
-}
-
-// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
-func (c *Client) migrateLegacyObservedTxHeights() {
-	if c.temporalStorage != nil {
-		currentHeight, err := c.GetHeight()
-		if err != nil || currentHeight <= 0 {
-			currentHeight = c.blockScanner.PreviousHeight()
-		}
-		if currentHeight > 0 {
-			if migrated, err := c.temporalStorage.MigrateLegacyObservedTxHeights(currentHeight); err != nil {
-				c.logger.Warn().Err(err).Msg("fail to migrate legacy observed tx entries")
-			} else if migrated > 0 {
-				c.logger.Info().Int("count", migrated).Msg("migrated legacy observed tx entries")
-			}
-		}
-	}
 }
 
 // Stop stops the block scanner
@@ -1190,16 +1171,6 @@ func (zc *Client) ignoreShieldedTx(tx *rpc.TxVerbose, height int64) (bool, strin
 		}
 	}
 	if hasInbound {
-		zc.logger.Debug().Msgf(
-			"shielded tx accepted as inbound, memo: %s",
-			func() string {
-				memo, err := zc.getMemo(tx, height, false)
-				if err != nil {
-					return fmt.Sprintf("memo error: %s", err.Error())
-				}
-				return memo
-			}(),
-		)
 		return false, ""
 	}
 	return true, "shielded tx without asgard vout"
@@ -1378,20 +1349,20 @@ func (c *Client) extractShieldedMemo(tx *rpc.TxVerbose, height int64) (string, e
 		return "", fmt.Errorf("fail to decode tx hex: %w", err)
 	}
 
-	// Try Sapling decryption first
-	if tx.HasSapling() {
-		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedSaplingIVKBytes, decryptSaplingMemo); err != nil {
-			return "", fmt.Errorf("fail to decrypt sapling memo: %w", err)
+	// Try Orchard decryption first
+	if tx.HasOrchard() {
+		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedOrchardIVKBytes, decryptOrchardMemo); err != nil {
+			return "", fmt.Errorf("fail to decrypt orchard memo: %w", err)
 		} else if memo != "" {
 			memo = strings.TrimSpace(memo)
 			return memo, nil
 		}
 	}
 
-	// Try Orchard if Sapling didn't work
-	if tx.HasOrchard() {
-		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedOrchardIVKBytes, decryptOrchardMemo); err != nil {
-			return "", fmt.Errorf("fail to decrypt orchard memo: %w", err)
+	// Try Sapling if Orchard didn't work
+	if tx.HasSapling() {
+		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedSaplingIVKBytes, decryptSaplingMemo); err != nil {
+			return "", fmt.Errorf("fail to decrypt sapling memo: %w", err)
 		} else if memo != "" {
 			memo = strings.TrimSpace(memo)
 			return memo, nil

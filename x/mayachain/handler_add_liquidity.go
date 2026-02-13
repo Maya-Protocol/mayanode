@@ -53,6 +53,8 @@ func (h AddLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resu
 func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
+		return h.validateV128(ctx, msg, version)
 	case version.GTE(semver.MustParse("1.127.0")): // zoly/guard-out-memo-len
 		return h.validateV127(ctx, msg, version)
 	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
@@ -74,17 +76,12 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 	}
 }
 
-func (h AddLiquidityHandler) validateV127(ctx cosmos.Context, msg MsgAddLiquidity, version semver.Version) error {
-	// check if it is an addition to Savers & if saver deposits are enabled
-	saverDepositDisabled, err := h.mgr.Keeper().GetMimir(ctx, constants.SaverDepositDisabled.String())
-	if saverDepositDisabled < 0 || err != nil {
-		saverDepositDisabled = 0
-	}
-	if saverDepositDisabled != 0 && msg.Asset.IsSyntheticAsset() {
-		ctx.Logger().Info("Saver deposits are disabled", "msg", msg)
-		return errors.New("saver deposits are disabled")
+func (h AddLiquidityHandler) validateV128(ctx cosmos.Context, msg MsgAddLiquidity, version semver.Version) error {
+	if msg.Asset.IsSyntheticAsset() {
+		return errSaversNotSupported
 	}
 
+	var err error
 	if !msg.Tx.ID.IsBlank() { // don't validate tx if internal txn
 		if err = msg.ValidateBasicVersioned(version); err != nil {
 			ctx.Logger().Error(err.Error())
@@ -423,7 +420,7 @@ func (h AddLiquidityHandler) swapV110(ctx cosmos.Context, msg MsgAddLiquidity) e
 	msg.Tx.Memo = memo
 
 	// Get streaming swaps interval to use for native -> synth swap
-	ssInterval := h.mgr.Keeper().GetConfigInt64(ctx, constants.SaversStreamingSwapsInterval)
+	ssInterval := h.mgr.Keeper().GetConfigInt64(ctx, constants.SynthsStreamingSwapsInterval)
 	if ssInterval <= 0 {
 		ssInterval = 0
 	}

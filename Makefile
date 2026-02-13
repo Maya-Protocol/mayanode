@@ -39,17 +39,36 @@ ldflags = -X gitlab.com/mayachain/mayanode/constants.Version=$(VERSION) \
 TEST_PATHS=$(shell go list ./... | grep -v bifrost/tss/go-tss) # Skip compute-intensive tests by default
 TEST_DIR?=${TEST_PATHS}
 
-# check kernel to set CGO_VARS
+# Static library linking - libraries are compiled directly into the binary
+# lib/ contains Linux libraries (for CI), lib/darwin/ contains macOS libraries (for local dev)
 KERNEL_NAME = $(shell uname)
-ZEC_DIR?=${PWD}/lib
-LIB_DIR:=${PWD}/lib
+LIB_DIR ?= ${PWD}/lib
+ZEC_SIM_LIB := $(LIB_DIR)/sim/libzec.a
+
+ifeq ($(KERNEL_NAME), Darwin)
+	# macOS: use darwin/ subdirectory if it exists, otherwise fall back to main lib/
+	DARWIN_LIB_DIR:=$(LIB_DIR)/darwin
+	ZEC_LIB:=$(shell if [ -f $(DARWIN_LIB_DIR)/libzec.a ]; then echo $(DARWIN_LIB_DIR)/libzec.a; else echo $(LIB_DIR)/libzec.a; fi)
+	RADIX_LIB:=$(shell if [ -f $(DARWIN_LIB_DIR)/libradix_engine_toolkit_uniffi.a ]; then echo $(DARWIN_LIB_DIR)/libradix_engine_toolkit_uniffi.a; else echo $(LIB_DIR)/libradix_engine_toolkit_uniffi.a; fi)
+else
+	# Linux:
+	# ZEC static lib to link into CGO binaries.
+	# Default is the repo copy, but Docker/CI can override (e.g. `ZEC_LIB=/usr/lib/libzec.a`).
+	ZEC_LIB ?= $(LIB_DIR)/libzec.a
+	# Use main lib/ for radix
+	RADIX_LIB:=$(LIB_DIR)/libradix_engine_toolkit_uniffi.a
+endif
 
 ifeq ($(KERNEL_NAME), Linux)
-	CGO_VARS=CGO_LDFLAGS="-L$(LIB_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec" LD_LIBRARY_PATH="$(LIB_DIR)" CGO_ENABLED=1
-    LIB_EXT=so
+	# Static linking with --allow-multiple-definition to handle duplicate Rust std symbols
+	CGO_VARS=CGO_LDFLAGS="-static-libgcc -static-libstdc++ -Wl,--allow-multiple-definition $(ZEC_LIB) $(RADIX_LIB) -lm -ldl -lpthread" CGO_ENABLED=1
+	CGO_VARS_SIM=CGO_LDFLAGS="-static-libgcc -static-libstdc++ -Wl,--allow-multiple-definition $(ZEC_SIM_LIB) $(RADIX_LIB) -lm -ldl -lpthread" CGO_ENABLED=1
 else ifeq ($(KERNEL_NAME), Darwin)
-	CGO_VARS=CGO_LDFLAGS="-L$(LIB_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec -w" DYLD_LIBRARY_PATH="$(LIB_DIR)" CGO_ENABLED=1
-    LIB_EXT=dylib
+	# macOS static linking flags:
+	# -Wl,-no_warn_duplicate_libraries: suppress duplicate library warnings from CGO flag propagation
+	# -Wl,-w: suppress all linker warnings (including macOS version mismatch from pre-built libs)
+	CGO_VARS=CGO_LDFLAGS="-Wl,-no_warn_duplicate_libraries -Wl,-w $(ZEC_LIB) $(RADIX_LIB)" CGO_ENABLED=1
+	CGO_VARS_SIM=CGO_LDFLAGS="-Wl,-no_warn_duplicate_libraries -Wl,-w $(ZEC_SIM_LIB) $(RADIX_LIB)" CGO_ENABLED=1
 else
 	@echo "Invalid kernel, can't set CGO_VARS"
 endif
@@ -141,7 +160,7 @@ openapi:
 # Ensure prebuilt lib exists in selected directory
 .PHONY: zec-ensure-lib
 zec-ensure-lib:
-	@test -f $(ZEC_DIR)/libzec.$(LIB_EXT) || { echo "Missing $(ZEC_DIR)/libzec.$(LIB_EXT). Run: cd chain/zec && ./build.sh -t go"; exit 1; }
+	@test -f "$(ZEC_LIB)" || { echo "Missing ZEC library: $(ZEC_LIB). Run: make zec-bindings"; exit 1; }
 
 build: protob zec-ensure-lib
 	@${CGO_VARS} go build ${BUILD_FLAGS} ${BINARIES}
@@ -152,6 +171,36 @@ install: protob zec-ensure-lib
 tools:
 	${CGO_VARS} go install -tags ${TAG} ./tools/generate
 	${CGO_VARS} go install -tags ${TAG} ./tools/pubkey2address
+
+# ------------------------------ Chain Bindings ------------------------------
+
+.PHONY: zec-bindings xrd-bindings bindings-all verify-chain-bindings
+
+zec-bindings:
+	$(MAKE) -C chain/zec static-lib
+
+xrd-bindings:
+	$(MAKE) -C chain/xrd static-lib
+
+bindings-all: zec-bindings xrd-bindings
+
+verify-chain-bindings:
+	@echo "Verifying chain bindings match static libraries..."
+	@echo "--- Verifying ZEC source hash ---"
+	@cd chain/zec && HASH=$$(find src -name "*.rs" -type f | sort | xargs sha256sum | sha256sum | cut -d' ' -f1) && \
+		EXPECTED=$$(cat ../../lib/libzec.a.source-hash) && \
+		if [ "$$HASH" != "$$EXPECTED" ]; then \
+			echo "ERROR: ZEC source hash mismatch!"; \
+			echo "  Current:  $$HASH"; \
+			echo "  Expected: $$EXPECTED"; \
+			echo "  Run 'make zec-bindings' to rebuild"; \
+			exit 1; \
+		fi && echo "ZEC source hash verified: $$HASH"
+	@echo "--- Running ZEC contract version test ---"
+	@${CGO_VARS} go test -v -count=1 -run TestBindingContractVersion ./chain/zec/go/zec/...
+	@echo "--- Running XRD contract version test ---"
+	@${CGO_VARS} go test -v -count=1 -run TestBindingContractVersion ./chain/xrd/go/xrd/...
+	@echo "Chain bindings verified!"
 
 # ------------------------------ Gitlab CI ------------------------------
 
@@ -244,7 +293,7 @@ build-simulation:
 
 # internal target used in docker build
 _build-test-simulation:
-	@${CGO_VARS} go build -ldflags '$(ldflags)' -tags mocknet -o /simtest/simtest ./test/simulation/cmd
+	@${CGO_VARS_SIM} go build -ldflags '$(ldflags)' -tags mocknet -o /simtest/simtest ./test/simulation/cmd
 
 # internal target used in test run
 _test-simulation:
@@ -320,10 +369,10 @@ test-regression-coverage:
 
 # internal target used in docker build - version pinned for consistent app hashes
 _build-test-regression:
-	@go install -ldflags '$(ldflags)' -tags=mocknet,regtest ./cmd/mayanode
-	@go build -ldflags '$(ldflags) -X gitlab.com/mayachain/mayanode/constants.Version=1.999.0' \
+	@${CGO_VARS} go install -ldflags '$(ldflags)' -tags=mocknet,regtest ./cmd/mayanode
+	@${CGO_VARS} go build -ldflags '$(ldflags) -X gitlab.com/mayachain/mayanode/constants.Version=1.999.0' \
 		-cover -tags=mocknet,regtest -o /regtest/cover-mayanode ./cmd/mayanode
-	@go build -ldflags '$(ldflags) -X gitlab.com/mayachain/mayanode/constants.Version=1.999.0' \
+	@${CGO_VARS} go build -ldflags '$(ldflags) -X gitlab.com/mayachain/mayanode/constants.Version=1.999.0' \
 		-tags mocknet -o /regtest/regtest ./test/regression/cmd
 
 # internal target used in test run

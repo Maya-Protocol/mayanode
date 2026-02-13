@@ -230,13 +230,13 @@ func (c *Client) FundFromFaucet() error {
 	}
 	// Use full 33-byte compressed secp256k1 key (including prefix byte)
 	retPubKey := ret.PublicKeySecp256k1{Value: pubKeyBytes}
-	accountAddress, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, c.network.Id)
+	accountAddress, err := ret.AddressPreallocatedAccountAddressFromPublicKey(retPubKey, c.network.Id)
 	if err != nil {
 		return fmt.Errorf("failed to derive account address: %w", err)
 	}
 
 	// Build faucet manifest using ManifestBuilder convenience methods
-	builder := ret.NewManifestBuilder()
+	builder := ret.NewManifestV1Builder()
 	builder, err = builder.FaucetLockFee()
 	if err != nil {
 		return fmt.Errorf("failed to add faucet_lock_fee to manifest: %w", err)
@@ -263,7 +263,7 @@ func (c *Client) FundFromFaucet() error {
 	manifest := builder.Build(c.network.Id)
 
 	// Submit the faucet transaction
-	header := ret.TransactionHeader{
+	header := ret.TransactionHeaderV1{
 		NetworkId:           c.network.Id,
 		StartEpochInclusive: StartEpochInclusive,
 		EndEpochExclusive:   EndEpochExclusive,
@@ -274,8 +274,8 @@ func (c *Client) FundFromFaucet() error {
 	}
 	c.nextNonce++ // Increment nonce for next transaction
 
-	intent := ret.NewIntent(header, manifest, ret.MessageNone{})
-	signedIntent := ret.NewSignedIntent(intent, []ret.SignatureWithPublicKey{})
+	intent := ret.NewIntentV1(header, manifest, ret.MessageV1None{})
+	signedIntent := ret.NewSignedTransactionIntentV1(intent, []ret.SignatureWithPublicKeyV1{})
 
 	signedIntentHash, err := signedIntent.Hash()
 	if err != nil {
@@ -288,8 +288,8 @@ func (c *Client) FundFromFaucet() error {
 	}
 	signature := retPrivKey.SignToSignature(signedIntentHash.AsHash())
 
-	notarizedTransaction := ret.NewNotarizedTransaction(signedIntent, signature)
-	notarizedTransactionBytes, err := notarizedTransaction.Compile()
+	notarizedTransaction := ret.NewNotarizedTransactionV1(signedIntent, signature)
+	notarizedTransactionBytes, err := notarizedTransaction.ToPayloadBytes()
 	if err != nil {
 		return fmt.Errorf("failed to compile faucet transaction: %w", err)
 	}
@@ -424,7 +424,7 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 
 	// Check if this is a Maya router deposit (memo starts with +, =, or trade+)
 	// If so, build a router deposit manifest instead of a simple transfer
-	var manifest *ret.TransactionManifest
+	var manifest *ret.TransactionManifestV1
 	if strings.HasPrefix(tx.Memo, "+") || strings.HasPrefix(tx.Memo, "=") || strings.HasPrefix(tx.Memo, "trade+") {
 		// Maya router deposit
 		manifest, err = c.buildMayaRouterDepositManifest(token.Address, tx.ToAddress.String(), decimalAmount, tx.Memo)
@@ -442,7 +442,7 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 		return nil, fmt.Errorf("failed to get public key bytes: %w", err)
 	}
 	retPubKey := ret.PublicKeySecp256k1{Value: pubKeyBytes}
-	header := ret.TransactionHeader{
+	header := ret.TransactionHeaderV1{
 		NetworkId:           c.network.Id,
 		StartEpochInclusive: StartEpochInclusive,
 		EndEpochExclusive:   EndEpochExclusive,
@@ -454,11 +454,11 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 	c.nextNonce++ // Increment nonce for next transaction
 
 	// Create intent
-	message := ret.MessagePlainText{Value: ret.PlainTextMessage{Message: ret.MessageContentStr{Value: tx.Memo}}}
-	intent := ret.NewIntent(header, manifest, message)
+	message := ret.MessageV1PlainText{Value: ret.PlainTextMessageV1{Message: ret.MessageContentV1Str{Value: tx.Memo}}}
+	intent := ret.NewIntentV1(header, manifest, message)
 
 	// Create signed intent (no pre-signatures needed, notary will sign)
-	signedIntent := ret.NewSignedIntent(intent, []ret.SignatureWithPublicKey{})
+	signedIntent := ret.NewSignedTransactionIntentV1(intent, []ret.SignatureWithPublicKeyV1{})
 
 	// Get signed intent hash for notary signature
 	signedIntentHash, err := signedIntent.Hash()
@@ -474,10 +474,10 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 	signature := retPrivKey.SignToSignature(signedIntentHash.AsHash())
 
 	// Create notarized transaction
-	notarizedTransaction := ret.NewNotarizedTransaction(signedIntent, signature)
+	notarizedTransaction := ret.NewNotarizedTransactionV1(signedIntent, signature)
 
 	// Compile to bytes
-	notarizedTransactionBytes, err := notarizedTransaction.Compile()
+	notarizedTransactionBytes, err := notarizedTransaction.ToPayloadBytes()
 	if err != nil {
 		return nil, fmt.Errorf("failed to compile transaction: %w", err)
 	}
@@ -509,7 +509,7 @@ func (c *Client) getVaultAddress() (*ret.Address, error) {
 
 	// Derive Radix virtual account address from pubkey
 	retPubKey := ret.PublicKeySecp256k1{Value: rawPubKeyBytes}
-	vaultAddr, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, c.network.Id)
+	vaultAddr, err := ret.AddressPreallocatedAccountAddressFromPublicKey(retPubKey, c.network.Id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to derive vault address: %w", err)
 	}
@@ -539,14 +539,14 @@ func (c *Client) GetRouterVaultBalance(vaultPubKey common.PubKey) (cosmos.Uint, 
 	return decimal.DecimalSubunitsToMayaRoundingDown(subunits), nil
 }
 
-func (c *Client) buildMayaRouterDepositManifest(resourceAddress, routerAddress string, amount *ret.Decimal, memo string) (*ret.TransactionManifest, error) {
+func (c *Client) buildMayaRouterDepositManifest(resourceAddress, routerAddress string, amount *ret.Decimal, memo string) (*ret.TransactionManifestV1, error) {
 	// Get sender's account address
 	pubKeyBytes, err := c.pubKey.Bytes()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get public key bytes: %w", err)
 	}
 	retPubKey := ret.PublicKeySecp256k1{Value: pubKeyBytes}
-	senderAddress, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, c.network.Id)
+	senderAddress, err := ret.AddressPreallocatedAccountAddressFromPublicKey(retPubKey, c.network.Id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to derive sender address: %w", err)
 	}
@@ -567,7 +567,7 @@ func (c *Client) buildMayaRouterDepositManifest(resourceAddress, routerAddress s
 	}
 
 	// Build manifest using ManifestBuilder with FaucetLockFee convenience method
-	builder := ret.NewManifestBuilder()
+	builder := ret.NewManifestV1Builder()
 
 	// Use FaucetLockFee() convenience method - pay fees from faucet
 	builder, err = builder.FaucetLockFee()
@@ -612,14 +612,14 @@ func (c *Client) buildMayaRouterDepositManifest(resourceAddress, routerAddress s
 	return manifest, nil
 }
 
-func (c *Client) buildTransferManifest(resourceAddress, recipientAddress string, amount *ret.Decimal) (*ret.TransactionManifest, error) {
+func (c *Client) buildTransferManifest(resourceAddress, recipientAddress string, amount *ret.Decimal) (*ret.TransactionManifestV1, error) {
 	// Get sender's account address
 	pubKeyBytes, err := c.pubKey.Bytes()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get public key bytes: %w", err)
 	}
 	retPubKey := ret.PublicKeySecp256k1{Value: pubKeyBytes}
-	senderAddress, err := ret.AddressVirtualAccountAddressFromPublicKey(retPubKey, c.network.Id)
+	senderAddress, err := ret.AddressPreallocatedAccountAddressFromPublicKey(retPubKey, c.network.Id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to derive sender address: %w", err)
 	}
@@ -635,7 +635,7 @@ func (c *Client) buildTransferManifest(resourceAddress, recipientAddress string,
 	}
 
 	// Build manifest for simple transfer
-	builder := ret.NewManifestBuilder()
+	builder := ret.NewManifestV1Builder()
 
 	// Use FaucetLockFee() convenience method - pay fees from faucet
 	builder, err = builder.FaucetLockFee()
@@ -680,7 +680,7 @@ func (c *Client) buildTransferManifest(resourceAddress, recipientAddress string,
 
 func (c *Client) BroadcastTx(signed []byte) (string, error) {
 	// Decompile transaction to get intent hash
-	notarizedTransaction, err := ret.NotarizedTransactionDecompile(signed)
+	notarizedTransaction, err := ret.NotarizedTransactionV1FromPayloadBytes(signed)
 	if err != nil {
 		return "", fmt.Errorf("failed to decompile transaction: %w", err)
 	}

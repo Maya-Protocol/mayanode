@@ -41,11 +41,11 @@ cd chain/zec
 
 This builds:
 
-- **Production** (`lib/libzec.so|.dylib`): `ZEC_FEATURES="uniffi"`.
-- **Simulation** (`lib/sim/libzec.so|.dylib`): `ZEC_FEATURES="uniffi shielded"`.
+- **Production** (`lib/libzec.a`): `ZEC_FEATURES="uniffi"`.
+- **Simulation** (`lib/sim/libzec.a`): `ZEC_FEATURES="uniffi shielded"`.
 - **E2E test** (kept in `target/release`, runs Docker integration tests): `ZEC_FEATURES="e2e"`; skip with `SKIP_E2E=1`.
 
-The helper regenerates the UniFFI bindings, copies the shared objects into `lib/` or `lib/sim/`, and runs the Go unit tests with the correct `LD_LIBRARY_PATH`/`DYLD_LIBRARY_PATH`.
+The helper regenerates the UniFFI bindings, copies the static libraries into `lib/` or `lib/sim/`, and runs the Go unit tests with explicit CGO link flags.
 
 ### Custom builds
 

@@ -1,18 +1,15 @@
 package utxo
 
 import (
-  "github.com/btcsuite/btcd/wire"
-  "github.com/btcsuite/btcd/chaincfg/chainhash"
-
-  {{- range $chain, $pkg := . }}
-  {{ $chain }}wire "{{ $pkg }}/wire"
-  {{ $chain }}chainhash "{{ $pkg }}/chaincfg/chainhash"
-  {{- end }}
+	btcchainhash "github.com/btcsuite/btcd/chaincfg/chainhash"
+	btcwire "github.com/btcsuite/btcd/wire"
+	dashchainhash "gitlab.com/mayachain/dashd-go/chaincfg/chainhash"
+	dashwire "gitlab.com/mayachain/dashd-go/wire"
 )
 
 {{- range $chain, $pkg := . }}
 
-func wireTo{{ ToUpper $chain }}(tx *wire.MsgTx) *{{ $chain }}wire.MsgTx {
+func wireTo{{ ToUpper $chain }}(tx *btcwire.MsgTx) *{{ $chain }}wire.MsgTx {
 	txc := &{{ $chain }}wire.MsgTx{
 		Version:  tx.Version,
 		LockTime: tx.LockTime,
@@ -41,27 +38,27 @@ func wireTo{{ ToUpper $chain }}(tx *wire.MsgTx) *{{ $chain }}wire.MsgTx {
 	return txc
 }
 
-func {{ $chain }}ToWire(txc *{{ $chain }}wire.MsgTx) *wire.MsgTx {
-	tx := &wire.MsgTx{
+func {{ $chain }}ToWire(txc *{{ $chain }}wire.MsgTx) *btcwire.MsgTx {
+	tx := &btcwire.MsgTx{
 		Version:  txc.Version,
 		LockTime: txc.LockTime,
 	}
 	for _, rtx := range txc.TxIn {
-		txi := &wire.TxIn{
-			PreviousOutPoint: wire.OutPoint{
-				Hash:  chainhash.Hash(rtx.PreviousOutPoint.Hash),
+		txi := &btcwire.TxIn{
+			PreviousOutPoint: btcwire.OutPoint{
+				Hash:  btcchainhash.Hash(rtx.PreviousOutPoint.Hash),
 				Index: rtx.PreviousOutPoint.Index,
 			},
 			SignatureScript: rtx.SignatureScript,
 {{- if ne $chain "bch" }}
-			Witness:         wire.TxWitness(rtx.Witness),
+			Witness:         btcwire.TxWitness(rtx.Witness),
 {{- end }}
 			Sequence:        rtx.Sequence,
 		}
 		tx.TxIn = append(tx.TxIn, txi)
 	}
 	for _, stx := range txc.TxOut {
-		txo := &wire.TxOut{
+		txo := &btcwire.TxOut{
 			Value:    stx.Value,
 			PkScript: stx.PkScript,
 		}

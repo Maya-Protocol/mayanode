@@ -350,29 +350,6 @@ func (s *QuerierSuite) TestQueryLiquidityProviders(c *C) {
 	var lps LiquidityProviders
 	c.Assert(json.Unmarshal(result, &lps), IsNil)
 	c.Assert(lps, HasLen, 1)
-
-	req = abci.RequestQuery{
-		Data:   nil,
-		Path:   query.QuerySavers.Key,
-		Height: s.ctx.BlockHeight(),
-		Prove:  false,
-	}
-
-	s.k.SetLiquidityProvider(s.ctx, LiquidityProvider{
-		Asset:              common.BNBAsset.GetSyntheticAsset(),
-		CacaoAddress:       GetRandomBNBAddress(),
-		AssetAddress:       GetRandomBaseAddress(),
-		LastAddHeight:      1024,
-		LastWithdrawHeight: 0,
-		Units:              cosmos.NewUint(10),
-	})
-
-	// Query Savers from SaversPool
-	result, err = s.querier(s.ctx, []string{query.QuerySavers.Key, "BNB.BNB"}, req)
-	c.Assert(err, IsNil)
-	var savers LiquidityProviders
-	c.Assert(json.Unmarshal(result, &savers), IsNil)
-	c.Assert(lps, HasLen, 1)
 }
 
 func (s *QuerierSuite) TestQueryTxInVoter(c *C) {

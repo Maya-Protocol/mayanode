@@ -300,7 +300,8 @@ func (a *ZECShieldedSwapActor) swap(config *OpConfig) OpResult {
 	a.toAddress, err = a.account.GetAddress(a.to.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get 'to' chain address")
-		return OpResult{Continue: false}
+		a.account.Release()
+		return OpResult{Finish: true, Error: err}
 	}
 
 	// Skip simulation if the final memo would be too long

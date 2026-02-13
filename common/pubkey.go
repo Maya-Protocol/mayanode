@@ -215,7 +215,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 			return NoAddress, fmt.Errorf("%v key type not supported, only secp256k1 and ed25519 are supported for now", pk.Type())
 		}
 
-		addr, err := ret.DeriveVirtualAccountAddressFromPublicKey(radixPk, networkId)
+		addr, err := ret.DerivePreallocatedAccountAddressFromPublicKey(radixPk, networkId)
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}

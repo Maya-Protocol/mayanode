@@ -239,7 +239,7 @@ params:
   destination: {{ addr_maya_fox }}
   amount: ${SWAP_IN_1}
 asserts:
-  - .expected_amount_out == "2282558"
+  - .expected_amount_out == "2281297"
   - .fees.total_bps == 434
 ---
 type: tx-deposit
@@ -257,7 +257,7 @@ endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
 asserts:
   - .|length == 2
   - .[0].asset == "BTC~BTC"
-  - .[0].units == "7282558"
+  - .[0].units == "7281297"
   - .[0].owner == "{{ addr_maya_fox }}"
   - .[1].asset == "ETH~ETH"
   - .[1].units == "20750891" # 0.2 ETH remaining
@@ -272,7 +272,7 @@ params:
   amount: ${SWAP_IN_2}
   streaming_interval: 1
 asserts:
-  - .expected_amount_out == "2236176"
+  - .expected_amount_out == "2234896"
   - .fees.total_bps == 107
 ---
 type: tx-deposit
@@ -304,7 +304,7 @@ endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
 asserts:
   - .|length == 1
   - .[0].asset == "BTC~BTC"
-  - .[0].units == "9428371"
+  - .[0].units == "9425899"
   - .[0].owner == "{{ addr_maya_fox }}"
 ---
 ########################################################################################
@@ -318,7 +318,7 @@ params:
   destination: {{ addr_maya_fox }}
   amount: 10000
 asserts:
-  - .expected_amount_out == "98753"
+  - .expected_amount_out == "98808"
   - .fees.outbound == "0"
   - .fees.liquidity == "19"
   - .fees.slippage_bps == 1
@@ -362,7 +362,7 @@ params:
   destination: {{ addr_maya_fox }}
   amount: 10000
 asserts:
-  - .expected_amount_out == "98753"
+  - .expected_amount_out == "98808"
   - .fees.slippage_bps == 1
   - .fees.total_bps == 1
 ---
@@ -499,7 +499,7 @@ endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
 asserts:
   - .|length == 1
   - .[0].asset == "BTC~BTC"
-  - .[0].units == "${INITIAL_UNITS=9428371}"
+  - .[0].units == "${INITIAL_UNITS=9425899}"
   - .[0].owner == "{{ addr_maya_fox }}"
 ---
 type: check
@@ -542,14 +542,14 @@ endpoint: http://localhost:1317/bank/balances/{{ addr_maya_fox }}
 asserts:
   - .result | length == 2
   - .result[0].denom == "cacao"
-  - .result[0].amount == "${INITIAL_CACAO=3458534820313}"
+  - .result[0].amount == "${INITIAL_CACAO=3461372106188}"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
 asserts:
   - .|length == 1
   - .[0].asset == "BTC~BTC"
-  - .[0].units == "${INITIAL_UNITS=8428371}"
+  - .[0].units == "${INITIAL_UNITS=8425899}"
   - .[0].owner == "{{ addr_maya_fox }}"
 ---
 type: tx-deposit

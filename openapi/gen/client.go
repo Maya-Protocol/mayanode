@@ -76,8 +76,6 @@ type APIClient struct {
 
 	QuoteApi *QuoteApiService
 
-	SaversApi *SaversApiService
-
 	StreamingSwapApi *StreamingSwapApiService
 
 	TSSApi *TSSApiService
@@ -125,7 +123,6 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	c.PoolsApi = (*PoolsApiService)(&c.common)
 	c.QueueApi = (*QueueApiService)(&c.common)
 	c.QuoteApi = (*QuoteApiService)(&c.common)
-	c.SaversApi = (*SaversApiService)(&c.common)
 	c.StreamingSwapApi = (*StreamingSwapApiService)(&c.common)
 	c.TSSApi = (*TSSApiService)(&c.common)
 	c.TradeAccountApi = (*TradeAccountApiService)(&c.common)

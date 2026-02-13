@@ -178,6 +178,24 @@ go-tss:
   script:
     - make test-go-tss
 
+chain-bindings:
+  stage: test
+  rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: never
+    - if: $CI == "true"
+      changes:
+        paths:
+          - chain/zec/**/*
+          - chain/xrd/**/*
+          - lib/*.a
+          - lib/*.source-hash
+          - lib/*.symbols
+          - lib/sim/*
+      when: on_success
+  script:
+    - make verify-chain-bindings
+
 test-regression:
   rules:
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
