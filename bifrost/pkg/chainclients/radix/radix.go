@@ -157,7 +157,7 @@ func NewClient(
 		tokensByAddress[strings.ToUpper(token.Address)] = token
 	}
 
-	radixScanner, err := NewRadixScanner(cfg.BlockScanner, blockScannerStorage, &coreApiWrapper, mayaBridge, metrics, pubKeyValidator, network, tokensByAddress)
+	radixScanner, err := NewRadixScanner(cfg.BlockScanner, blockScannerStorage, &coreApiWrapper, mayaBridge, metrics, pubKeyValidator, network, tokensByAddress, signerCacheManager)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create radix block scanner: %w", err)
 	}
@@ -204,9 +204,15 @@ func NewClient(
 func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *stypes.TxInItem, error) {
 	c.logger.Info().Msgf("signTx %+v at height %d", tx, height)
 
-	if c.signerCacheManager.HasSigned(tx.CacheHash()) {
-		c.logger.Info().Msgf("transaction(%+v), signed before, ignore", tx)
-		return nil, nil, nil, nil
+	cacheHash := tx.CacheHash()
+	if c.signerCacheManager.HasSigned(cacheHash) {
+		// Before skipping, verify the previously broadcast transaction hasn't failed on-chain.
+		if c.shouldClearStaleCache(cacheHash) {
+			c.logger.Info().Str("memo", tx.Memo).Msg("stale signer cache cleared, re-signing transaction")
+		} else {
+			c.logger.Info().Msgf("transaction(%+v), signed before, ignore", tx)
+			return nil, nil, nil, nil
+		}
 	}
 
 	if tx.ToAddress.IsEmpty() {
@@ -359,6 +365,42 @@ func (c *Client) getRouterAddressByVaultAddress(addr common.Address) (common.Add
 		}
 	}
 	return common.NoAddress, fmt.Errorf("could not find contract address")
+}
+
+// shouldClearStaleCache checks whether a previously signed transaction has failed or
+// is unknown on Radix. If so, it clears the signer cache entry and returns true so
+// that SignTx can re-sign the transaction. This handles the case where a transaction
+// was signed and broadcast but failed on-chain (or was never committed), and the
+// block scanner was unable to clear the cache (e.g., because it already passed that
+// state version).
+func (c *Client) shouldClearStaleCache(cacheHash string) bool {
+	txHash, err := c.signerCacheManager.GetTransactionHash(cacheHash)
+	if err != nil {
+		c.logger.Warn().Err(err).Str("cache_hash", cacheHash).Msg("failed to get cached transaction tx_hash")
+		return false
+	}
+	if txHash == "" {
+		// No reverse mapping — this was cached before the reverse map was added.
+		// Clear the stale entry directly so the transaction can be re-signed.
+		c.signerCacheManager.RemoveSignedByCacheHash(cacheHash)
+		return true
+	}
+
+	status, err := c.coreApiWrapper.GetTransactionStatus(txHash)
+	if err != nil {
+		c.logger.Warn().Err(err).Str("tx_hash", txHash).Msg("failed to query Radix tx status for cached transaction")
+		return false
+	}
+
+	// If the transaction is still pending or succeeded, the cache entry is valid.
+	if strings.Contains(status, "Success") || strings.Contains(status, "Committed") || strings.Contains(status, "Pending") {
+		return false
+	}
+
+	// Transaction failed, was rejected, or is unknown — clear the cache.
+	c.logger.Info().Str("tx_hash", txHash).Str("status", status).Msg("clearing signer cache for failed on-chain tx")
+	c.signerCacheManager.RemoveSigned(txHash)
+	return true
 }
 
 func (c *Client) BroadcastTx(txOutItem stypes.TxOutItem, notarizedTransactionBytes []byte) (string, error) {

@@ -14,6 +14,8 @@ type StorageAccessor interface {
 	HasSigned(hash string) bool
 	RemoveSigned(transactionHash string) error
 	SetTransactionHashMap(txOutItemHash, transactionHash string) error
+	GetTransactionHash(cacheHash string) (string, error)
+	RemoveSignedByCacheHash(cacheHash string) error
 	SetLatestRecordedTx(vaultKey, transactionHash string) error
 	GetLatestRecordedTx(vaultKey string) (string, error)
 }
@@ -60,6 +62,19 @@ func (cm *CacheManager) HasSigned(txOutItemHash string) bool {
 
 func (cm *CacheManager) GetLatestRecordedTx(vaultKey string) (string, error) {
 	return cm.storageAccessor.GetLatestRecordedTx(vaultKey)
+}
+
+// GetTransactionHash returns the on-chain transaction hash for a given TxOutItem cache hash.
+// Returns empty string and error if not found.
+func (cm *CacheManager) GetTransactionHash(cacheHash string) (string, error) {
+	return cm.storageAccessor.GetTransactionHash(cacheHash)
+}
+
+// RemoveSignedByCacheHash directly removes the signed flag for a given cache hash.
+func (cm *CacheManager) RemoveSignedByCacheHash(cacheHash string) {
+	if err := cm.storageAccessor.RemoveSignedByCacheHash(cacheHash); err != nil {
+		cm.logger.Err(err).Msgf("fail to remove signed by cache hash: %s", cacheHash)
+	}
 }
 
 // RemoveSigned removes the corresponding TxOutItem from the signer cache. The provided

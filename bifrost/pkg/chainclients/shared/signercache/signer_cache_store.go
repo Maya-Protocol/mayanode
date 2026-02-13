@@ -13,6 +13,7 @@ const (
 	signedCachePrefix = "signed-v6-"
 	txMapPrefix       = "tx-map-v6-"
 	vaultCachePrefix  = "vault-v6-"
+	reverseMapPrefix  = "rev-map-v6-"
 )
 
 // CacheStore manage the key value store used to store what tx out items have been signed before
@@ -48,6 +49,10 @@ func (s *CacheStore) getVaultKey(vaultKey string) string {
 	return fmt.Sprintf("%s%s", vaultCachePrefix, vaultKey)
 }
 
+func (s *CacheStore) getReverseMapKey(cacheHash string) string {
+	return fmt.Sprintf("%s%s", reverseMapPrefix, cacheHash)
+}
+
 // HasSigned check whether the given height and hash has been signed before or not
 func (s *CacheStore) HasSigned(hash string) bool {
 	key := s.getSignedKey(hash)
@@ -81,7 +86,36 @@ func (s *CacheStore) RemoveSigned(transactionHash string) error {
 // SetTransactionHashMap map a transaction hash to a tx out item hash
 func (s *CacheStore) SetTransactionHashMap(txOutItemHash, transactionHash string) error {
 	key := s.getMapKey(transactionHash)
-	return s.db.Put([]byte(key), []byte(txOutItemHash), nil)
+	if err := s.db.Put([]byte(key), []byte(txOutItemHash), nil); err != nil {
+		return err
+	}
+	// Also store the reverse mapping (cacheHash → transactionHash) so callers
+	// can look up which on-chain tx corresponds to a cached TxOutItem.
+	reverseKey := s.getReverseMapKey(txOutItemHash)
+	return s.db.Put([]byte(reverseKey), []byte(transactionHash), nil)
+}
+
+// GetTransactionHash returns the on-chain transaction hash for a given TxOutItem cache hash.
+func (s *CacheStore) GetTransactionHash(cacheHash string) (string, error) {
+	key := s.getReverseMapKey(cacheHash)
+	value, err := s.db.Get([]byte(key), nil)
+	if err != nil {
+		return "", err
+	}
+	return string(value), nil
+}
+
+// RemoveSignedByCacheHash directly removes the signed flag for a given cache hash.
+// Unlike RemoveSigned (which takes an on-chain transaction hash and looks up the cache hash
+// via the tx-map), this method removes the entry using the cache hash directly. This is
+// useful for clearing stale entries that predate the reverse mapping.
+func (s *CacheStore) RemoveSignedByCacheHash(cacheHash string) error {
+	key := s.getSignedKey(cacheHash)
+	if err := s.db.Delete([]byte(key), nil); err != nil {
+		s.logger.Error().Err(err).Msgf("fail to remove %s from signed cache by cache hash", cacheHash)
+		return fmt.Errorf("fail to remove signed cache by cache hash, err: %w", err)
+	}
+	return nil
 }
 
 // SetLatestRecordedTx map a vault and transaction inbound or outbound to transaction hash
