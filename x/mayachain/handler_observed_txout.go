@@ -83,15 +83,16 @@ func (h ObservedTxOutHandler) handle(ctx cosmos.Context, msg MsgObservedTxOut) (
 }
 
 func (h ObservedTxOutHandler) preflight(ctx cosmos.Context, voter ObservedTxVoter, nas NodeAccounts, tx ObservedTx, signer cosmos.AccAddress) (ObservedTxVoter, bool) {
-	// version := h.mgr.GetVersion()
-	// trunk-ignore(golangci-lint)
+	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")):
+		return h.preflightV129(ctx, voter, nas, tx, signer)
 	default:
 		return h.preflightV89(ctx, voter, nas, tx, signer)
 	}
 }
 
-func (h ObservedTxOutHandler) preflightV89(ctx cosmos.Context, voter ObservedTxVoter, nas NodeAccounts, tx ObservedTx, signer cosmos.AccAddress) (ObservedTxVoter, bool) {
+func (h ObservedTxOutHandler) preflightV129(ctx cosmos.Context, voter ObservedTxVoter, nas NodeAccounts, tx ObservedTx, signer cosmos.AccAddress) (ObservedTxVoter, bool) {
 	observeSlashPoints := h.mgr.GetConstants().GetInt64Value(constants.ObserveSlashPoints)
 	observeFlex := h.mgr.GetConstants().GetInt64Value(constants.ObservationDelayFlexibility)
 	ok := false
@@ -109,12 +110,13 @@ func (h ObservedTxOutHandler) preflightV89(ctx cosmos.Context, voter ObservedTxV
 		// when the signer already sign it
 		return voter, ok
 	}
-	parts := strings.Split(tx.Tx.Memo, ":")
-	if len(parts) > 1 {
-		inhash, err := common.NewTxID(parts[len(parts)-1])
-		if err == nil {
-			h.mgr.Keeper().SetObservedLink(ctx, inhash, tx.Tx.ID)
-		}
+	// Outbound memos can have | data passthrough,
+	// so linked TxID extracted with memo parsing and GetTxID
+	// rather than strings.Split .
+	if memo, err := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), tx.Tx.Memo); err != nil {
+		ctx.Logger().Error("fail to parse outbound memo", "error", err, "memo", tx.Tx.Memo)
+	} else if inhash := memo.GetTxID(); !inhash.IsEmpty() {
+		h.mgr.Keeper().SetObservedLink(ctx, inhash, tx.Tx.ID)
 	}
 	if voter.HasFinalised(nas) {
 		if voter.FinalisedHeight == 0 {

@@ -81,6 +81,9 @@ type TestObservedTxOutHandleKeeper struct {
 	txOutStore TxOutStore
 	observing  []cosmos.AccAddress
 	hashes     []common.TxID
+	// Captured SetObservedLink args used by focused memo-link parsing assertions.
+	lastInHash  common.TxID
+	lastOutHash common.TxID
 }
 
 func (k *TestObservedTxOutHandleKeeper) ListActiveValidators(_ cosmos.Context) (NodeAccounts, error) {
@@ -168,8 +171,10 @@ func (k *TestObservedTxOutHandleKeeper) SetObservedTxInVoter(ctx cosmos.Context,
 	k.txInVoter = tx
 }
 
-func (k *TestObservedTxOutHandleKeeper) SetObservedLink(ctx cosmos.Context, _, outhash common.TxID) {
+func (k *TestObservedTxOutHandleKeeper) SetObservedLink(ctx cosmos.Context, inhash, outhash common.TxID) {
 	k.hashes = append(k.hashes, outhash)
+	k.lastInHash = inhash
+	k.lastOutHash = outhash
 }
 
 func (k *TestObservedTxOutHandleKeeper) GetObservedLink(ctx cosmos.Context, inhash common.TxID) []common.TxID {
@@ -232,7 +237,10 @@ func (s *HandlerObservedTxOutSuite) TestHandle(c *C) {
 	pk := GetRandomPubKey()
 	tx.FromAddress, err = pk.GetAddress(tx.Coins[0].Asset.Chain)
 	txInHash := GetRandomTxHash()
-	tx.Memo = fmt.Sprintf("OUT:%s", txInHash)
+	falseTxHash := GetRandomTxHash()
+	// The old logic would read the last segment as the linked txid.
+	// For "OUT:<correct_txid>|<false_txid>", it could link <false_txid>.
+	tx.Memo = fmt.Sprintf("OUT:%s|%s", txInHash, falseTxHash)
 	obTx := NewObservedTx(tx, 12, pk, 12)
 	txs := ObservedTxs{obTx}
 	c.Assert(err, IsNil)
@@ -292,6 +300,11 @@ func (s *HandlerObservedTxOutSuite) TestHandle(c *C) {
 
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
+
+	// Verify outbound memo parsing links the real inbound txid and ignores the trailing passthrough segment.
+	c.Check(keeper.lastInHash, Equals, txInHash)
+	c.Check(keeper.lastInHash, Not(Equals), falseTxHash)
+	c.Check(keeper.lastOutHash, Equals, tx.ID)
 
 	items, err = txOutStore.GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
