@@ -2155,6 +2155,7 @@ components:
       required:
         - bond_address
         - bonded
+        - bond
         - reward
         - pools
       title: NodeBondProvider
@@ -2163,11 +2164,16 @@ components:
           type: string
         bonded:
           type: boolean
+          deprecated: true
+        bond:
+          type: string
+          description: Total amount of bond provided by the provider in cacao
+          example: "1000000000"
         reward:
           type: string
         pools:
           type: object
-          description: Pools the Bond Provider is bonded from to that Node Address
+          description: Pools and the respective units bonded by the provider to this node
           additionalProperties:
             type: string
           example:

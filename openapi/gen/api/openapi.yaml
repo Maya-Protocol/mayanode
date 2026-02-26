@@ -2935,12 +2935,14 @@ components:
             pools:
               BTC.BTC: "1000000000"
               ETH.ETH: "1000000000"
+            bond: "1000000000"
           - reward: reward
             bond_address: bond_address
             bonded: true
             pools:
               BTC.BTC: "1000000000"
               ETH.ETH: "1000000000"
+            bond: "1000000000"
         status: Active
       properties:
         node_address:
@@ -3060,22 +3062,30 @@ components:
         pools:
           BTC.BTC: "1000000000"
           ETH.ETH: "1000000000"
+        bond: "1000000000"
       properties:
         bond_address:
           type: string
         bonded:
+          deprecated: true
           type: boolean
+        bond:
+          description: Total amount of bond provided by the provider in cacao
+          example: "1000000000"
+          type: string
         reward:
           type: string
         pools:
           additionalProperties:
             type: string
-          description: Pools the Bond Provider is bonded from to that Node Address
+          description: Pools and the respective units bonded by the provider to this
+            node
           example:
             BTC.BTC: "1000000000"
             ETH.ETH: "1000000000"
           type: object
       required:
+      - bond
       - bond_address
       - bonded
       - pools
@@ -5075,12 +5085,14 @@ components:
           pools:
             BTC.BTC: "1000000000"
             ETH.ETH: "1000000000"
+          bond: "1000000000"
         - reward: reward
           bond_address: bond_address
           bonded: true
           pools:
             BTC.BTC: "1000000000"
             ETH.ETH: "1000000000"
+          bond: "1000000000"
       properties:
         node_address:
           type: string

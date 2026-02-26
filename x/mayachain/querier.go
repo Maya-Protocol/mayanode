@@ -802,8 +802,9 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 	return res, nil
 }
 
-func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.Node, nodeAddress cosmos.AccAddress) (cosmos.Uint, error) {
+func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.Node, nodeAddress cosmos.AccAddress, nodeReward cosmos.Uint) (cosmos.Uint, error) {
 	var providers []openapi.NodeBondProvider
+	var providersBond []cosmos.Uint
 	bond := cosmos.ZeroUint()
 
 	bp, err := mgr.Keeper().GetBondProviders(ctx, nodeAddress)
@@ -814,14 +815,10 @@ func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.N
 	// Leave this nil (null rather than []) if the source is nil.
 	if bp.Providers != nil {
 		providers = make([]openapi.NodeBondProvider, len(bp.Providers))
+		providersBond = make([]cosmos.Uint, len(bp.Providers))
 		for i, provider := range bp.Providers {
 			providers[i].BondAddress = provider.BondAddress.String()
 			providers[i].Bonded = provider.Bonded
-			if provider.Reward != nil {
-				providers[i].Reward = provider.Reward.String()
-			} else {
-				providers[i].Reward = "0"
-			}
 
 			providers[i].Pools = make(map[string]string)
 			lpBond, lps, err := mgr.Keeper().GetLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), nodeAddress)
@@ -829,6 +826,8 @@ func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.N
 				return cosmos.ZeroUint(), fmt.Errorf("failed to find bond nodes for provider: %w", err)
 			}
 
+			providersBond[i] = lpBond
+			providers[i].Bond = lpBond.String()
 			// Set bond in the result
 			bond = bond.Add(lpBond)
 
@@ -866,6 +865,37 @@ func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.N
 	// Set bond
 	result.Bond = bond.String()
 
+	// Calculate providers reward (mirror distribution logic in manager_validator_current.payNodeAccountBondAward)
+	nodeOperatorFees := common.GetSafeShare(bp.NodeOperatorFee, cosmos.NewUint(10000), nodeReward)
+	if !nodeOperatorFees.IsZero() {
+		nodeReward = common.SafeSub(nodeReward, nodeOperatorFees)
+	}
+	// Identify the node operator's provider entry so we can attribute nodeOperatorFees to their Reward (same identity as in manager_validator_current.payNodeAccountBondAward)
+	operatorIdx := -1
+	nodeAcc, err := mgr.Keeper().GetNodeAccount(ctx, nodeAddress)
+	if err == nil {
+		nodeOperatorAccAddr, accErr := nodeAcc.BondAddress.AccAddress()
+		if accErr == nil {
+			for i := range bp.Providers {
+				if bp.Providers[i].BondAddress.Equals(nodeOperatorAccAddr) {
+					operatorIdx = i
+					break
+				}
+			}
+		}
+	}
+	for i := range result.BondProviders.Providers {
+		providerReward := common.GetSafeShare(providersBond[i], bond, nodeReward)
+		// For compatibility with previous versions
+		if bp.Providers[i].Reward != nil {
+			providerReward = providerReward.Add(*bp.Providers[i].Reward)
+		}
+		if operatorIdx >= 0 && i == operatorIdx {
+			providerReward = providerReward.Add(nodeOperatorFees)
+		}
+		result.BondProviders.Providers[i].Reward = providerReward.String()
+	}
+
 	return bond, nil
 }
 
@@ -885,6 +915,7 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	if err != nil {
 		return nil, fmt.Errorf("fail to get node accounts: %w", err)
 	}
+	reward := nodeAcc.Reward
 
 	slashPts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, addr)
 	if err != nil {
@@ -923,15 +954,9 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		Reason:        wrapString(jail.Reason),
 	}
 
-	// Populate the bond and bonded pools
-	bond, err := populateBondAndBondedPools(ctx, mgr, &result, nodeAcc.NodeAddress)
-	if err != nil {
-		return nil, fmt.Errorf("fail to populate bond and bonded pools: %w", err)
-	}
-
 	// CurrentAward is an estimation of reward for node in active status
 	// Node in other status should not have current reward
-	if nodeAcc.Status == NodeActive && !bond.IsZero() {
+	if nodeAcc.Status == NodeActive {
 		var network Network
 		network, err = mgr.Keeper().GetNetwork(ctx)
 		if err != nil {
@@ -955,13 +980,18 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		// (Nodes .cxmy and .uy3a .)
 		lastChurnHeight := vaults[0].BlockHeight
 
-		var reward cosmos.Uint
 		reward, err = getNodeCurrentRewards(ctx, mgr, nodeAcc, lastChurnHeight, network.BondRewardRune)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 		}
 
 		result.Reward = reward.String()
+	}
+
+	// Populate the bond and bonded pools
+	_, err = populateBondAndBondedPools(ctx, mgr, &result, nodeAcc.NodeAddress, reward)
+	if err != nil {
+		return nil, fmt.Errorf("fail to populate bond and bonded pools: %w", err)
 	}
 
 	chainHeights, err := mgr.Keeper().GetLastObserveHeight(ctx, addr)
@@ -1099,8 +1129,8 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		}
 		result[i].PeerId = getPeerIDFromPubKey(na.PubKeySet.Secp256k1)
 		result[i].SlashPoints = slashPts
+		var reward cosmos.Uint
 		if na.Status == NodeActive {
-			var reward cosmos.Uint
 			reward, err = getNodeCurrentRewards(ctx, mgr, na, lastChurnHeight, network.BondRewardRune)
 			if err != nil {
 				return nil, fmt.Errorf("fail to get current node rewards: %w", err)
@@ -1136,7 +1166,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		}
 
 		// Populate the bond and bonded pools
-		_, err = populateBondAndBondedPools(ctx, mgr, &result[i], na.NodeAddress)
+		_, err = populateBondAndBondedPools(ctx, mgr, &result[i], na.NodeAddress, reward)
 		if err != nil {
 			return nil, fmt.Errorf("fail to populate bond and bonded pools: %w", err)
 		}

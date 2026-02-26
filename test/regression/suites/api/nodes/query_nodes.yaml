@@ -10,6 +10,8 @@ genesis:
             - amount: "100000000000000"
               denom: cacao
     mayachain:
+      network:
+        bond_reward_rune: "10000000000000000"
       pools:
         - asset: BTC.BTC
           status: Available
@@ -71,7 +73,7 @@ genesis:
           withdraw_counter: "0"
           last_withdraw_counter_height: "0"
           bonded_nodes:
-            - node_address: {{ addr_maya_fox }}
+            - node_address: {{ addr_maya_dog }}
               units: "800000000000000"
       bond_providers:
         - node_address: {{ addr_maya_dog }}
@@ -80,13 +82,13 @@ genesis:
             - bond_address: {{ addr_maya_dog }}
               bonded: true
               reward: "0"
+            - bond_address: {{ addr_maya_cat }}
+              bonded: true
+              reward: "0"
         - node_address: {{ addr_maya_fox }}
           node_operator_fee: "0"
           providers:
             - bond_address: {{ addr_maya_fox }}
-              bonded: true
-              reward: "0"
-            - bond_address: {{ addr_maya_cat }}
               bonded: true
               reward: "0"
       store_version: "{{ store_version }}"
@@ -117,7 +119,7 @@ genesis:
           requested_to_leave: true
 ---
 type: create-blocks
-count: 1
+count: 3
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/nodes
@@ -132,13 +134,40 @@ asserts:
 ---
 # Test individual node endpoint to verify bond providers show correct bonded units
 type: check
-endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_fox }}
+endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_dog }}
 asserts:
   - .bond_providers.providers|length == 2
-  # First provider (maya_fox) should show all its bonded units (1000000000000000)
-  - (.bond_providers.providers[] | select(.bond_address == "{{ addr_maya_fox }}")).pools["BTC.BTC"]|tonumber == 1000000000000000
+  - .bond_providers.providers[0].bond_address == "{{ addr_maya_dog }}"
+  # First provider (maya_dog) should show all its bonded units (1000000000000000)
+  - (.bond_providers.providers[] | select(.bond_address == "{{ addr_maya_dog }}")).pools["BTC.BTC"]|tonumber == 1000000000000000
   # Second provider (maya_cat) should show only bonded units (800000000000000), not total LP units (1500000000000000)
   - (.bond_providers.providers[] | select(.bond_address == "{{ addr_maya_cat }}")).pools["BTC.BTC"]|tonumber == 800000000000000
+  # Verify bond provider has non-zero reward (fixes the bug)
+  - .bond_providers.providers[0].reward != "0"
+  - .bond_providers.providers[0].reward|tonumber > 0
+  - .bond_providers.providers[1].reward != "0"
+  - .bond_providers.providers[1].reward|tonumber > 0
+  # Verify new bond field is present
+  - .bond_providers.providers[0].bond != null
+  - .bond_providers.providers[0].bond|tonumber > 0
+  - .bond_providers.providers[1].bond != null
+  - .bond_providers.providers[1].bond|tonumber > 0
+  # So maya_dog should receive more reward than maya_cat
+  - ((.bond_providers.providers[] | select(.bond_address == "{{ addr_maya_dog }}")).reward|tonumber) > ((.bond_providers.providers[] | select(.bond_address == "{{ addr_maya_cat }}")).reward|tonumber)
+---
+type: check
+endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_fox }}
+asserts:
+  - .bond_providers.providers|length == 1
+  - .bond_providers.providers[0].bond_address == "{{ addr_maya_fox }}"
+  # First provider (maya_fox) should show all its bonded units (1000000000000000)
+  - (.bond_providers.providers[] | select(.bond_address == "{{ addr_maya_fox }}")).pools["BTC.BTC"]|tonumber == 1000000000000000
+  # Verify bond provider has zero reward
+  - .bond_providers.providers[0].reward == "0"
+  - .bond_providers.providers[0].reward|tonumber == 0
+  # Verify new bond field is present
+  - .bond_providers.providers[0].bond != null
+  - .bond_providers.providers[0].bond|tonumber > 0
 ---
 # Also test the LP endpoint to confirm it shows total units correctly
 type: check
@@ -146,5 +175,20 @@ endpoint: http://localhost:1317/mayachain/pool/BTC.BTC/liquidity_provider/{{ add
 asserts:
   - .units|tonumber == 1500000000000000
   - .bonded_nodes|length == 1
-  - .bonded_nodes[0].node_address == "{{ addr_maya_fox }}"
+  - .bonded_nodes[0].node_address == "{{ addr_maya_dog }}"
   - .bonded_nodes[0].units|tonumber == 800000000000000
+---
+# Test that /mayachain/nodes endpoint returns non-zero bond provider rewards
+type: check
+endpoint: http://localhost:1317/mayachain/nodes
+asserts:
+  # Verify active node (maya_dog) has bond provider with non-zero reward
+  - (.[] | select(.node_address == "{{ addr_maya_dog }}")).bond_providers.providers|length == 2
+  - (.[] | select(.node_address == "{{ addr_maya_dog }}")).bond_providers.providers[0].reward != "0"
+  - (.[] | select(.node_address == "{{ addr_maya_dog }}")).bond_providers.providers[0].reward|tonumber > 0
+  - (.[] | select(.node_address == "{{ addr_maya_dog }}")).bond_providers.providers[1].reward != "0"
+  - (.[] | select(.node_address == "{{ addr_maya_dog }}")).bond_providers.providers[1].reward|tonumber > 0
+  # Verify standby node (maya_fox) has bond providers without rewards
+  - (.[] | select(.node_address == "{{ addr_maya_fox }}")).bond_providers.providers|length == 1
+  - (.[] | select(.node_address == "{{ addr_maya_fox }}")).bond_providers.providers[0].reward == "0"
+  - (.[] | select(.node_address == "{{ addr_maya_fox }}")).bond_providers.providers[0].reward|tonumber == 0
