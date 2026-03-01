@@ -555,8 +555,10 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 // GetSlasher return an implementation of Slasher
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.128.0")): // fix/instant-observe-sensitivity
+	case version.GTE(semver.MustParse("1.129.0")): // fix/instant-observe-sensitivity
 		return newSlasherVCUR(keeper, eventMgr), nil
+	case version.GTE(semver.MustParse("1.128.0")): // fix/instant-observe-sensitivity
+		return newSlasherV128(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, zoly/tc/GasRate-in-gas_rate_units
 		return newSlasherV127(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.124.0")):

@@ -853,20 +853,17 @@ func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, vault Vault
 		// focus on the matching pubkey
 		signers := make(map[string]bool, 0)
 		for _, tx1 := range voter.Txs {
-			if tx1.ObservedPubKey.Equals(tx.VaultPubKey) {
-				if !tx1.ObservedPubKey.Equals(tx.VaultPubKey) {
-					if len(tx1.Tx.Coins) != 1 || !tx1.Tx.Coins[0].Asset.Equals(tx.Coin.Asset) {
-						continue
-					}
+			if !tx1.ObservedPubKey.Equals(tx.VaultPubKey) ||
+				len(tx1.Tx.Coins) != 1 ||
+				!tx1.Tx.Coins[0].Asset.Equals(tx.Coin.Asset) {
+				continue
+			}
+			for _, tx := range voter.Txs {
+				if !tx.Tx.ID.Equals(hash) {
+					continue
 				}
-				for _, tx := range voter.Txs {
-					if !tx.Tx.ID.Equals(hash) {
-						continue
-					}
-
-					for _, signer := range tx.Signers {
-						signers[signer] = true
-					}
+				for _, signer := range tx.Signers {
+					signers[signer] = true
 				}
 			}
 		}
