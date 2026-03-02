@@ -96,10 +96,15 @@ func (s *CacheStore) SetTransactionHashMap(txOutItemHash, transactionHash string
 }
 
 // GetTransactionHash returns the on-chain transaction hash for a given TxOutItem cache hash.
+// Returns ("", nil) when no reverse mapping exists, so callers can treat it the same as an
+// empty stored value and clear the stale cache entry for re-signing.
 func (s *CacheStore) GetTransactionHash(cacheHash string) (string, error) {
 	key := s.getReverseMapKey(cacheHash)
 	value, err := s.db.Get([]byte(key), nil)
 	if err != nil {
+		if errors.Is(err, leveldb.ErrNotFound) {
+			return "", nil
+		}
 		return "", err
 	}
 	return string(value), nil
