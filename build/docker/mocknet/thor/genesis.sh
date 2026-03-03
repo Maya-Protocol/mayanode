@@ -25,6 +25,7 @@ genesis_init() {
   NODE_IP_ADDRESS=${EXTERNAL_IP:=$(curl -s http://whatismyip.akamai.com)}
   add_node_account "$NODE_ADDRESS" "$VALIDATOR" "$NODE_PUB_KEY" "$VERSION" "$NODE_ADDRESS" "$NODE_PUB_KEY_ED25519" "$NODE_IP_ADDRESS"
   add_account "$NODE_ADDRESS" rune 100000000000
+  add_account "$NODE_ADDRESS" tor 100000000000
 
   # disable default bank transfer, and opt to use our own custom one
   disable_bank_send
@@ -49,8 +50,13 @@ genesis_init() {
     # add_account tthor13wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr rune 200000000000000 # fox
     # add_account tthor1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u rune 200000000000000 # pig
 
+    # THOR insolvency simulation needs a tiny non-rune balance on Asgard to build
+    # a mixed (rune+tor) MsgSend; keep RUNE unfunded and only fund TOR here.
+    add_account tthor1zf3gsk7edzwl9syyefvfhle37cjtql35h6k85m tor 100000000000 # dog/asgard
+
     # simulation master
     add_account tthor1f4l5dlqhaujgkxxqmug4stfvmvt58vx2tspx4g rune 100000000000000 # master
+    add_account tthor1f4l5dlqhaujgkxxqmug4stfvmvt58vx2tspx4g tor 100000000000000  # master
 
     # mint to reserve for mocknet
     reserve 22000000000000000

@@ -40,19 +40,46 @@ add_node_account() {
 }
 
 add_account() {
-  jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.auth.accounts += [{
-        "@type": "/cosmos.auth.v1beta1.BaseAccount",
-        "address": $ADDRESS,
-        "pub_key": null,
-        "account_number": "0",
-        "sequence": "0"
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  # add_account adds or increments a denom for an address without duplicating
+  # auth accounts, so one address can hold multiple denoms.
+  ADDRS=$(jq --arg ADDRESS "$1" '.app_state.auth.accounts[] | select(.address == $ADDRESS) .address' <~/.thornode/config/genesis.json)
+  # Address not present yet: create basic account.
+  if [ -z "$ADDRS" ]; then
+    jq --arg ADDRESS "$1" '.app_state.auth.accounts += [{
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": $ADDRESS,
+          "pub_key": null,
+          "account_number": "0",
+          "sequence": "0"
+      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  fi
 
-  jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances += [{
-        "address": $ADDRESS,
-        "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  BALANCE_ADDR=$(jq --arg ADDRESS "$1" '.app_state.bank.balances[] | select(.address == $ADDRESS) .address' <~/.thornode/config/genesis.json)
+  # Auth account exists but has no bank balance row yet: create one.
+  if [ -z "$BALANCE_ADDR" ]; then
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances += [{
+          "address": $ADDRESS,
+          "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
+      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+    return
+  fi
+
+  PREV_AMOUNT=$(jq -r --arg ADDRESS "$1" --arg ASSET "$2" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.thornode/config/genesis.json)
+  # Denom not present yet for this address: append it.
+  if [ -z "$PREV_AMOUNT" ]; then
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '(.app_state.bank.balances[] | select(.address == $ADDRESS) | .coins) += [{
+          "denom": $ASSET,
+          "amount": $AMOUNT
+      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+    return
+  fi
+
+  # Denom already exists: increment amount.
+  NEW_AMOUNT=$((PREV_AMOUNT + $3))
+  jq --arg ADDRESS "$1" --arg ASSET "$2" --arg NEW_AMOUNT "$NEW_AMOUNT" '(.app_state.bank.balances[] | select(.address == $ADDRESS) | .coins[] | select(.denom == $ASSET) | .amount) = $NEW_AMOUNT' <~/.thornode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.thornode/config/genesis.json
 }
 

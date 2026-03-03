@@ -594,11 +594,10 @@ func (o *Observer) getThorchainTxIns(txIn types.TxIn) (stypes.ObservedTxs, error
 				}
 				if item.Sender == zecMarker {
 					o.logger.Error().Msgf("tx (%s) is zec shielded tx with empty memo, cannot refund", item.Tx)
-				} else {
-					o.logger.Info().Msgf("tx (%s) memo is empty", item.Tx)
+					continue
 				}
 			}
-			continue
+			o.logger.Info().Msgf("tx (%s) memo is empty", item.Tx)
 		}
 
 		if len(item.To) == 0 {
