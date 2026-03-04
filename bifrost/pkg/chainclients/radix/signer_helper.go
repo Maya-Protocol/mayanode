@@ -50,7 +50,11 @@ func (h *SignerHelper) Sign(txOutItem stypes.TxOutItem, signedIntent *ret.Signed
 	var signature ret.SignatureV1
 	if h.pubKey.Equals(poolPubKey) {
 		// The transaction should be signed with our local key, so just sign
-		retPrivKey, err := ret.NewPrivateKey(h.privKey.D.Bytes(), ret.CurveSecp256k1)
+		// big.Int.Bytes() strips leading zeros; pad to 32 bytes for secp256k1
+		dBytes := h.privKey.D.Bytes()
+		paddedKey := make([]byte, 32)
+		copy(paddedKey[32-len(dBytes):], dBytes)
+		retPrivKey, err := ret.NewPrivateKey(paddedKey, ret.CurveSecp256k1)
 		if err != nil {
 			return nil, errors.New("failed to create RET private key")
 		}

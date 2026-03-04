@@ -90,6 +90,10 @@ func NewObserver(pubkeyMgr *pubkeymanager.PubKeyManager,
 		return nil, fmt.Errorf("failed to create signed tx out cache: %w", err)
 	}
 
+	// Wire up the address lookup callback so the bridge can correctly derive
+	// pool addresses for ed25519 chains like ADA
+	mayachainBridge.SetAddressLookup(pubkeyMgr.GetPoolAddressForPubKey)
+
 	return &Observer{
 		logger:              logger,
 		chains:              chains,
@@ -632,7 +636,7 @@ func (o *Observer) getThorchainTxIns(txIn types.TxIn) (stypes.ObservedTxs, error
 		}
 
 		o.logger.Debug().Msgf("pool pubkey %s", item.ObservedVaultPubKey)
-		chainAddr, err := item.ObservedVaultPubKey.GetAddress(txIn.Chain)
+		chainAddr, err := o.pubkeyMgr.GetPoolAddressForPubKey(item.ObservedVaultPubKey, txIn.Chain)
 		o.logger.Debug().Msgf("%s address %s", txIn.Chain.String(), chainAddr)
 		if err != nil {
 			o.errCounter.WithLabelValues("fail to parse observed pool address", item.ObservedVaultPubKey.String()).Inc()

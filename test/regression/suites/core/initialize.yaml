@@ -17,8 +17,9 @@ asserts:
 type: check
 endpoint: http://localhost:1317/mayachain/inbound_addresses
 asserts:
-  - .|length == 8
+  - .|length == 9
   # all addresses should be for the dog mnemonic
+  - .[]|select(.chain == "ADA")|.address == "{{ addr_ada_dog }}"
   - .[]|select(.chain == "ARB")|.address == "{{ addr_arb_dog }}"
   - .[]|select(.chain == "BTC")|.address == "{{ addr_btc_dog }}"
   - .[]|select(.chain == "DASH")|.address == "{{ addr_dash_dog }}"
@@ -28,4 +29,4 @@ asserts:
   - .[]|select(.chain == "XRD")|.address == "{{ addr_xrd_dog }}"
   - .[]|select(.chain == "ZEC")|.address == "{{ addr_zec_dog }}"
   # the pubkey on all inbound addresses should be the dog public key
-  - '[.[]|select(.pub_key == "{{ pubkey_dog }}")]|length == 8'
+  - '[.[]|select(.pub_key == "{{ pubkey_dog }}")]|length == 9'

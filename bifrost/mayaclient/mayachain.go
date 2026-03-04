@@ -59,6 +59,10 @@ const (
 	MAYANameEndpoint         = "/mayachain/mayaname/%s"
 )
 
+// AddressLookupFunc is a callback for looking up the correct pool address for a pubkey and chain.
+// Used for ed25519 chains like ADA where the secp256k1 pubkey can't directly derive the address.
+type AddressLookupFunc func(pk common.PubKey, chain common.Chain) (common.Address, error)
+
 // mayachainBridge will be used to send tx to MAYAChain
 type mayachainBridge struct {
 	logger        zerolog.Logger
@@ -71,6 +75,7 @@ type mayachainBridge struct {
 	seqNumber     uint64
 	httpClient    *retryablehttp.Client
 	broadcastLock *sync.RWMutex
+	addressLookup AddressLookupFunc
 }
 
 type MayachainBridge interface {
@@ -111,6 +116,7 @@ type MayachainBridge interface {
 	GetKeysign(blockHeight int64, pk string) (types.TxOut, error)
 	GetNodeAccount(string) (*stypes.NodeAccount, error)
 	GetKeygenBlock(int64, string) (stypes.KeygenBlock, error)
+	SetAddressLookup(lookup AddressLookupFunc)
 }
 
 // httpResponseCache used for caching HTTP responses for less frequent querying
@@ -155,6 +161,12 @@ func NewMayachainBridge(cfg config.BifrostClientConfiguration, m *metrics.Metric
 		m:             m,
 		broadcastLock: &sync.RWMutex{},
 	}, nil
+}
+
+// SetAddressLookup sets the callback for looking up pool addresses.
+// Used by ed25519 chains where address derivation requires the vault's ed25519 pubkey.
+func (b *mayachainBridge) SetAddressLookup(lookup AddressLookupFunc) {
+	b.addressLookup = lookup
 }
 
 func MakeCodec() codec.ProtoCodecMarshaler {
@@ -379,7 +391,15 @@ func (b *mayachainBridge) GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosm
 			chain = tx.Tx.Coins[0].Asset.Chain
 		}
 
-		obAddr, err := tx.ObservedPubKey.GetAddress(chain)
+		// For ed25519 chains like ADA, use the address lookup callback if available
+		// to get the correct pool address from the vault's ed25519 pubkey
+		var obAddr common.Address
+		var err error
+		if b.addressLookup != nil && chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
+			obAddr, err = b.addressLookup(tx.ObservedPubKey, chain)
+		} else {
+			obAddr, err = tx.ObservedPubKey.GetAddress(chain)
+		}
 		if err != nil {
 			b.logger.Err(err).Msgf("fail to parse observed pool address: %s", tx.ObservedPubKey.String())
 			continue
@@ -642,7 +662,7 @@ func (b *mayachainBridge) getVaultPubkeys() ([]byte, error) {
 	return buf, nil
 }
 
-// GetPubKeys retrieve vault pub keys and their relevant smart contracts
+// GetPubKeys retrieves vault pubkeys (grouped: one entry per vault with both secp256k1 and ed25519)
 func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
 	buf, err := b.getVaultPubkeys()
 	if err != nil {
@@ -654,21 +674,13 @@ func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
 	}
 	var addressPairs []PubKeyContractAddressPair
 	for _, v := range append(result.Asgard, append(result.Yggdrasil, result.Inactive...)...) {
-		if v.PubKeyEddsa != nil && *v.PubKeyEddsa != "" {
-			kp := PubKeyContractAddressPair{
-				PubKey:    common.PubKey(*v.PubKeyEddsa),
-				Contracts: make(map[common.Chain]common.Address),
-				Algo:      common.SigningAlgoEd25519,
-			}
-			for _, item := range v.Routers {
-				kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
-			}
-			addressPairs = append(addressPairs, kp)
-		}
 		kp := PubKeyContractAddressPair{
-			PubKey:    common.PubKey(v.PubKey),
+			PubKey:    common.PubKey(v.PubKey), // Main secp256k1 (vault identifier)
 			Contracts: make(map[common.Chain]common.Address),
-			Algo:      common.SigningAlgoSecp256k1,
+		}
+		// Add ed25519 pubkey if available
+		if v.PubKeyEddsa != nil && *v.PubKeyEddsa != "" {
+			kp.EddsaPubKey = common.PubKey(*v.PubKeyEddsa)
 		}
 		for _, item := range v.Routers {
 			kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
@@ -678,7 +690,7 @@ func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
 	return addressPairs, nil
 }
 
-// GetAsgardPubKeys retrieve asgard vaults, and it's relevant smart contracts
+// GetAsgardPubKeys retrieves asgard vault pubkeys (grouped: one entry per vault with both secp256k1 and ed25519)
 func (b *mayachainBridge) GetAsgardPubKeys() ([]PubKeyContractAddressPair, error) {
 	buf, err := b.getVaultPubkeys()
 	if err != nil {
@@ -690,21 +702,13 @@ func (b *mayachainBridge) GetAsgardPubKeys() ([]PubKeyContractAddressPair, error
 	}
 	var addressPairs []PubKeyContractAddressPair
 	for _, v := range append(result.Asgard, result.Inactive...) {
-		if v.PubKeyEddsa != nil && *v.PubKeyEddsa != "" {
-			kp := PubKeyContractAddressPair{
-				PubKey:    common.PubKey(*v.PubKeyEddsa),
-				Contracts: make(map[common.Chain]common.Address),
-				Algo:      common.SigningAlgoEd25519,
-			}
-			for _, item := range v.Routers {
-				kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
-			}
-			addressPairs = append(addressPairs, kp)
-		}
 		kp := PubKeyContractAddressPair{
-			PubKey:    common.PubKey(v.PubKey),
+			PubKey:    common.PubKey(v.PubKey), // Main secp256k1 (vault identifier)
 			Contracts: make(map[common.Chain]common.Address),
-			Algo:      common.SigningAlgoSecp256k1,
+		}
+		// Add ed25519 pubkey if available
+		if v.PubKeyEddsa != nil && *v.PubKeyEddsa != "" {
+			kp.EddsaPubKey = common.PubKey(*v.PubKeyEddsa)
 		}
 		for _, item := range v.Routers {
 			kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
@@ -808,9 +812,9 @@ func (b *mayachainBridge) GetMimirWithRef(template, ref string) (int64, error) {
 
 // PubKeyContractAddressPair is an entry to map pubkey and contract addresses
 type PubKeyContractAddressPair struct {
-	PubKey    common.PubKey
-	Contracts map[common.Chain]common.Address
-	Algo      common.SigningAlgo
+	PubKey      common.PubKey                   // Main secp256k1 (vault identifier)
+	EddsaPubKey common.PubKey                   // Vault's ed25519 for address derivation (e.g., ADA)
+	Contracts   map[common.Chain]common.Address // Smart contract addresses per chain
 }
 
 // GetContractAddress retrieve the contract address from asgard

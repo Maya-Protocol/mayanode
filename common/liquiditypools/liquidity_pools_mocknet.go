@@ -25,4 +25,5 @@ var LiquidityPoolsVCUR = common.Assets{
 	common.AUSDCAsset,
 	common.XRDAsset,
 	common.ZECAsset,
+	common.ADAAsset,
 }

@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/cosmos/cosmos-sdk/testutil/testdata"
+	"github.com/tendermint/tendermint/crypto/ed25519"
+	"github.com/tendermint/tendermint/crypto/secp256k1"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -346,4 +349,40 @@ func (s *PubKeyTestSuite) TestEquals(c *C) {
 	}.Equals(PubKeys{
 		pk1, pk2, pk3, pk4,
 	}), Equals, true)
+}
+
+func (s *PubKeyTestSuite) TestPubKeyGetAddressADAEd25519(c *C) {
+	priv := ed25519.GenPrivKeyFromSecret([]byte("mayachain-ada-test"))
+	pubKey := priv.PubKey()
+
+	tmp, err := codec.FromTmPubKeyInterface(pubKey)
+	c.Assert(err, IsNil)
+	pubBech32, err := cosmos.Bech32ifyPubKey(cosmos.Bech32PubKeyTypeAccPub, tmp)
+	c.Assert(err, IsNil)
+
+	pk, err := NewPubKey(pubBech32)
+	c.Assert(err, IsNil)
+
+	addr, err := pk.GetAddress(ADAChain)
+	c.Assert(err, IsNil)
+	c.Assert(addr.IsEmpty(), Equals, false)
+	c.Assert(ADAChain.IsValidAddress(addr), Equals, true)
+}
+
+func (s *PubKeyTestSuite) TestPubKeyGetAddressADARequiresEd25519(c *C) {
+	priv := secp256k1.GenPrivKey()
+	pubKey := priv.PubKey()
+
+	tmp, err := codec.FromTmPubKeyInterface(pubKey)
+	c.Assert(err, IsNil)
+	pubBech32, err := cosmos.Bech32ifyPubKey(cosmos.Bech32PubKeyTypeAccPub, tmp)
+	c.Assert(err, IsNil)
+
+	pk, err := NewPubKey(pubBech32)
+	c.Assert(err, IsNil)
+
+	addr, err := pk.GetAddress(ADAChain)
+	c.Assert(err, NotNil)
+	c.Assert(err.Error(), Equals, "ADA address derivation requires ed25519 pubkey")
+	c.Assert(addr.IsEmpty(), Equals, true)
 }

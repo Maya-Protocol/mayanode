@@ -16,6 +16,7 @@ WORKDIR /app
 # Copy static libraries for build (sim variant for ZEC)
 COPY ./lib/libradix_engine_toolkit_uniffi.a /usr/lib/
 COPY ./lib/sim/libzec.a /usr/lib/libzec.a
+
 # Note the use of musl-gcc here. See the comments above.
 COPY go.mod go.sum ./
 COPY chain/xrd/radix-engine-toolkit-go ./chain/xrd/radix-engine-toolkit-go

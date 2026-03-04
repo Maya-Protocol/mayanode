@@ -144,8 +144,12 @@ func NewInsolvencyActor(chain common.Chain) *Actor {
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func (a *InsolvencyActor) setup(config *types.OpConfig) types.OpResult {
-	if a.chain.Equals(common.XRDChain) {
-		a.Log().Info().Msgf("Insolvency test for chain %s not implemented", a.chain)
+	// Skip ed25519 chains (ADA, XRD) because in mocknet:
+	// - Node's mnemonic-derived ed25519 ≠ Vault's TSS-generated ed25519
+	// - The node can't sign transactions for the vault's ed25519 address
+	// - The "steal funds" mechanism won't work
+	if a.chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
+		a.Log().Info().Msgf("Insolvency test for ed25519 chain %s not supported in mocknet", a.chain)
 		return OpResult{
 			Finish: true,
 		}
@@ -217,7 +221,7 @@ func (a *InsolvencyActor) setup(config *types.OpConfig) types.OpResult {
 	a.Log().Info().Msg("Node pubkey is the same as the Asgard vault pubkey - insolvency test can proceed.")
 
 	// Get the Asgard/Node L1 address for the target chain
-	// Use Maya HD path for every chain even for Zcash as asgard address for all chains including Zcash is derived via Maya HD path
+	// Note: ed25519 chains (ADA, XRD) are already excluded at the start of this function
 	a.nodeL1Address, err = a.nodeAccount.PubKey(a.chain).GetAddress(a.asset.Chain)
 	if err != nil {
 		return types.OpResult{
@@ -226,8 +230,9 @@ func (a *InsolvencyActor) setup(config *types.OpConfig) types.OpResult {
 		}
 	}
 
+	// Log using secp256k1 pubkey as the main vault identifier
 	a.Log().Info().
-		Stringer("vault_pubkey", a.nodeAccount.PubKey(a.chain)).
+		Str("vault_pubkey", asgardVaultPubKey).
 		Stringer("asgard_l1_address", a.nodeL1Address).
 		Stringer("user_l1_address", a.userL1Address).
 		Msg("Setup complete")

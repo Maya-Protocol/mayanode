@@ -69,7 +69,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "F43EDF8D4F321C441503CD6B944A664B00C448CCF85A3D3331BF8AD261817945",
+      "app_hash": "B2289E117783178CE9CCA972870BDAFCCA80008E225922A7F8F50D26B40C1A33",
       "last_results_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -379,7 +379,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "3BDE22B365D38FDFEA44DA9976319EC5080C822ED7FC3B561CE466CEBD873630",
+      "app_hash": "69CD81F8CABCC4365B4C094AA69CDDC201616FE5EAA00C7D6D9C5F1A637DF30E",
       "last_results_hash": "C2C29DC29DC7EDF8D47AEC2BD589D4BB757AE06833FE0AC13FBD5F853F6092D5",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -439,7 +439,7 @@
           "data": "\n\u0016\n\u0014/types.MsgSetVersion",
           "log": "[{\"events\":[{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"2000000000cacao\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"2000000000cacao\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_version\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"}]},{\"type\":\"set_version\",\"attributes\":[{\"key\":\"maya_address\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"version\",\"value\":\"1.123.0\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"2000000000cacao\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "85249",
+          "gas_used": "85213",
           "events": [
             {
               "fee": "",
@@ -516,8 +516,8 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "0A9F520EFECB4FE882A8EF5F1111AD357F53FFAB590041BCDB210172A0D40928",
-      "last_results_hash": "A0E55C374A12B4F24F45F64009EB0CEFC7E59A0B4817BDBCF2932A220351519C",
+      "app_hash": "3A6D0F9D20F22CED9B8B92B8BCBC3CB92C41199BDBEA680136BF2D8592DE4010",
+      "last_results_hash": "06363F280CCE59A2A593DDE7A33C8C6050B24C866CA117604F9B0EE893EBF0FB",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },

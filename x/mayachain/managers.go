@@ -410,8 +410,10 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, zoly/guard-out-memo-len, add-maya-pool, issue-84 (asset specific outbound fees), zoly/tc/GasRate-in-gas_rate_units = TC: 3748, 3412, 3925, 3519, 3408, 2941
+	case version.GTE(semver.MustParse("1.129.0")): // zoly/fix-ed25519-vault-key-propagation -> add-cardano-chain
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, zoly/guard-out-memo-len, add-maya-pool, issue-84 (asset specific outbound fees), zoly/tc/GasRate-in-gas_rate_units = TC: 3748, 3412, 3925, 3519, 3408, 2941
+		return newTxOutStorageV127(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.124.0")): // unique-ids-to-native-outbounds & over-assigned-gas-asset-outbounds
 		return newTxOutStorageV124(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
@@ -474,8 +476,10 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 // GetValidatorManager create a new instance of Validator Manager
 func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMgr NetworkManager, txOutStore TxOutStore, eventMgr EventManager) (ValidatorManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")):
+	case version.GTE(semver.MustParse("1.129.0")):
 		return newValidatorMgrVCUR(keeper, networkMgr, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.124.0")):
+		return newValidatorMgrV124(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.123.0")):
 		return newValidatorMgrV123(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.114.0")):
@@ -555,7 +559,7 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 // GetSlasher return an implementation of Slasher
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.129.0")): // fix/instant-observe-sensitivity
+	case version.GTE(semver.MustParse("1.129.0")): // zoly/fix-ed25519-vault-key-propagation -> add-cardano-chain, fix/instant-observe-sensitivity
 		return newSlasherVCUR(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.128.0")): // fix/instant-observe-sensitivity
 		return newSlasherV128(keeper, eventMgr), nil
@@ -589,8 +593,10 @@ func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventMana
 // GetYggManager return an implementation of YggManager
 func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")):
+	case version.GTE(semver.MustParse("1.129.0")):
 		return newYggMgrVCUR(keeper), nil
+	case version.GTE(semver.MustParse("1.124.0")):
+		return newYggMgrV124(keeper), nil
 	case version.GTE(semver.MustParse("0.79.0")):
 		return newYggMgrV79(keeper), nil
 	default:

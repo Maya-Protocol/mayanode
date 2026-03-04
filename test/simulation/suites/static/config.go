@@ -8,6 +8,7 @@ import "gitlab.com/mayachain/mayanode/common"
 
 var Chains = []common.Chain{
 	common.ARBChain,
+	common.ADAChain,
 	common.BTCChain,
 	common.DASHChain,
 	common.ETHChain,

@@ -31,12 +31,12 @@ func (s *PubKeyMgrSuite) TestPubkeyMgr(c *C) {
 	pubkeyMgr, err := NewPubKeyManager(nil, nil)
 	c.Assert(err, IsNil)
 	c.Check(pubkeyMgr.HasPubKey(pk1), Equals, false)
-	pubkeyMgr.AddPubKey(pk1, true, common.SigningAlgoSecp256k1)
+	pubkeyMgr.AddPubKey(pk1, common.EmptyPubKey, true)
 	c.Check(pubkeyMgr.HasPubKey(pk1), Equals, true)
 	c.Check(pubkeyMgr.pubkeys[0].PubKey.Equals(pk1), Equals, true)
 	c.Check(pubkeyMgr.pubkeys[0].Signer, Equals, true)
 
-	pubkeyMgr.AddPubKey(pk2, false, common.SigningAlgoSecp256k1)
+	pubkeyMgr.AddPubKey(pk2, common.EmptyPubKey, false)
 	c.Check(pubkeyMgr.HasPubKey(pk2), Equals, true)
 	c.Check(pubkeyMgr.pubkeys[1].PubKey.Equals(pk2), Equals, true)
 	c.Check(pubkeyMgr.pubkeys[1].Signer, Equals, false)
@@ -113,14 +113,13 @@ func (s *PubKeyMgrSuite) TestFetchKeys(c *C) {
 		return nil
 	}
 	pubkeyMgr.RegisterCallback(callBack)
-	pubkeyMgr.AddPubKey(pk2, false, common.SigningAlgoSecp256k1)
+	pubkeyMgr.AddPubKey(pk2, common.EmptyPubKey, false)
 	c.Check(hasCallbackFired, Equals, true)
 	// add a key that is the node account, ensure it doesn't get removed
 	pubkeyMgr.pubkeys = append(pubkeyMgr.pubkeys, pubKeyInfo{
 		PubKey:      pk3,
 		Signer:      true,
 		NodeAccount: true,
-		Algo:        common.SigningAlgoSecp256k1,
 		Contracts:   map[common.Chain]common.Address{},
 	})
 	c.Check(len(pubkeyMgr.GetPubKeys()), Equals, 2)
@@ -134,4 +133,37 @@ func (s *PubKeyMgrSuite) TestFetchKeys(c *C) {
 	c.Check(pubkeyMgr.pubkeys[1].Signer, Equals, true)
 	err = pubkeyMgr.Stop()
 	c.Assert(err, IsNil)
+}
+
+func (s *PubKeyMgrSuite) TestIsValidPoolAddressADAUsesSecpPubKey(c *C) {
+	secpPk := types.GetRandomPubKey()
+	eddsaPk := types.GetRandomEd25519PubKey()
+
+	pubkeyMgr, err := NewPubKeyManager(nil, nil)
+	c.Assert(err, IsNil)
+	pubkeyMgr.AddPubKey(secpPk, eddsaPk, false)
+
+	addr, err := eddsaPk.GetAddress(common.ADAChain)
+	c.Assert(err, IsNil)
+
+	ok, cpi := pubkeyMgr.IsValidPoolAddress(addr.String(), common.ADAChain)
+	c.Assert(ok, Equals, true)
+	c.Assert(cpi.PubKey.Equals(secpPk), Equals, true)
+	c.Assert(cpi.PoolAddress.Equals(addr), Equals, true)
+}
+
+func (s *PubKeyMgrSuite) TestGetPoolAddressForPubKeyADA(c *C) {
+	secpPk := types.GetRandomPubKey()
+	eddsaPk := types.GetRandomEd25519PubKey()
+
+	pubkeyMgr, err := NewPubKeyManager(nil, nil)
+	c.Assert(err, IsNil)
+	pubkeyMgr.AddPubKey(secpPk, eddsaPk, false)
+
+	addr, err := pubkeyMgr.GetPoolAddressForPubKey(secpPk, common.ADAChain)
+	c.Assert(err, IsNil)
+
+	expectedAddr, err := eddsaPk.GetAddress(common.ADAChain)
+	c.Assert(err, IsNil)
+	c.Assert(addr.Equals(expectedAddr), Equals, true)
 }

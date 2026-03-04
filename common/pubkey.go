@@ -10,12 +10,16 @@ import (
 	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
 	//nolint:staticcheck
 
+	tmed25519 "github.com/tendermint/tendermint/crypto/ed25519"
+	tmsecp256k1 "github.com/tendermint/tendermint/crypto/secp256k1"
+
+	"gitlab.com/mayachain/cardano-go"
 	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 
-	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcutil"
 	"github.com/btcsuite/btcutil/bech32"
@@ -101,7 +105,7 @@ func (pubKey PubKey) EVMPubkeyToAddress() (Address, error) {
 		return NoAddress, err
 	}
 	// parse compressed bytes removing 5 first bytes (amino encoding) to get uncompressed
-	pub, err := btcec.ParsePubKey(pk.Bytes(), btcec.S256())
+	pub, err := btcec.ParsePubKey(pk.Bytes())
 	if err != nil {
 		return NoAddress, err
 	}
@@ -186,6 +190,33 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}
 		addressString = addr.String()
+	case ADAChain:
+		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
+		if err != nil {
+			return NoAddress, err
+		}
+		var network cardano.Network
+		switch chainNetwork {
+		case MockNet:
+			network = cardano.NetworkPrivateNet
+		case TestNet:
+			network = cardano.NetworkPreProd
+		case MainNet, StageNet:
+			network = cardano.NetworkMainNet
+		}
+		// Cardano uses ed25519 keys. Require ed25519 pubkeys for address derivation.
+		if SigningAlgo(pk.Type()) != SigningAlgoEd25519 {
+			return NoAddress, fmt.Errorf("ADA address derivation requires ed25519 pubkey")
+		}
+		adaPubKey := pk.Bytes()
+		addr, err := cardano.EncodeAddress(adaPubKey, network, cardano.AddressTypePayment)
+		if err != nil {
+			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
+		}
+		addressString, err = addr.Bech32String(network)
+		if err != nil {
+			return NoAddress, fmt.Errorf("fail to encode cardano address to bech32, err: %w", err)
+		}
 	case XRDChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -389,4 +420,17 @@ func (pks PubKeySet) GetAddress(chain Chain) (Address, error) {
 		return pks.Ed25519.GetAddress(chain)
 	}
 	return NoAddress, fmt.Errorf("unknown signing algorithm")
+}
+
+// NewRandomPubKeyForChain returns a random pubkey compatible with a chain's
+// signing algorithm.
+func NewRandomPubKeyForChain(chain Chain) (PubKey, error) {
+	switch chain.GetSigningAlgo() {
+	case SigningAlgoSecp256k1:
+		return NewPubKeyFromCrypto(tmsecp256k1.GenPrivKey().PubKey())
+	case SigningAlgoEd25519:
+		return NewPubKeyFromCrypto(tmed25519.GenPrivKey().PubKey())
+	default:
+		return EmptyPubKey, fmt.Errorf("unsupported signing algorithm: %s", chain.GetSigningAlgo())
+	}
 }

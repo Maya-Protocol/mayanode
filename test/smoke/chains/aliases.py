@@ -88,6 +88,15 @@ aliases_xrd = {
     "VAULT": ""
 }
 
+aliases_ada = {
+    "MASTER": "addr_test1vrejz6eyzpwnk5k33adtzdwuahehag4eerg9u7jdj66hjcqzwpg7z",
+    "CONTRIB": "addr_test1vq3y76rp7m4zkvk3uaz8g9mrwcl5yz9fq5q0umqqsxz6gdqws0el9",
+    "USER-1": "addr_test1vrsymch3jrmcaslxu23hg8jdahw5wgyrkeandk56gyv2nhsadex87",
+    "PROVIDER-1": "addr_test1vq07qc6nexr9uetwenuuqna8nq6ukftmyljntnn3zw5x69geav0we",
+    "PROVIDER-2": "addr_test1vpxhe4fjjvzy66lz3e4flp9hp4q7yaq47f777927rf9ddgc98ayrd",
+    "VAULT": ""
+}
+
 
 def get_aliases():
     return aliases_btc.keys()
@@ -132,6 +141,8 @@ def get_alias_address(chain, alias):
         return aliases_thor[alias]
     if chain == "XRD":
         return aliases_xrd[alias]
+    if chain == "ADA":
+        return aliases_ada[alias]
     raise Exception(f"Address for alias not found, chain not supported ({chain})")
 
 
@@ -154,6 +165,8 @@ def get_alias(chain, addr):
         aliases = aliases_thor
     if chain == "XRD":
         aliases = aliases_xrd
+    if chain == "ADA":
+        aliases = aliases_ada
     for name, alias_addr in aliases.items():
         if alias_addr == addr:
             return name

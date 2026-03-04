@@ -10,11 +10,11 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/crypto"
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
+	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	cryptokeysed25519 "github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	cryptokeyssecp256k1 "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
-	"gitlab.com/mayachain/mayanode/common/crypto/ed25519"
 )
 
 const (
@@ -95,16 +95,31 @@ func (k *Keys) GetSignerInfo() ckeys.Info {
 	return info
 }
 
-// GetPrivateKey return the ecdsa private key
-func (k *Keys) GetPrivateKey() (*cryptokeyssecp256k1.PrivKey, error) {
-	// return k.kb.ExportPrivateKeyObject(k.signerName)
-	privKeyArmor, err := k.kb.ExportPrivKeyArmor(k.signerName, k.password)
+// getPrivateKeyWithSuffix is a helper function to export private keys with an optional suffix
+func (k *Keys) getPrivateKeyWithSuffix(suffix string) (cryptotypes.PrivKey, error) {
+	signer := k.signerName
+	if suffix != "" {
+		signer += suffix
+	}
+
+	privKeyArmor, err := k.kb.ExportPrivKeyArmor(signer, k.password)
 	if err != nil {
 		return nil, err
 	}
+
 	priKey, _, err := crypto.UnarmorDecryptPrivKey(privKeyArmor, k.password)
 	if err != nil {
 		return nil, fmt.Errorf("fail to unarmor private key: %w", err)
+	}
+
+	return priKey, nil
+}
+
+// GetPrivateKey return the ecdsa private key
+func (k *Keys) GetPrivateKey() (*cryptokeyssecp256k1.PrivKey, error) {
+	priKey, err := k.getPrivateKeyWithSuffix("")
+	if err != nil {
+		return nil, err
 	}
 	secpKey, ok := priKey.(*cryptokeyssecp256k1.PrivKey)
 	if !ok {
@@ -116,15 +131,15 @@ func (k *Keys) GetPrivateKey() (*cryptokeyssecp256k1.PrivKey, error) {
 // GetPrivateKeyEDDSA return the eddsa private key
 // trunk-ignore(golangci-lint/staticcheck): deprecated
 func (k *Keys) GetPrivateKeyEDDSA() (*cryptokeysed25519.PrivKey, error) {
-	signerNameEDDSA := ed25519.SignerNameEDDSA(k.signerName)
-	// return k.kb.ExportPrivateKeyObject(k.signerName)
-	privKeyArmor, err := k.kb.ExportPrivKeyArmor(signerNameEDDSA, k.password)
+	// Key is stored as "ed-{signerName}" by ed25519.SignerNameEDDSA
+	signer := fmt.Sprintf("ed-%s", k.signerName)
+	privKeyArmor, err := k.kb.ExportPrivKeyArmor(signer, k.password)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s.info: %w", signer, err)
 	}
 	priKey, _, err := crypto.UnarmorDecryptPrivKey(privKeyArmor, k.password)
 	if err != nil {
-		return nil, fmt.Errorf("fail to unarmor private key: %w", err)
+		return nil, err
 	}
 	// trunk-ignore(golangci-lint/staticcheck): deprecated
 	eddsaKey, ok := priKey.(*cryptokeysed25519.PrivKey)

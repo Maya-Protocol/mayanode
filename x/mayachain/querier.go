@@ -315,6 +315,10 @@ func queryVault(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {
 		Frozen:                v.Frozen,
 		Addresses:             getVaultChainAddresses(ctx, v),
 	}
+	// Include ed25519 pubkey if available (needed for ADA and other ed25519 chains)
+	if !v.PubKeyEddsa.IsEmpty() {
+		resp.PubKeyEddsa = wrapString(v.PubKeyEddsa.String())
+	}
 	return jsonify(ctx, resp)
 }
 
@@ -334,7 +338,7 @@ func queryAsgardVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		}
 		// Being in a RetiringVault blocks a node from unbonding, so display them even if having no funds.
 		if vault.HasFunds() || vault.Status == ActiveVault || vault.Status == RetiringVault {
-			vaultsWithFunds = append(vaultsWithFunds, openapi.Vault{
+			oaVault := openapi.Vault{
 				BlockHeight:           wrapInt64(vault.BlockHeight),
 				PubKey:                wrapString(vault.PubKey.String()),
 				Coins:                 castCoins(vault.Coins...),
@@ -349,7 +353,12 @@ func queryAsgardVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 				Routers:               castVaultRouters(vault.Routers),
 				Frozen:                vault.Frozen,
 				Addresses:             getVaultChainAddresses(ctx, vault),
-			})
+			}
+			// Include ed25519 pubkey if available (needed for ADA and other ed25519 chains)
+			if !vault.PubKeyEddsa.IsEmpty() {
+				oaVault.PubKeyEddsa = wrapString(vault.PubKeyEddsa.String())
+			}
+			vaultsWithFunds = append(vaultsWithFunds, oaVault)
 		}
 	}
 
@@ -462,18 +471,28 @@ func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 				return nil, fmt.Errorf("fail to unmarshal vault: %w", err)
 			}
 			if !na.Bond.IsZero() {
-				resp.Yggdrasil = append(resp.Yggdrasil, openapi.VaultInfo{
+				vi := openapi.VaultInfo{
 					PubKey:  vault.PubKey.String(),
 					Routers: castVaultRouters(vault.Routers),
-				})
+				}
+				if !vault.PubKeyEddsa.IsEmpty() {
+					s := vault.PubKeyEddsa.String()
+					vi.PubKeyEddsa = &s
+				}
+				resp.Yggdrasil = append(resp.Yggdrasil, vi)
 			}
 		} else if vault.IsAsgard() {
 			switch vault.Status {
 			case ActiveVault, RetiringVault:
-				resp.Asgard = append(resp.Asgard, openapi.VaultInfo{
+				vi := openapi.VaultInfo{
 					PubKey:  vault.PubKey.String(),
 					Routers: castVaultRouters(vault.Routers),
-				})
+				}
+				if !vault.PubKeyEddsa.IsEmpty() {
+					s := vault.PubKeyEddsa.String()
+					vi.PubKeyEddsa = &s
+				}
+				resp.Asgard = append(resp.Asgard, vi)
 			case InactiveVault:
 				// skip inactive vaults that have never received an inbound
 				if vault.InboundTxCount == 0 {
@@ -492,10 +511,15 @@ func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 				}
 				allMembers := vault.Membership
 				if HasSuperMajority(len(activeMembers), len(allMembers)) {
-					resp.Inactive = append(resp.Inactive, openapi.VaultInfo{
+					vi := openapi.VaultInfo{
 						PubKey:  vault.PubKey.String(),
 						Routers: castVaultRouters(vault.Routers),
-					})
+					}
+					if !vault.PubKeyEddsa.IsEmpty() {
+						s := vault.PubKeyEddsa.String()
+						vi.PubKeyEddsa = &s
+					}
+					resp.Inactive = append(resp.Inactive, vi)
 				}
 			}
 		}
@@ -821,9 +845,9 @@ func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.N
 			providers[i].Bonded = provider.Bonded
 
 			providers[i].Pools = make(map[string]string)
-			lpBond, lps, err := mgr.Keeper().GetLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), nodeAddress)
-			if err != nil {
-				return cosmos.ZeroUint(), fmt.Errorf("failed to find bond nodes for provider: %w", err)
+			lpBond, lps, lpErr := mgr.Keeper().GetLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), nodeAddress)
+			if lpErr != nil {
+				return cosmos.ZeroUint(), fmt.Errorf("failed to find bond nodes for provider: %w", lpErr)
 			}
 
 			providersBond[i] = lpBond
@@ -3144,6 +3168,7 @@ func castTxOutItem(toi TxOutItem, height int64) openapi.TxOutItem {
 		Chain:                 toi.Chain.String(),
 		ToAddress:             toi.ToAddress.String(),
 		VaultPubKey:           wrapString(toi.VaultPubKey.String()),
+		VaultPubKeyEddsa:      wrapString(toi.VaultPubKeyEddsa.String()),
 		Coin:                  castCoin(toi.Coin),
 		Memo:                  wrapString(toi.Memo),
 		MaxGas:                castCoins(toi.MaxGas...),

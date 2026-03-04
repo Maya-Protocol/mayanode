@@ -451,7 +451,7 @@
           "ip_address": "1.1.1.1",
           "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "pub_key_set": {
-            "ed25519": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
+            "ed25519": "tmayapub1zcjduepq8dzmtkxtzjuxs0zka7qnd6glmm0kzmhhhddffyrp992uneyht8zs3vzue8",
             "secp256k1": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
           },
           "reward": "0",
@@ -518,7 +518,8 @@
               ],
               "memo": "RAGNAROK:8",
               "to_address": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
-              "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
+              "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
+              "vault_pub_key_eddsa": "tmayapub1zcjduepq8dzmtkxtzjuxs0zka7qnd6glmm0kzmhhhddffyrp992uneyht8zs3vzue8"
             },
             {
               "aggregator_target_limit": "0",
@@ -539,7 +540,8 @@
               ],
               "memo": "RAGNAROK:8",
               "to_address": "0x1b03d088612a00df0049634e9cc8684d622cada2",
-              "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
+              "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
+              "vault_pub_key_eddsa": "tmayapub1zcjduepq8dzmtkxtzjuxs0zka7qnd6glmm0kzmhhhddffyrp992uneyht8zs3vzue8"
             }
           ]
         }
@@ -556,7 +558,8 @@
             "KUJI",
             "THOR",
             "XRD",
-            "ZEC"
+            "ZEC",
+            "ADA"
           ],
           "coins": [
             {
@@ -575,7 +578,7 @@
             "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
           ],
           "pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
-          "pub_key_eddsa": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
+          "pub_key_eddsa": "tmayapub1zcjduepq8dzmtkxtzjuxs0zka7qnd6glmm0kzmhhhddffyrp992uneyht8zs3vzue8",
           "routers": null,
           "status": "ActiveVault",
           "type": "AsgardVault"

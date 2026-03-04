@@ -159,12 +159,20 @@ func TestSignatureNotifierBroadcastFirst(t *testing.T) {
 
 	// Wait for broadcasts to be processed
 	// The handleStream goroutines need time to create the notifier
-	time.Sleep(1 * time.Millisecond)
-
-	n1.notifierLock.Lock()
-	assert.Contains(t, n1.notifiers, messageID)
-	notifier := n1.notifiers[messageID]
-	n1.notifierLock.Unlock()
+	var notifier *notifier
+	for i := 0; i < 300; i++ {
+		time.Sleep(20 * time.Millisecond)
+		n1.notifierLock.Lock()
+		if n, ok := n1.notifiers[messageID]; ok {
+			notifier = n
+			n1.notifierLock.Unlock()
+			break
+		}
+		n1.notifierLock.Unlock()
+	}
+	if !assert.NotNil(t, notifier, "notifier for messageID should have been created") {
+		return
+	}
 	notifier.mu.Lock()
 	assert.False(t, notifier.readyToProcess())
 	assert.Equal(t, defaultNotifierTTL, notifier.ttl)

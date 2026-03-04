@@ -69,7 +69,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "5CF5EB149AF689E6C2B334CBDA5D4D6F2E691070E3933A4398E34DD7BD52C1A7",
+      "app_hash": "748A4C3049BDFB9B0DCECFCBC14AB1539F519A1F78C6C7D166FC64DDFB14C801",
       "last_results_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -139,7 +139,7 @@
           "data": "\n\u0014\n\u0012/types.MsgSolvency",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"solvency\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"SOLVENCYHALTBTCCHAIN\"},{\"key\":\"value\",\"value\":\"2\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "105760",
+          "gas_used": "105751",
           "events": [
             {
               "fee": "",
@@ -196,8 +196,8 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "2119B50E42A0B394D641ACA1AAF61CF44F6A6FCDD5F687818D444973FCA5C400",
-      "last_results_hash": "535190A45E71E283B83DB5805FFEF6A3349446B429A98E058F9DDEA0AD8E51B5",
+      "app_hash": "10B04BB7B7C084EA699478E49B092C9043217F38D9AD3AC911C24682BAFAFC65",
+      "last_results_hash": "7615E9E448F6FB28543185DC22F6DF7AD6302CBF0370C47BFBDE55CB75DEFD2C",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -266,7 +266,7 @@
           "data": "\n\u0014\n\u0012/types.MsgSolvency",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"solvency\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"SOLVENCYHALTBTCCHAIN\"},{\"key\":\"value\",\"value\":\"0\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "102118",
+          "gas_used": "102109",
           "events": [
             {
               "fee": "",

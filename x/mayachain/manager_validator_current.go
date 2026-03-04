@@ -1037,7 +1037,8 @@ func (vm *ValidatorMgrVCUR) RequestYggReturn(ctx cosmos.Context, node NodeAccoun
 			ctx.Logger().Info("there is not fund for chain, no need for yggdrasil return", "chain", chain)
 			continue
 		}
-		toAddr, err := vault.PubKey.GetAddress(chain)
+		// Use GetAddress which properly handles ed25519 chains (like ADA)
+		toAddr, err := vault.GetAddress(chain)
 		if err != nil {
 			return err
 		}

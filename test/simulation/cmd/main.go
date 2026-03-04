@@ -14,6 +14,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/test/simulation/actors"
 	"gitlab.com/mayachain/mayanode/test/simulation/actors/features"
+	"gitlab.com/mayachain/mayanode/test/simulation/pkg/cardano"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/dag"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/evm"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/radix"
@@ -33,12 +34,13 @@ const (
 )
 
 var liteClientConstructors = map[common.Chain]LiteChainClientConstructor{
+	common.ADAChain:  cardano.NewConstructor(chainRPCs[common.ADAChain]),
 	common.ARBChain:  evm.NewConstructor(chainRPCs[common.ARBChain]),
 	common.BTCChain:  utxo.NewConstructor(chainRPCs[common.BTCChain]),
 	common.DASHChain: utxo.NewConstructor(chainRPCs[common.DASHChain]),
 	common.ETHChain:  evm.NewConstructor(chainRPCs[common.ETHChain]),
 	// common.KUJIChain: pkgcosmos.NewConstructor(chainRPCs[common.KUJIChain]), // Removed from simulation tests
-	common.THORChain: thorchain.NewConstructor(chainRPCs[common.THORChain]), // adds thorchain specific methods (SetMimir, etc)
+	common.THORChain: thorchain.NewConstructor(chainRPCs[common.THORChain]),
 	common.XRDChain:  radix.NewConstructor(chainRPCs[common.XRDChain]),
 	common.ZECChain:  utxo.NewConstructor(chainRPCs[common.ZECChain]),
 }
@@ -83,8 +85,9 @@ func main() {
 	root.Append(static.Arbs())
 	root.Append(features.DashInstantSend())
 	root.Append(actors.NewHaltChainActor(common.THORChain))
-	root.Append(features.Consolidate())
 	root.Append(actors.NewChurnActor())
+	root.Append(static.Ragnarok())
+	root.Append(features.Consolidate())
 	root.Append(static.Ragnarok())
 
 	// gather config from the environment

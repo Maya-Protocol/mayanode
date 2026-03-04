@@ -394,11 +394,19 @@ func (k KVStoreDummy) GetChains(_ cosmos.Context) (common.Chains, error)  { retu
 func (k KVStoreDummy) SetChains(_ cosmos.Context, _ common.Chains)        {}
 func (k KVStoreDummy) GetVaultIterator(_ cosmos.Context) cosmos.Iterator  { return nil }
 func (k KVStoreDummy) VaultExists(_ cosmos.Context, _ common.PubKey) bool { return false }
+func (k KVStoreDummy) VaultExistsV129(_ cosmos.Context, _ common.PubKey, _ common.Chain) bool {
+	return false
+}
+
 func (k KVStoreDummy) FindPubKeyOfAddress(_ cosmos.Context, _ common.Address, _ common.Chain) (common.PubKey, error) {
 	return common.EmptyPubKey, kaboom
 }
 func (k KVStoreDummy) SetVault(_ cosmos.Context, _ Vault) error { return kaboom }
 func (k KVStoreDummy) GetVault(_ cosmos.Context, _ common.PubKey) (Vault, error) {
+	return Vault{}, kaboom
+}
+
+func (k KVStoreDummy) GetVaultV129(_ cosmos.Context, _ common.PubKey, _ common.Chain) (Vault, error) {
 	return Vault{}, kaboom
 }
 func (k KVStoreDummy) GetAsgardVaults(_ cosmos.Context) (Vaults, error) { return nil, kaboom }

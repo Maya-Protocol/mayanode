@@ -9,7 +9,7 @@ import (
 	"os"
 
 	"github.com/binance-chain/tss-lib/crypto/vss"
-	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcec/v2"
 	. "github.com/decred/dcrd/dcrec/secp256k1"
 )
 

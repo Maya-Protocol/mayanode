@@ -45,9 +45,15 @@ func NewDualLPActor(asset common.Asset) *Actor {
 
 	// Set chain-specific timeout based on consensus requirements
 	// DASH requires additional time for InstantSend + ChainLock confirmations
+	// ZEC requires additional time for UTXO confirmations + Rust FFI operations
+	// ADA requires additional time for block confirmations and LP processing
 	switch asset.Chain {
 	case common.DASHChain:
 		a.Actor.Timeout = 3 * time.Minute // DASH needs extra time for InstantSend/ChainLock
+	case common.ZECChain:
+		a.Actor.Timeout = 3 * time.Minute // ZEC needs extra time for UTXO confirmations + Rust FFI
+	case common.ADAChain:
+		a.Actor.Timeout = 5 * time.Minute // ADA needs extra time for ~20s block times + bifrost scanning + LP processing
 	default:
 		a.Actor.Timeout = time.Minute // Keep default timeout (1 minute) for other chains
 	}

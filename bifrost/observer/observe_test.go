@@ -491,8 +491,8 @@ func (s *ObserverSuite) TestFilterObservationsPointerAliasing(c *C) {
 	c.Assert(err, IsNil)
 
 	// Add our test vaults to the pubkey manager
-	mockPkMgr.AddPubKey(retiringVaultPubKey, true, common.SigningAlgoSecp256k1)
-	mockPkMgr.AddPubKey(activeVaultPubKey, true, common.SigningAlgoSecp256k1)
+	mockPkMgr.AddPubKey(retiringVaultPubKey, common.EmptyPubKey, true)
+	mockPkMgr.AddPubKey(activeVaultPubKey, common.EmptyPubKey, true)
 
 	// Create a cache for signed tx outs
 	cache, cacheErr := lru.New(100)

@@ -46,6 +46,8 @@ func (h CommonOutboundTxHandler) slashV96(ctx cosmos.Context, tx ObservedTx) err
 func (h CommonOutboundTxHandler) handle(ctx cosmos.Context, tx ObservedTx, inTxID common.TxID) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")): // zoly/fix-ed25519-vault-key-propagation -> add-cardano-chain
+		return h.handleV129(ctx, tx, inTxID)
 	case version.GTE(semver.MustParse("1.127.0")): // feat/tex-zec-new
 		return h.handleV127(ctx, tx, inTxID)
 	case version.GTE(semver.MustParse("1.124.0")):
@@ -57,7 +59,7 @@ func (h CommonOutboundTxHandler) handle(ctx cosmos.Context, tx ObservedTx, inTxI
 	}
 }
 
-func (h CommonOutboundTxHandler) handleV127(ctx cosmos.Context, tx ObservedTx, inTxID common.TxID) (*cosmos.Result, error) {
+func (h CommonOutboundTxHandler) handleV129(ctx cosmos.Context, tx ObservedTx, inTxID common.TxID) (*cosmos.Result, error) {
 	// note: Outbound tx usually it is related to an inbound tx except migration
 	// thus here try to get the ObservedTxInVoter,  and set the tx out hash accordingly
 	voter, err := h.mgr.Keeper().GetObservedTxInVoter(ctx, inTxID)
@@ -139,7 +141,7 @@ func (h CommonOutboundTxHandler) handleV127(ctx cosmos.Context, tx ObservedTx, i
 				ctx.Logger().Info("tx out match mismatch", "field", "aggregator_target", "expected", txOutItem.AggregatorTargetAsset, "observed", tx.AggregatorTarget, "inbound txid", inTxID, "outbound txid", tx.Tx.ID)
 				continue
 			}
-			if !tx.ObservedPubKey.Equals(txOutItem.VaultPubKey) {
+			if !tx.ObservedPubKey.Equals(txOutItem.VaultPubKey) && !tx.ObservedPubKey.Equals(txOutItem.VaultPubKeyEddsa) {
 				ctx.Logger().Info("tx out match mismatch", "field", "vault_pubkey", "expected", txOutItem.VaultPubKey, "observed", tx.ObservedPubKey, "inbound txid", inTxID, "outbound txid", tx.Tx.ID)
 				continue
 			}

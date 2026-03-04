@@ -273,7 +273,8 @@ func (ymgr YggMgrVCUR) sendCoinsToYggdrasil(ctx cosmos.Context, coins common.Coi
 				continue
 			}
 
-			to, err := ygg.PubKey.GetAddress(coin.Asset.GetChain())
+			// Use GetAddress which properly handles ed25519 chains (like ADA)
+			to, err := ygg.GetAddress(coin.Asset.GetChain())
 			if err != nil {
 				ctx.Logger().Error("fail to get address from pub key", "pub key", ygg.PubKey, "chain", coin.Asset.GetChain(), "error", err)
 				continue
@@ -460,11 +461,10 @@ func (ymgr YggMgrVCUR) abandonYggdrasilVaults(ctx cosmos.Context, mgr Manager) e
 
 func (ymgr YggMgrVCUR) slash(ctx cosmos.Context, slasher Slasher, mgr Manager, pk common.PubKey, ygg Vault) error {
 	ctx.Logger().Info(fmt.Sprintf("slash, node account %s churned out , but fail to return yggdrasil fund", pk.String()), "coins", ygg.Coins.String())
-	// trunk-ignore(golangci-lint/ineffassign)
-	err := slasher.SlashVaultToLP(ctx, pk, ygg.Coins, mgr, true)
+	slashErr := slasher.SlashVaultToLP(ctx, pk, ygg.Coins, mgr, true)
 	ygg.SubFunds(ygg.Coins)
-	if err = ymgr.keeper.SetVault(ctx, ygg); err != nil {
+	if err := ymgr.keeper.SetVault(ctx, ygg); err != nil {
 		return fmt.Errorf("fail to save yggdrasil vault: %w", err)
 	}
-	return err
+	return slashErr
 }

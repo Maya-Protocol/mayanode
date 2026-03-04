@@ -199,6 +199,17 @@ func (a *RagnarokPoolActor) cacheLPBalances(config *OpConfig) OpResult {
 	}
 
 	if len(a.lpBalances) == 0 {
+		// If no LPs found, check if the pool is already in a ragnaroked state
+		// (e.g. second Ragnarok run after first already cleared all LPs).
+		pool, poolErr := mayanode.GetPool(a.asset)
+		if poolErr != nil && mayanode.IsPoolNotFound(poolErr) {
+			a.Log().Info().Msgf("pool %s already removed (prior ragnarok), skipping", a.asset)
+			return OpResult{Finish: true}
+		}
+		if poolErr == nil && a.asset.IsGasAsset() && pool.Status == "Suspended" && pool.BalanceCacao == "0" {
+			a.Log().Info().Msgf("pool %s already suspended with 0 CACAO (prior ragnarok), skipping", a.asset)
+			return OpResult{Finish: true}
+		}
 		a.Log().Info().Msgf("no LPs tracked for %s, skipping balance checks", a.asset.Chain)
 		return OpResult{Continue: true}
 	}

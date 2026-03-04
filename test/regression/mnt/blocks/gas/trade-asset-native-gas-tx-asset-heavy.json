@@ -69,7 +69,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "31CBACB70C42992F290102835E97FB283EEC5F02867CD8765AB2EBC8E7D948D3",
+      "app_hash": "292E34A4C2080E6C0CF71C46F5EF12E94B97EFF0F653CD1B37C70A4B622BC4B5",
       "last_results_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -187,7 +187,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "D6AE58325E0F7EEEBA108B76578C724965A28E454E65878AC2AB05088894E29E",
+      "app_hash": "72091907796E16AF31E7D499B7D89D9C4EF8565B35441E9964D4976C6AE4C5FC",
       "last_results_hash": "0FBC03A3FAD0B577018C7FB12EC6742AB9F7C1743F7D110968C7775F5A619EF8",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -281,7 +281,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]},{\"type\":\"pending_liquidity\",\"attributes\":[{\"key\":\"pool\",\"value\":\"BTC.BTC\"},{\"key\":\"type\",\"value\":\"add\"},{\"key\":\"cacao_address\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"cacao_amount\",\"value\":\"0\"},{\"key\":\"asset_amount\",\"value\":\"500000000000000\"},{\"key\":\"asset_address\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"BTC_txid\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "261867",
+          "gas_used": "261858",
           "events": [
             {
               "fee": "",
@@ -342,8 +342,8 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "5FFFD54442633C241003B17624881667586BBD16B74FEBA8DA140A0A34595A9D",
-      "last_results_hash": "7FCFF7C0C6FD164C98FBB6CF8B5FA22E9EC91B6D6B48A05E89EAD3DCB20FF8FE",
+      "app_hash": "D5277560F22DD08930FA0CFCCCECAC4C2B2974C3389446577D0A3C8E2B0A4163",
+      "last_results_hash": "94502A6940577FEBBECA76EF5354851DF27E5677D1E0615EC5FD6CC2F9699D73",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -436,7 +436,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"add_liquidity\",\"attributes\":[{\"key\":\"pool\",\"value\":\"BTC.BTC\"},{\"key\":\"liquidity_provider_units\",\"value\":\"106245984545657\"},{\"key\":\"cacao_address\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"cacao_amount\",\"value\":\"1000000000\"},{\"key\":\"asset_amount\",\"value\":\"500000000000000\"},{\"key\":\"asset_address\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"MAYA_txid\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000002\"},{\"key\":\"BTC_txid\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "261138",
+          "gas_used": "261129",
           "events": [
             {
               "fee": "",
@@ -499,8 +499,8 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "7C12E63D5D0351AB0D23B6C150C640B924E031C69BDE27E0EB9D7D373F43EBF0",
-      "last_results_hash": "568FA66F668A618A19022B58FE9EA03745C73BBF224A3FDC555B354BDA0FA9E5",
+      "app_hash": "C0DAD688F7943C01B96983922DD19CA7524B6046F86806EE8B8FB6114827280F",
+      "last_results_hash": "EDDC543BD8DDEDDCE66C352FBE7812362F5D6DF6FA01BCE2B71CBE5CDE6F8887",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -593,7 +593,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]},{\"type\":\"trade_account_deposit\",\"attributes\":[{\"key\":\"amount\",\"value\":\"60000000000\"},{\"key\":\"asset\",\"value\":\"BTC~BTC\"},{\"key\":\"cacao_address\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"asset_address\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"tx_id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000003\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "206268",
+          "gas_used": "206259",
           "events": [
             {
               "fee": "",
@@ -653,8 +653,8 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "AF95229079EB326FAEFAF02FD3CF485D7B92C4E70BBB1DAF94F6AB904810CCB5",
-      "last_results_hash": "43ACF862E16A18FACE6A125B4DB706AB9097C66CEB8A01E794A213F106DF765D",
+      "app_hash": "575BC13E69799657ADCB40DCE9034AAED58953147F3A4CDB11A61806622A97C8",
+      "last_results_hash": "810CBC5F264F2E5BB60CE9B36A94DEA643659EE02ED39FF2C74CDAB9801CCC5C",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },

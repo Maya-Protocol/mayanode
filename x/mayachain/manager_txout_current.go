@@ -444,6 +444,7 @@ func (tos *TxOutStorageVCUR) discoverOutbounds(ctx cosmos.Context, transactionFe
 		}
 
 		toi.VaultPubKey = vault.PubKey
+		toi.VaultPubKeyEddsa = vault.PubKeyEddsa
 		if toi.Coin.Amount.LTE(vaultCoinAmount) {
 			outputs = append(outputs, toi)
 			toi.Coin.Amount = cosmos.ZeroUint()
@@ -515,6 +516,15 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 		outputs = append(outputs, toi)
 	} else {
 		if !toi.VaultPubKey.IsEmpty() {
+			// Backfill ed25519 vault pubkey when caller selected a vault by secp256k1 key only.
+			if toi.VaultPubKeyEddsa.IsEmpty() {
+				v, err := tos.keeper.GetVault(ctx, toi.VaultPubKey)
+				if err != nil {
+					ctx.Logger().Error("fail to get selected vault", "vault_pub_key", toi.VaultPubKey.String(), "error", err)
+				} else {
+					toi.VaultPubKeyEddsa = v.PubKeyEddsa
+				}
+			}
 			// a vault is already manually selected, blindly go forth with that
 			outputs = append(outputs, toi)
 		} else {

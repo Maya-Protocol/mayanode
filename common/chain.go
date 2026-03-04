@@ -28,6 +28,7 @@ var (
 	ARBChain   = Chain("ARB")
 	XRDChain   = Chain("XRD")
 	ZECChain   = Chain("ZEC")
+	ADAChain   = Chain("ADA")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -43,6 +44,7 @@ var AllChains = Chains{
 	ARBChain,
 	XRDChain,
 	ZECChain,
+	ADAChain,
 }
 
 type SigningAlgo string
@@ -112,7 +114,7 @@ func GetEVMChains() []Chain {
 
 // GetUTXOChains returns all "UTXO" chains connected to THORChain.
 func GetUTXOChains() []Chain {
-	return []Chain{BTCChain, DASHChain, ZECChain}
+	return []Chain{BTCChain, DASHChain, ZECChain, ADAChain}
 }
 
 // IsEVM returns true if given chain is an EVM chain.
@@ -162,8 +164,12 @@ func (c Chain) IsBNB() bool {
 
 // GetSigningAlgo get the signing algorithm for the given chain
 func (c Chain) GetSigningAlgo() SigningAlgo {
-	// Only SigningAlgoSecp256k1 is supported for now
-	return SigningAlgoSecp256k1
+	switch c {
+	case ADAChain:
+		return SigningAlgoEd25519
+	default:
+		return SigningAlgoSecp256k1
+	}
 }
 
 // GetGasAsset chain's base asset
@@ -193,16 +199,14 @@ func (c Chain) GetGasAsset() Asset {
 		return XRDAsset
 	case ZECChain:
 		return ZECAsset
+	case ADAChain:
+		return ADAAsset
 	default:
 		return EmptyAsset
 	}
 }
 
-// GetGasUnits returns the name of the gas unit for each chain
-// as well as the number of gas units per 'One'.
-// gasRateUnitsPerOne type is cosmos.Uint to avoid uint64 overflow through
-// for example .Mul(gasRateUnitsPerOne).QuoUint64(common.One)
-// rather than * gasRateUnitsPerOne / common.One .
+// GetGasUnits returns name of the gas unit for each chain and the conversion factor
 func (c Chain) GetGasUnits() (gasRateUnits string, gasRateUnitsPerOne cosmos.Uint) {
 	switch c {
 	case AVAXChain:
@@ -223,6 +227,8 @@ func (c Chain) GetGasUnits() (gasRateUnits string, gasRateUnitsPerOne cosmos.Uin
 		return "attoxrdpercostunit", cosmos.NewUint(1e18)
 	case BASEChain:
 		return "cacao", cosmos.NewUint(CacaoOne) // 1e10 - CACAO uses 10 decimals
+	case ADAChain:
+		return "lovelace", cosmos.NewUint(1e6) // ADA uses 6 decimals
 	default:
 		return "", cosmos.OneUint() // Avoid any divide-by-zero.
 	}
@@ -246,7 +252,9 @@ func (c Chain) GetGasAssetDecimal() int64 {
 	switch c {
 	case BASEChain:
 		return 10
-	case KUJIChain:
+	case THORChain:
+		return 8
+	case KUJIChain, ADAChain:
 		return 6
 	default:
 		return cosmos.DefaultCoinDecimals
@@ -290,6 +298,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "account_loc"
 		case ZECChain:
 			return "tm"
+		case ADAChain:
+			return "addr_test1"
 		}
 	case TestNet:
 		switch c {
@@ -314,6 +324,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "account_tdx_22_"
 		case ZECChain:
 			return "tm"
+		case ADAChain:
+			return "addr_test1"
 		}
 	case StageNet:
 		switch c {
@@ -337,6 +349,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "account_rdx"
 		case ZECChain:
 			return "t"
+		case ADAChain:
+			return "addr1"
 		}
 	case MainNet:
 		switch c {
@@ -360,6 +374,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "account_rdx"
 		case ZECChain:
 			return "t"
+		case ADAChain:
+			return "addr1"
 		}
 	}
 	return ""
@@ -375,7 +391,7 @@ func (c Chain) DustThreshold() cosmos.Uint {
 	switch c {
 	case BTCChain, DASHChain, ZECChain:
 		return cosmos.NewUint(10_000)
-	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, KUJIChain, ARBChain:
+	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, KUJIChain, ARBChain, XRDChain, ADAChain:
 		return cosmos.NewUint(0)
 	default:
 		return cosmos.NewUint(0)
@@ -440,6 +456,8 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 		return 500
 	case ZECChain:
 		return 75_000
+	case ADAChain:
+		return 20_000 // Cardano block time is ~20 seconds
 	default:
 		return 0
 	}
@@ -447,6 +465,8 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 
 func (c Chain) InboundNotes() string {
 	switch c {
+	case ADAChain:
+		return "Send ADA to the inbound_address with the memo in auxiliary data (CBOR tag 259). Structure: {259: {0: {0: {6676: {\"memo\": [\"segment1\", \"segment2\", ...]}}}}}. Long memos must be split into 64-byte segments. Do not send below 1 ADA minimum."
 	case BTCChain, DASHChain:
 		return "First output should be to inbound_address, second output should be change back to self, third output should be OP_RETURN, limited to 80 bytes. Do not send below the dust threshold. Do not use exotic spend scripts, locks or address formats (P2WSH with Bech32 address format preferred)."
 	case ZECChain:

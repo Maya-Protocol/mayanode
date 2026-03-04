@@ -2,11 +2,14 @@ package mayachain
 
 import (
 	"github.com/blang/semver"
+
 	"gitlab.com/mayachain/mayanode/common"
 )
 
 func GetSupportChains(version semver.Version) common.Chains {
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")): // ADA
+		return SUPPORT_CHAINS_VCURRENT
 	case version.GTE(semver.MustParse("1.120.0")): // zcash
 		return SUPPORT_CHAINS_V120
 	case version.GTE(semver.MustParse("1.111.0")):

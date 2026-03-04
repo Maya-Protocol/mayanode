@@ -102,41 +102,6 @@ func quoteParseAddress(ctx cosmos.Context, mgr *Mgrs, addrString string, chain c
 	return common.NoAddress, fmt.Errorf("no mayaname alias for chain %s", chain)
 }
 
-func quoteParseAddressWithBps(ctx cosmos.Context, mgr *Mgrs, addrString string, chain common.Chain) (common.Address, cosmos.Uint, error) {
-	bps := types.EmptyBps
-	if addrString == "" {
-		return common.NoAddress, bps, nil
-	}
-
-	// attempt to parse a raw address
-	addr, err := common.NewAddress(addrString, mgr.GetVersion())
-	if err == nil {
-		return addr, bps, nil
-	}
-
-	// attempt to lookup a mayaname address
-	name, err := mgr.Keeper().GetMAYAName(ctx, addrString)
-	if err != nil {
-		return common.NoAddress, bps, fmt.Errorf("unable to parse address: %w", err)
-	}
-	if !name.GetAffiliateBps().IsZero() {
-		bps = name.GetAffiliateBps()
-	}
-
-	// find the address for the correct chain
-	for _, alias := range name.Aliases {
-		if alias.Chain.Equals(chain) {
-			return alias.Address, bps, nil
-		}
-	}
-	if chain.IsBASEChain() && !name.Owner.Empty() {
-		owner := common.Address(name.Owner.String())
-		return owner, bps, nil
-	}
-
-	return common.NoAddress, bps, fmt.Errorf("no mayaname alias for chain %s", chain)
-}
-
 // parseMultipleAffiliateParams - attempts to parse one or more affiliates + affiliate bps
 func parseMultipleAffiliateParams(ctx cosmos.Context, mgr *Mgrs, affParamsIn []string, affFeeBpsStrIn []string) (affParams []string, affiliateBps []sdk.Uint, affiliateForMemo []sdk.Uint, totalBps cosmos.Uint, err error) {
 	totalBps = cosmos.ZeroUint()
@@ -168,56 +133,6 @@ func parseMultipleAffiliateParams(ctx cosmos.Context, mgr *Mgrs, affParamsIn []s
 	affiliateBps, totalBps, err = mem.GetMultipleAffiliatesAndBps(ctx, mgr.Keeper(), false, cosmos.NewUint(maxAffiliateFeeBasisPoints), affParams, affiliateForMemo)
 
 	return affParams, affiliateBps, affiliateForMemo, totalBps, err
-}
-
-func quoteHandleAffiliate(ctx cosmos.Context, mgr *Mgrs, params url.Values, amount sdk.Uint) (affiliate common.Address, memo string, bps, newAmount, affiliateAmt sdk.Uint, explicitBps bool, err error) {
-	// parse affiliate
-	bps = sdk.ZeroUint()
-	affAmt := sdk.ZeroUint()
-	memo = "" // do not resolve mayaname for the memo
-	if len(params[affiliateParam]) > 0 {
-		affiliate, bps, err = quoteParseAddressWithBps(ctx, mgr, params[affiliateParam][0], common.BASEChain)
-		if err != nil {
-			err = fmt.Errorf("bad affiliate address: %w", err)
-			return
-		}
-		if affiliate.String() != params[affiliateParam][0] {
-			memo = params[affiliateParam][0]
-		}
-	}
-
-	// parse affiliate fee
-	if len(params[affiliateBpsParam]) > 0 {
-		bps, err = sdk.ParseUint(params[affiliateBpsParam][0])
-		if err != nil {
-			err = fmt.Errorf("bad affiliate fee: %w", err)
-			return
-		}
-		explicitBps = true
-	}
-
-	// verify affiliate fee
-	// if AffiliateBasisPoints provided, it must not be greater than MaxAffiliateFeeBasisPoints
-	maxAffiliateFeeBasisPoints := uint64(mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))
-	if bps.GT(sdk.NewUint(maxAffiliateFeeBasisPoints)) {
-		err = fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
-		return
-	}
-
-	// compute the new swap amount if an affiliate fee will be taken first
-	if affiliate != common.NoAddress && !bps.IsZero() {
-		// calculate the affiliate amount
-		affAmt = common.GetSafeShare(
-			bps,
-			cosmos.NewUint(10000),
-			amount,
-		)
-
-		// affiliate fee modifies amount at observation before the swap
-		amount = amount.Sub(affAmt)
-	}
-
-	return affiliate, memo, bps, amount, affAmt, explicitBps, nil
 }
 
 func quoteReverseFuzzyAsset(ctx cosmos.Context, mgr *Mgrs, asset common.Asset) (common.Asset, error) {
@@ -662,7 +577,12 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 		if !toAsset.IsSyntheticAsset() {
 			chain = toAsset.Chain
 		}
-		destination, err = types.GetRandomPubkeyForChain(chain).GetAddress(chain)
+		var randomPubKey common.PubKey
+		randomPubKey, err = common.NewRandomPubKeyForChain(chain)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("failed to generate pubkey: %w", err))
+		}
+		destination, err = randomPubKey.GetAddress(chain)
 		if err != nil {
 			return quoteErrorResponse(fmt.Errorf("failed to generate address: %w", err))
 		}
@@ -722,8 +642,6 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 			TxType: TxSwap,
 			Asset:  toAsset,
 		},
-		// Force cast Destination and RefundAddress to common.Address to keep TEX addresses unchanged
-		// NewAddress would normalize to transparent and break swap-quote memos
 		Destination:           destination,
 		SlipLimit:             limit,
 		Affiliates:            affiliates,
@@ -741,7 +659,10 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 	if fromAsset.IsSyntheticAsset() || fromAsset.IsTradeAsset() {
 		fromChain = common.BASEChain
 	}
-	fromPubkey := types.GetRandomPubKey()
+	fromPubkey, err := common.NewRandomPubKeyForChain(fromChain)
+	if err != nil {
+		return quoteErrorResponse(fmt.Errorf("failed to generate pubkey: %w", err))
+	}
 	var fromAddress common.Address
 	fromAddress, err = fromPubkey.GetAddress(fromChain)
 	if err != nil {

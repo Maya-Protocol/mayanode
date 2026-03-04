@@ -467,6 +467,7 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 					for i, action := range voter.Actions {
 						if action.Equals(tx) {
 							voter.Actions[i].VaultPubKey = vault.PubKey
+							voter.Actions[i].VaultPubKeyEddsa = vault.PubKeyEddsa
 						}
 					}
 					s.keeper.SetObservedTxInVoter(ctx, voter)
@@ -474,6 +475,7 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				}
 				// Save the tx to as a new tx, select Asgard to send it this time.
 				tx.VaultPubKey = vault.PubKey
+				tx.VaultPubKeyEddsa = vault.PubKeyEddsa
 
 				// update max gas
 				if !maxGasCoin.IsEmpty() {

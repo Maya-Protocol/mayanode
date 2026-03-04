@@ -7,7 +7,7 @@ import (
 	"math/big"
 
 	"github.com/blang/semver"
-	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcutil/base58"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
 
@@ -170,7 +170,7 @@ func NewAddressWitnessPubKeyHash(pks string, params *NetworkParams) (string, err
 		return "", fmt.Errorf("expected 33-byte compressed key, got %d bytes", len(rawKey))
 	}
 
-	pubKey, err := btcec.ParsePubKey(rawKey, btcec.S256())
+	pubKey, err := btcec.ParsePubKey(rawKey)
 	if err != nil {
 		return "", fmt.Errorf("invalid secp256k1 key bytes: %w", err)
 	}

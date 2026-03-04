@@ -14,7 +14,7 @@ import (
 
 	"github.com/binance-chain/tss-lib/crypto"
 	btss "github.com/binance-chain/tss-lib/tss"
-	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcec/v2"
 	cosedkey "github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	coskey "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
 	sdk "github.com/cosmos/cosmos-sdk/types/bech32/legacybech32"
@@ -154,10 +154,16 @@ func GetTssPubKeyECDSA(pubKeyPoint *crypto.ECPoint) (string, cosmos.AccAddress, 
 	if pubKeyPoint == nil || !isOnCurve(pubKeyPoint.X(), pubKeyPoint.Y(), btcec.S256()) {
 		return "", cosmos.AccAddress{}, errors.New("[ECDSA] invalid points")
 	}
-	tssPubKey := btcec.PublicKey{
-		Curve: btcec.S256(),
-		X:     pubKeyPoint.X(),
-		Y:     pubKeyPoint.Y(),
+	// Serialize the point as uncompressed format: 0x04 || X || Y
+	x := pubKeyPoint.X()
+	y := pubKeyPoint.Y()
+	pubKeyBytes := make([]byte, 65)
+	pubKeyBytes[0] = 0x04
+	x.FillBytes(pubKeyBytes[1:33])
+	y.FillBytes(pubKeyBytes[33:65])
+	tssPubKey, err := btcec.ParsePubKey(pubKeyBytes)
+	if err != nil {
+		return "", cosmos.AccAddress{}, fmt.Errorf("[ECDSA] failed to parse public key: %w", err)
 	}
 
 	compressedPubkey := coskey.PubKey{
