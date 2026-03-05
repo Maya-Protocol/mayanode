@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"strings"
 	"sync"
@@ -517,14 +518,23 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedTx []
 			Txid:  cardano.HexString(utxo.TxHash).Bytes(),
 			Index: int64(utxo.Index),
 		})
+		if currentAmount > math.MaxUint64-utxo.Amount {
+			return nil, nil, nil, fmt.Errorf("UTXO accumulation overflow")
+		}
 		currentAmount += utxo.Amount
 
 		fee = c.calculateTxFee(tx, len(inputs))
+		if fee > math.MaxUint64-sendAmount {
+			return nil, nil, nil, fmt.Errorf("send amount + fee overflow")
+		}
 		if currentAmount >= sendAmount+fee {
 			break
 		}
 	}
 
+	if fee > math.MaxUint64-sendAmount {
+		return nil, nil, nil, fmt.Errorf("send amount + fee overflow")
+	}
 	if currentAmount < sendAmount+fee {
 		return nil, nil, nil, fmt.Errorf("insufficient balance: have %d need %d+%d", currentAmount, sendAmount, fee)
 	}
