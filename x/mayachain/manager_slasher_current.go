@@ -463,7 +463,7 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 						continue
 					}
 
-					// update the actions in the voter with the new vault pubkey
+					// update the actions in the voter with the new vault key pair
 					for i, action := range voter.Actions {
 						if action.Equals(tx) {
 							voter.Actions[i].VaultPubKey = vault.PubKey
@@ -855,7 +855,7 @@ func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, vault Vault
 		// focus on the matching pubkey
 		signers := make(map[string]bool, 0)
 		for _, tx1 := range voter.Txs {
-			if !tx1.ObservedPubKey.Equals(tx.VaultPubKey) ||
+			if !tx1.ObservedPubKey.Equals(tx.VaultPubKey) && !tx1.ObservedPubKey.Equals(tx.VaultPubKeyEddsa) ||
 				len(tx1.Tx.Coins) != 1 ||
 				!tx1.Tx.Coins[0].Asset.Equals(tx.Coin.Asset) {
 				continue

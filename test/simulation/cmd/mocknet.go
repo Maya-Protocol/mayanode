@@ -230,12 +230,38 @@ func InitConfig(parallelism int) *OpConfig {
 				}
 
 				var isDeployed bool
-				isDeployed, err = evmClient.IsContractDeployed(token.Address)
-				if err != nil {
-					log.Fatal().Err(err).Msg("failed to check contract deployment")
+				deployTimeout := 5 * time.Minute
+				deadline := time.Now().Add(deployTimeout)
+				for {
+					isDeployed, err = evmClient.IsContractDeployed(token.Address)
+					if err != nil {
+						if time.Now().After(deadline) {
+							log.Fatal().Err(err).Msg("failed to check contract deployment before timeout")
+						}
+						log.Warn().Err(err).Msg("transient error checking contract deployment, retrying...")
+						time.Sleep(2 * time.Second)
+						continue
+					}
+					if isDeployed {
+						break
+					}
+					if time.Now().After(deadline) {
+						break
+					}
+					log.Info().
+						Str("token", token.Address).
+						Stringer("asset", coin.Asset).
+						Stringer("chain", chain).
+						Msg("contract not deployed ... waiting 2 sec")
+					time.Sleep(2 * time.Second)
 				}
 				if !isDeployed {
-					log.Fatal().Str("token", token.Address).Stringer("asset", coin.Asset).Stringer("chain", chain).Msg("contract not deployed")
+					log.Fatal().
+						Str("token", token.Address).
+						Stringer("asset", coin.Asset).
+						Stringer("chain", chain).
+						Dur("timeout", deployTimeout).
+						Msg("contract not deployed before timeout")
 				}
 
 				tokenDecimals, err := evmClient.GetTokenDecimals(token.Address)
