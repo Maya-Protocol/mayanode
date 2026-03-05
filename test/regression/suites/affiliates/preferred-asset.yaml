@@ -73,7 +73,7 @@ asserts:
   - .aliases[0].address == "{{ addr_maya_frog }}"
   - .aliases[1].address == "{{ addr_btc_frog }}"
   - .affiliate_collector_cacao|tonumber == 0
-  - .preferred_asset_swap_threshold_cacao == "700000000"
+  - .preferred_asset_swap_threshold_cacao == "525000000"
 ---
 type: tx-deposit
 signer: {{ addr_maya_dog }}
@@ -93,7 +93,7 @@ asserts:
   - .aliases[1].address == "{{ addr_btc_frog }}"
   - .aliases[2].address == "{{ addr_eth_frog }}"
   - .affiliate_collector_cacao|tonumber == ${PREV_FROG_AFFCOLL_BAL=0}
-  - .preferred_asset_swap_threshold_cacao == "6400000000"
+  - .preferred_asset_swap_threshold_cacao == "4800000000"
   - .affiliate_bps == ${BPS}
 ---
 # do a small swap first not to trigger preferred asset payment
@@ -129,7 +129,7 @@ txs:
     from_address: {{ addr_eth_dog }}
     to_address: {{ addr_eth_fox }}
     coins:
-      - amount: "47920786"
+      - amount: "48240786"
         asset: "ETH.ETH"
         decimals: 8
     gas:

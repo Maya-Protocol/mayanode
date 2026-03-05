@@ -103,7 +103,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "96792290"
+      - amount: "96795790"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -129,19 +129,19 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=9999777480}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=9999778181}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2500009999577691}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2500009999578391}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=9999377907}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=9999378608}
 ---
 # now perform the swap
 type: tx-deposit
@@ -184,7 +184,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "970576470"
+      - amount: "970579903"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -255,17 +255,17 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1857985035029}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1857985042736}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499817996038072}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499817996040173}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=29992694116}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=29992687402}
 ---
 type: tx-deposit
 signer: {{ addr_maya_fox }}
@@ -295,7 +295,7 @@ asserts:
   - .owner == "{{ addr_maya_cat }}"
   - .preferred_asset == "ETH.ETH"
   - (${SWAP_AMT} * ${BPS} / 10000) - (.affiliate_collector_cacao|tonumber) < (${SWAP_AMT} * ${BPS} / 10000) * 0.001 # 10 bps tolerance
-  - .affiliate_collector_cacao|tonumber == ${PREV_AFF_COLLECTOR_BAL=400003199}
+  - .affiliate_collector_cacao|tonumber == ${PREV_AFF_COLLECTOR_BAL=400003283}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
@@ -311,7 +311,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "38988241"
+      - amount: "38991736"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -336,17 +336,17 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1858385038544}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1858385046335}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499817996038072}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499817996040173}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=30392696998}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=30392690368}
 ---
 type: tx-observed-in
 signer: {{ addr_maya_dog }}

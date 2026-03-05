@@ -177,7 +177,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "1831580879",
+              "amount": "1830831727",
               "denom": "cacao"
             }
           ]
@@ -186,7 +186,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "20867349692516",
+              "amount": "20882959564851",
               "denom": "cacao"
             }
           ]
@@ -213,7 +213,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500038313739132",
+              "amount": "3500022496156509",
               "denom": "cacao"
             }
           ]
@@ -231,7 +231,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "18315808780",
+              "amount": "18308317258",
               "denom": "cacao"
             }
           ]
@@ -240,7 +240,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "9057904389",
+              "amount": "9054158628",
               "denom": "cacao"
             }
           ]
@@ -258,7 +258,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "67131274304",
+              "amount": "67350971027",
               "denom": "cacao"
             }
           ]
@@ -415,9 +415,9 @@
       ],
       "msg_swaps": [],
       "network": {
-        "LPIncomeSplit": "3366",
-        "NodeIncomeSplit": "6634",
-        "bond_reward_rune": "67131274304",
+        "LPIncomeSplit": "3341",
+        "NodeIncomeSplit": "6659",
+        "bond_reward_rune": "67350971027",
         "total_bond_units": "20"
       },
       "network_fees": [
@@ -456,7 +456,7 @@
               "aggregator_target_asset": "0x6f67873ebc41ed88B08A9265Bd16480f819e4348",
               "chain": "ETH",
               "coin": {
-                "amount": "65926820",
+                "amount": "66120519",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
@@ -527,13 +527,13 @@
       "observed_tx_out_voters": null,
       "outbound_fee_spent_cacao": [
         {
-          "amount": "34441771862",
+          "amount": "34496473614",
           "asset": "ETH.ETH"
         }
       ],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "63729187482",
+          "amount": "1047969303220",
           "asset": "ETH.ETH"
         }
       ],
@@ -542,7 +542,7 @@
           "LP_units": "10000000000000",
           "asset": "BTC.BTC",
           "balance_asset": "115000000",
-          "balance_cacao": "8726121954798",
+          "balance_cacao": "8726063947517",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -552,8 +552,8 @@
         {
           "LP_units": "10000000000000",
           "asset": "ETH.ETH",
-          "balance_asset": "828158499",
-          "balance_cacao": "12141227737718",
+          "balance_asset": "827073400",
+          "balance_cacao": "12156895617334",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -569,22 +569,22 @@
           "address": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
           "last_reclaim_height": "19",
           "last_spent_height": "17",
-          "reclaimed": "111935594159",
-          "score": "90579043900",
-          "spent": "111935594159"
+          "reclaimed": "111926962846",
+          "score": "90541586294",
+          "spent": "111926962846"
         },
         {
           "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
           "last_reclaim_height": "19",
           "last_spent_height": "17",
-          "reclaimed": "111935594153",
-          "score": "52996787508",
-          "spent": "111935594153"
+          "reclaimed": "111926962839",
+          "score": "52990518953",
+          "spent": "111926962839"
         },
         {
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "reclaimed": "0",
-          "score": "37582256389",
+          "score": "37551067336",
           "spent": "0"
         }
       ],
@@ -601,7 +601,7 @@
               "chain": "ETH",
               "clout_spent": "0",
               "coin": {
-                "amount": "65926820",
+                "amount": "66120519",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
@@ -639,7 +639,7 @@
               "decimals": "8"
             },
             {
-              "amount": "894085319",
+              "amount": "893193919",
               "asset": "ETH.ETH",
               "decimals": "8"
             }

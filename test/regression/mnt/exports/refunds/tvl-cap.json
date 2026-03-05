@@ -152,7 +152,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "99986001960",
+              "amount": "99989501102",
               "denom": "cacao"
             }
           ]
@@ -179,7 +179,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500000013998040",
+              "amount": "3500000010498898",
               "denom": "cacao"
             }
           ]
@@ -344,7 +344,7 @@
               "aggregator_target_limit": "0",
               "chain": "BTC",
               "coin": {
-                "amount": "4999986000",
+                "amount": "4999979000",
                 "asset": "BTC.BTC",
                 "decimals": "8"
               },
@@ -377,7 +377,7 @@
               "chain": "BTC",
               "coins": [
                 {
-                  "amount": "5000000000",
+                  "amount": "4999989500",
                   "asset": "BTC.BTC",
                   "decimals": "8"
                 }
@@ -407,7 +407,7 @@
                 "chain": "BTC",
                 "coins": [
                   {
-                    "amount": "5000000000",
+                    "amount": "4999989500",
                     "asset": "BTC.BTC",
                     "decimals": "8"
                   }
@@ -432,7 +432,7 @@
       "outbound_fee_spent_cacao": [],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "13998040",
+          "amount": "1000010498898",
           "asset": "BTC.BTC"
         }
       ],
@@ -440,8 +440,8 @@
         {
           "LP_units": "100000000000",
           "asset": "BTC.BTC",
-          "balance_asset": "100014000",
-          "balance_cacao": "99986001960",
+          "balance_asset": "100010500",
+          "balance_cacao": "99989501102",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -464,7 +464,7 @@
               "chain": "BTC",
               "clout_spent": "0",
               "coin": {
-                "amount": "4999986000",
+                "amount": "4999979000",
                 "asset": "BTC.BTC",
                 "decimals": "8"
               },
@@ -497,7 +497,7 @@
           ],
           "coins": [
             {
-              "amount": "5100000000",
+              "amount": "5099989500",
               "asset": "BTC.BTC",
               "decimals": "8"
             }

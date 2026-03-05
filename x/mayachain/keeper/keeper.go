@@ -51,6 +51,7 @@ type Keeper interface {
 
 	GetNativeTxFee(ctx cosmos.Context) cosmos.Uint
 	GetOutboundTxFee(ctx cosmos.Context) cosmos.Uint
+	GetSurplusForTargetMultiplier(ctx cosmos.Context, targetMultiplierBps cosmos.Uint) cosmos.Uint
 	GetMAYANameRegisterFee(ctx cosmos.Context) cosmos.Uint
 	GetMAYANamePerBlockFee(ctx cosmos.Context) cosmos.Uint
 

@@ -724,8 +724,14 @@ func (k KVStoreDummy) AnchorMedian(ctx cosmos.Context, assets []common.Asset) co
 func (k KVStoreDummy) DollarsPerRune(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
 func (k KVStoreDummy) RunePerDollar(ctx cosmos.Context) cosmos.Uint  { return cosmos.ZeroUint() }
 
-func (k KVStoreDummy) GetNativeTxFee(ctx cosmos.Context) cosmos.Uint   { return cosmos.ZeroUint() }
+func (k KVStoreDummy) GetNativeTxFee(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
+
 func (k KVStoreDummy) GetOutboundTxFee(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
+
+func (k KVStoreDummy) GetSurplusForTargetMultiplier(ctx cosmos.Context, targetMultiplierBps cosmos.Uint) cosmos.Uint {
+	return cosmos.ZeroUint()
+}
+
 func (k KVStoreDummy) GetMAYANameRegisterFee(ctx cosmos.Context) cosmos.Uint {
 	return cosmos.ZeroUint()
 }

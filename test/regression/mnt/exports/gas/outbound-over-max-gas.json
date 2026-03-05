@@ -177,7 +177,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "4668846911",
+              "amount": "4668846595",
               "denom": "cacao"
             }
           ]
@@ -186,7 +186,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "40526557897193",
+              "amount": "40528543687959",
               "denom": "cacao"
             }
           ]
@@ -213,7 +213,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3466432632799362",
+              "amount": "3466430647038951",
               "denom": "cacao"
             }
           ]
@@ -231,7 +231,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "46688469109",
+              "amount": "46688465947",
               "denom": "cacao"
             }
           ]
@@ -240,7 +240,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "23144234554",
+              "amount": "23144232973",
               "denom": "cacao"
             }
           ]
@@ -258,7 +258,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "370307752871",
+              "amount": "370307727575",
               "denom": "cacao"
             }
           ]
@@ -374,7 +374,7 @@
           "cacao_deposit_value": "0",
           "pending_asset": "0",
           "pending_cacao": "0",
-          "units": "990889564009",
+          "units": "990914770004",
           "withdraw_counter": "0"
         },
         {
@@ -402,7 +402,7 @@
           "bonded_nodes": [
             {
               "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
-              "units": "9110435991"
+              "units": "9085229996"
             }
           ],
           "cacao_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
@@ -410,7 +410,7 @@
           "last_add_height": "1",
           "pending_asset": "0",
           "pending_cacao": "0",
-          "units": "9110435991",
+          "units": "9085229996",
           "withdraw_counter": "0"
         },
         {
@@ -508,7 +508,7 @@
       "msg_swaps": [],
       "network": {
         "NodeIncomeSplit": "10000",
-        "bond_reward_rune": "370307752871",
+        "bond_reward_rune": "370307727575",
         "total_bond_units": "5"
       },
       "network_fees": [
@@ -549,7 +549,7 @@
       ],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "269454108",
+          "amount": "1000202269741",
           "asset": "ETH.USDX-0X9999999999999999999999999999999999999999"
         }
       ],
@@ -580,7 +580,7 @@
           "LP_units": "100000000000",
           "asset": "ETH.USDX-0X9999999999999999999999999999999999999999",
           "balance_asset": "0",
-          "balance_cacao": "36209891230404",
+          "balance_cacao": "36211877021170",
           "decimals": "6",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -617,13 +617,13 @@
         {
           "address": "0x1b03d088612a00df0049634e9cc8684d622cada2",
           "reclaimed": "0",
-          "score": "231442345545",
+          "score": "231442329735",
           "spent": "0"
         },
         {
           "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
           "reclaimed": "0",
-          "score": "231442345544",
+          "score": "231442329734",
           "spent": "0"
         }
       ],

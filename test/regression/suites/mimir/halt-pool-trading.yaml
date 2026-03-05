@@ -44,7 +44,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_fox }}
       coins:
-        - amount: "8151048700"
+        - amount: "8177713200"
           asset: "ETH.USDC-0X9999999999999999999999999999999999999999"
           decimals: 8
       gas:
@@ -163,7 +163,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_fox }}
       coins:
-        - amount: "8494770"
+        - amount: "8814770"
           asset: "ETH.ETH"
           decimals: 8
       gas:

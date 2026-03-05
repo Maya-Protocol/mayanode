@@ -306,7 +306,7 @@ func (s *HandlerRefundSuite) TestRefundTxNormalCase(c *C) {
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.BNBAsset, cosmos.NewUint(199925000)), // 199887500
+			common.NewCoin(common.BNBAsset, cosmos.NewUint(199962500)),
 		},
 		Memo:        NewRefundMemo(helper.inboundTx.Tx.ID).String(),
 		FromAddress: fromAddr,
@@ -340,8 +340,8 @@ func (s *HandlerRefundSuite) TestRefundTxHandlerSendExtraFundShouldBeSlashed(c *
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19699941500)
-	expectedVaultTotalReserve := cosmos.NewUint(999800035999)
+	expectedBond := cosmos.NewUint(19699939250)
+	expectedVaultTotalReserve := cosmos.NewUint(999799996999)
 	// valid refund message, with event, with txout
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -372,7 +372,7 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldBeSla
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19699941500) // zlyzol: previous version value: 19699943750
+	expectedBond := cosmos.NewUint(19699939250)
 	// slash one BNB and one rune
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -399,8 +399,8 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
 
-	expectedBond := cosmos.NewUint(19699941500)
-	expectedVaultTotalReserve := cosmos.NewUint(999800035999)
+	expectedBond := cosmos.NewUint(19699939250)
+	expectedVaultTotalReserve := cosmos.NewUint(999799996999)
 
 	// expected 0.5 slashed RUNE be added to reserve
 	pool, err := helper.keeper.GetPool(helper.ctx, common.BNBAsset)
@@ -420,7 +420,7 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 	c.Assert(newReserve, DeepEquals, expectedVaultTotalReserve)
 	pool, err = helper.keeper.GetPool(helper.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	newBalance := cosmos.NewUint(10200076500) // 10099961000
+	newBalance := cosmos.NewUint(10200115500)
 	c.Assert(pool.BalanceCacao, DeepEquals, newBalance)
 	c.Assert(pool.BalanceAsset, DeepEquals, poolBNB)
 

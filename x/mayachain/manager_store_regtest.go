@@ -2083,3 +2083,13 @@ func migrateStoreV127(ctx cosmos.Context, mgr *Mgrs) {
 		ctx.Logger().Info("Fail to migrate Legacy 1e8 Transaction Fee Rates", "error", err)
 	}
 }
+
+func migrateStoreV129(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v129", "error", err)
+		}
+	}()
+
+	adjustAssetFeeMultipliers(ctx, mgr)
+}

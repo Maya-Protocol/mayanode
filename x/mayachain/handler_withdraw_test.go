@@ -807,7 +807,7 @@ func (s *MultipleAffiliatesSuite) TestWithdrawFee(c *C) {
 					s.ctx.Logger().Debug("Event attribute", "event", e.Type, "i", i, "j", j, "key", string(a.Key), "value", string(a.Value))
 					if string(a.Key) == "coins" {
 						coinsStr = string(a.Value)
-						c.Assert(coinsStr == "2000000000 MAYA.CACAO" || coinsStr == "70000 BTC.BTC", Equals, true)
+						c.Assert(coinsStr == "2000000000 MAYA.CACAO" || coinsStr == "35000 BTC.BTC", Equals, true)
 					}
 				}
 			}

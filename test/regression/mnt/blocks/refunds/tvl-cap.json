@@ -183,7 +183,7 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "EE23965010D25BC053FDBBF7B9B0B427672073F517350C69D3CAB6F00A3E9DB8",
+      "data_hash": "EA27B7D888D48534BDCD61163BD9D0BF49278B3EDED4E82D64BA2C593D84CF7B",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
@@ -195,23 +195,23 @@
     "begin_block_events": [],
     "end_block_events": [
       {
-        "coins": "14000 BTC.BTC",
-        "pool_deduct": "13998040",
+        "coins": "10500 BTC.BTC",
+        "pool_deduct": "10498898",
         "tx_id": "0000000000000000000000000000000000000000000000000000000000000001",
         "type": "fee"
       },
       {
-        "amount": "13998040cacao",
+        "amount": "10498898cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "13998040cacao",
+        "amount": "10498898cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "13998040cacao",
+        "amount": "10498898cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -222,7 +222,7 @@
       },
       {
         "chain": "BTC",
-        "coin_amount": "4999986000",
+        "coin_amount": "4999979000",
         "coin_asset": "BTC.BTC",
         "coin_decimals": "8",
         "gas_rate": "10",
@@ -240,7 +240,7 @@
       {
         "chain": "BTC",
         "code": "108",
-        "coin": "5000000000 BTC.BTC",
+        "coin": "4999989500 BTC.BTC",
         "from": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
         "id": "0000000000000000000000000000000000000000000000000000000000000001",
         "memo": "=:BTC/BTC:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
@@ -255,7 +255,7 @@
     ],
     "txs": [
       {
-        "hash": "E11B62F17CE72E538856ABC44C68F745BCC11637B118E6B55836DFE7F524C2DB",
+        "hash": "A464BC6393069E9AB31902398B7D938E293A2FA537061E50D788B4B848DA53A4",
         "tx": {
           "auth_info": {
             "fee": {
@@ -302,7 +302,7 @@
                       "chain": "BTC",
                       "coins": [
                         {
-                          "amount": "5000000000",
+                          "amount": "4999989500",
                           "asset": "BTC.BTC",
                           "decimals": "8"
                         }
@@ -327,7 +327,7 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "UQFVmFCXBIEMq6CbEQHgmDAZyu8+8l990ALW6HTISBdRcNWeIjSKoUIG4O1bLNM8KrBVSG3hd9IvJHWLQ+mRdQ=="
+            "VYhRaj86wJAyR6ODpvSJjEkYqRaO4PRjP8TupWaEBWdy+/xq4YMG+7Hw3Fl4PtxqLEh6KSYfUZ/R8hxvn+DjMA=="
           ]
         },
         "result": {
@@ -347,7 +347,7 @@
               "type": "tx"
             },
             {
-              "signature": "UQFVmFCXBIEMq6CbEQHgmDAZyu8+8l990ALW6HTISBdRcNWeIjSKoUIG4O1bLNM8KrBVSG3hd9IvJHWLQ+mRdQ==",
+              "signature": "VYhRaj86wJAyR6ODpvSJjEkYqRaO4PRjP8TupWaEBWdy+/xq4YMG+7Hw3Fl4PtxqLEh6KSYfUZ/R8hxvn+DjMA==",
               "type": "tx"
             },
             {

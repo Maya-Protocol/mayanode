@@ -51,7 +51,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_cat }}
       coins:
-        - amount: "4986000"
+        - amount: "4989500"
           asset: "BTC.BTC"
           decimals: 8
       gas:
@@ -111,7 +111,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "4986001"
+        - amount: "4989500"
           asset: "BTC.BTC"
           decimals: 8
       gas:
@@ -171,7 +171,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "4986003"
+        - amount: "4989500"
           asset: "BTC.BTC"
           decimals: 8
       gas:
@@ -231,7 +231,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "4986004"
+        - amount: "4989500"
           asset: "BTC.BTC"
           decimals: 8
       gas:

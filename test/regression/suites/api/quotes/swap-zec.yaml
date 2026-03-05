@@ -21,15 +21,15 @@ params:
   amount: 10000000000
   destination: "tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua"
 asserts:
-  - .expected_amount_out|tonumber == 898002
+  - .expected_amount_out|tonumber == 923002
   - .memo == "=:ZEC.ZEC:tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua"
   - .inbound_address == null
-  - .recommended_min_amount_in == "4000000000"
+  - .recommended_min_amount_in == "3000000000"
   - .fees.liquidity == "998"
-  - .fees.outbound == "100000"
+  - .fees.outbound == "75000"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 9
-  - .fees.total_bps == 918
+  - .fees.total_bps == 707
   - has("recommended_gas_rate")|not
   - has("gas_rate_units")|not
 ---

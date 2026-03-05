@@ -186,7 +186,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "109156769174",
+              "amount": "109160964901",
               "denom": "cacao"
             }
           ]
@@ -213,7 +213,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500001829842666",
+              "amount": "3500001825646939",
               "denom": "cacao"
             }
           ]
@@ -399,7 +399,7 @@
             {
               "chain": "BTC",
               "coin": {
-                "amount": "8250462",
+                "amount": "8253962",
                 "asset": "BTC.BTC"
               },
               "gas_rate": "10",
@@ -471,7 +471,7 @@
       "outbound_fee_spent_cacao": [],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "16784826",
+          "amount": "1000012589099",
           "asset": "BTC.BTC"
         }
       ],
@@ -479,8 +479,8 @@
         {
           "LP_units": "100000000000",
           "asset": "BTC.BTC",
-          "balance_asset": "91749538",
-          "balance_cacao": "109156769174",
+          "balance_asset": "91746038",
+          "balance_cacao": "109160964901",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -516,7 +516,7 @@
               "chain": "BTC",
               "clout_spent": "0",
               "coin": {
-                "amount": "8250462",
+                "amount": "8253962",
                 "asset": "BTC.BTC"
               },
               "gas_rate": "10",

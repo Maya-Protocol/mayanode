@@ -1596,8 +1596,8 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 
 	// The calculation above works correctly with any configuration (asset, pool amounts, fees)
 	// With the current setup the values are:
-	c.Assert(smallestWorkingAmountIgnoreAff.String(), Equals, "4000003")
-	c.Assert(smallestWorkingAmountIncludeAff.String(), Equals, "4081636")
+	c.Assert(smallestWorkingAmountIgnoreAff.String(), Equals, "2000003")
+	c.Assert(smallestWorkingAmountIncludeAff.String(), Equals, "2040819")
 
 	// Legacy querier simulation still claims the smaller amount is fine, but the real swap fails.
 	UseNewObservedTxVoterInSimulation = false

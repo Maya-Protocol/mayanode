@@ -87,7 +87,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 	pool, _ := k.GetPool(ctx, common.AVAXAsset)
 	c.Assert(pool.IsEmpty(), Equals, true)
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.AVAXAsset, false)
-	c.Assert(fee.Uint64(), Equals, uint64(2000)) // 2x multiplier
+	c.Assert(fee.Uint64(), Equals, uint64(1000))
 	c.Assert(err, IsNil)
 
 	// conversion to rune requires a pool, so should return 0 and no error
@@ -105,7 +105,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 
 	// conversion to rune should now work
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.AVAXAsset, true)
-	c.Assert(fee.Uint64(), Equals, uint64(2000), Commentf("%d vs %d", fee.Uint64(), uint64(2000)))
+	c.Assert(fee.Uint64(), Equals, uint64(1000), Commentf("%d vs %d", fee.Uint64(), uint64(1000)))
 	c.Assert(err, IsNil)
 
 	// MAYA native assets (MAYA, AZTEC) - fee is 0
@@ -118,7 +118,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 
 	// when asset is RUNEAsset it should calc based on fixed 0.02 rune
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.RUNEAsset, false)
-	c.Assert(fee.Uint64(), Equals, uint64(4_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(4_000_000)))
+	c.Assert(fee.Uint64(), Equals, uint64(2_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(2_000_000)))
 	c.Assert(err, IsNil)
 	c.Assert(k.SetPool(ctx, Pool{
 		BalanceCacao: cosmos.NewUint(10000 * common.One),
@@ -127,7 +127,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.RUNEAsset, true)
-	c.Assert(fee.Uint64(), Equals, uint64(400_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(400_000_000)))
+	c.Assert(fee.Uint64(), Equals, uint64(200_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(200_000_000)))
 	c.Assert(err, IsNil)
 
 	// BTC chain
@@ -137,7 +137,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 	// No gas pool set, but not needed if no conversion is needed, network fee should be returned
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.BTCAsset, false)
 	c.Assert(err, IsNil)
-	c.Assert(fee.Uint64(), Equals, uint64(70*50*2), Commentf("%d vs %d", fee.Uint64(), uint64(70*50*2)))
+	c.Assert(fee.Uint64(), Equals, uint64(70*50), Commentf("%d vs %d", fee.Uint64(), uint64(70*50)))
 
 	c.Assert(k.SetPool(ctx, Pool{
 		BalanceCacao: cosmos.NewUint(100 * common.One),
@@ -146,7 +146,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	fee, _ = gasMgr.GetAssetOutboundFee(ctx, common.BTCAsset, false)
-	c.Assert(fee.Uint64(), Equals, uint64(70*50*2), Commentf("%d vs %d", fee.Uint64(), uint64(70*50*2)))
+	c.Assert(fee.Uint64(), Equals, uint64(70*50), Commentf("%d vs %d", fee.Uint64(), uint64(70*50)))
 
 	// Synth asset (BTC/BTC)
 	sBTC, err := common.NewAsset("BTC/BTC")
@@ -191,7 +191,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 	networkFee = NewNetworkFee(common.BTCChain, 1000, 50000)
 	c.Assert(k.SaveNetworkFee(ctx, common.BTCChain, networkFee), IsNil)
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.BTCAsset, false)
-	c.Assert(fee.Uint64(), Equals, uint64(100000000))
+	c.Assert(fee.Uint64(), Equals, uint64(50000000))
 	c.Assert(err, IsNil)
 
 	// ARB chain
@@ -215,7 +215,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 	k.SetMimir(ctx, constants.MinimumL1OutboundFeeUSD.String(), 0)
 	// ARB chain
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.AETHAsset, true)
-	c.Assert(fee.Uint64(), Equals, uint64(70_000*100*1e-3*2)) // 1e11 -> 1e8
+	c.Assert(fee.Uint64(), Equals, uint64(70_000*100*1e-3)) // 1e11 -> 1e8
 	c.Assert(err, IsNil)
 
 	// KUJI chain
@@ -231,7 +231,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.KUJIAsset, true)
-	c.Assert(fee.Uint64(), Equals, uint64(200_000*1000*1e2*2)) // 1e6 -> 1e8
+	c.Assert(fee.Uint64(), Equals, uint64(200_000*1000*1e2)) // 1e6 -> 1e8
 	c.Assert(err, IsNil)
 
 	// XRD chain
@@ -247,7 +247,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.XRDAsset, true)
-	c.Assert(fee.Uint64(), Equals, uint64(1_000_000_000_000_000_000*1e-10*100_000*2)) // 1e18 -> 1e8
+	c.Assert(fee.Uint64(), Equals, uint64(1_000_000_000_000_000_000*1e-10*100_000)) // 1e18 -> 1e8
 	c.Assert(err, IsNil)
 
 	// ZEC chain
@@ -263,7 +263,7 @@ func (GasManagerTestSuiteVCUR) TestGetAssetOutboundFee(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	fee, err = gasMgr.GetAssetOutboundFee(ctx, common.ZECAsset, true)
-	c.Assert(fee.Uint64(), Equals, uint64(70*50*2))
+	c.Assert(fee.Uint64(), Equals, uint64(70*50))
 	c.Assert(err, IsNil)
 }
 

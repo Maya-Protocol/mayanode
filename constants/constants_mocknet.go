@@ -33,8 +33,8 @@ func init() {
 		MayaFundPerc:                        10, // The percentage for the Maya Fund when the gas is distribute
 		SubsidizeReserveMultiplier:          1,
 		TargetOutboundFeeSurplusRune:        10_000_00000000,
-		MaxOutboundFeeMultiplierBasisPoints: 20_000,
-		MinOutboundFeeMultiplierBasisPoints: 15_000,
+		MaxOutboundFeeMultiplierBasisPoints: 30_000,
+		MinOutboundFeeMultiplierBasisPoints: 1_000, // 1000 bps = 10% (intentional: 1_000 not 10_000)
 		MaxSynthPerAssetDepth:               3300,
 		MaxSynthPerPoolDepth:                3_500,
 		StreamingSwapMinBPFee:               100,
