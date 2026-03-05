@@ -1627,3 +1627,23 @@ func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
 	_, err = handlerSwap.handle(s.ctx, *msg)
 	c.Assert(err, IsNil) // swap succeeds
 }
+
+func (s *QuerierSuite) TestCastTxMemo(c *C) {
+	tx := common.Tx{
+		ID:          GetRandomTxHash(),
+		Chain:       common.BNBChain,
+		FromAddress: GetRandomBNBAddress(),
+		ToAddress:   GetRandomBNBAddress(),
+		Coins:       common.Coins{common.NewCoin(common.BNBAsset, cosmos.NewUint(10000))},
+		Memo:        "",
+	}
+	apiTx := castTx(tx)
+
+	c.Assert(apiTx.Memo, NotNil)
+	c.Assert(*apiTx.Memo, Equals, "")
+
+	tx.Memo = "test:memo"
+	apiTx = castTx(tx)
+	c.Assert(apiTx.Memo, NotNil)
+	c.Assert(*apiTx.Memo, Equals, "test:memo")
+}

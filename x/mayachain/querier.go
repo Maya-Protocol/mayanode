@@ -3129,6 +3129,7 @@ func castTxOutItem(toi TxOutItem, height int64) openapi.TxOutItem {
 }
 
 func castTx(tx common.Tx) openapi.Tx {
+	memo := tx.Memo
 	return openapi.Tx{
 		Id:          wrapString(tx.ID.String()),
 		Chain:       wrapString(tx.Chain.String()),
@@ -3136,7 +3137,7 @@ func castTx(tx common.Tx) openapi.Tx {
 		ToAddress:   wrapString(tx.ToAddress.String()),
 		Coins:       castCoins(tx.Coins...),
 		Gas:         castCoins(tx.Gas...),
-		Memo:        wrapString(tx.Memo),
+		Memo:        &memo,
 	}
 }
 
