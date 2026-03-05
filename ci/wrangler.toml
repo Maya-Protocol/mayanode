@@ -1,0 +1,11 @@
+name = "claude-gitlab-webhook"
+main = "claude-webhook-worker.js"
+compatibility_date = "2025-12-01"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 60
+period = 60
