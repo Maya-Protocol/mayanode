@@ -5930,6 +5930,415 @@ func migrateStoreV127(ctx cosmos.Context, mgr *Mgrs) {
 	}
 }
 
+// migrateStoreV129CompensateAllPoolLPs injects CACAO from Reserve into each pool's
+// balance to compensate LPs for the v127 double-fee-deduction bug.
+//
+// During v127 (blocks 14,945,597 to 15,215,533), non-MAYA pool swap fees were
+// sent to Reserve at swap time AND again deducted via deductPoolRewardDeficit at
+// end-of-block, causing 156% of fees to flow to Reserve instead of the normal 56%.
+// The Reserve accumulated an excess of 10,797,661,914,330,906 base CACAO units
+// (~1,079,766 CACAO) during this window.
+//
+// Compensation is distributed proportionally to each pool's cumulative swap fees
+// during the bug window (blocks 14,945,597–15,215,533). This matches the harm
+// mechanism: deductPoolRewardDeficit allocated the second deduction per pool in
+// proportion to poolFees/totalFees, so harm scaled with fee volume, not depth.
+// CACAO is injected directly into pool.BalanceCacao, benefiting all current LP
+// holders proportionally upon withdrawal. MAYA.MAYA is excluded as its fees did
+// not enter the liquidity fee accumulator (they went to MayaAutoBuyer instead).
+func migrateStoreV129CompensateAllPoolLPs(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Processing v129 LP compensation for v127 double-fee bug across all pools")
+
+	type poolEntry struct {
+		asset           common.Asset
+		feesInBugWindow uint64 // cumulative LP fees (CACAO base units) for v127 bug window
+	}
+
+	arbGLDAsset, err := common.NewAsset("ARB.GLD-0XAFD091F140C21770F4E5D53D26B2859AE97555AA")
+	if err != nil {
+		ctx.Logger().Error("fail to parse ARB.GLD asset for v127 compensation", "error", err)
+		return
+	}
+	arbLEOAsset, err := common.NewAsset("ARB.LEO-0X93864D81175095DD93360FFA2A529B8642F76A6E")
+	if err != nil {
+		ctx.Logger().Error("fail to parse ARB.LEO asset for v127 compensation", "error", err)
+		return
+	}
+	arbYUMAsset, err := common.NewAsset("ARB.YUM-0X9F41B34F42058A7B74672055A5FAE22C4B113FD1")
+	if err != nil {
+		ctx.Logger().Error("fail to parse ARB.YUM asset for v127 compensation", "error", err)
+		return
+	}
+	ethMOCAAsset, err := common.NewAsset("ETH.MOCA-0X53312F85BBA24C8CB99CFFC13BF82420157230D3")
+	if err != nil {
+		ctx.Logger().Error("fail to parse ETH.MOCA asset for v127 compensation", "error", err)
+		return
+	}
+
+	// Cumulative LP fees per pool during the v127 bug window (blocks 14,945,597–15,215,533).
+	// Source: Midgard earnings history for the matching Unix timestamps:
+	//
+	//   GET https://midgard.mayachain.info/v2/history/earnings?from=1769449538&to=1771013059
+	//
+	// Each entry is pools[].totalLiquidityFeesRune from the response, in base CACAO units
+	// (1 CACAO = 1_0000000000 base units).
+	// MAYA.MAYA is excluded — its fees bypassed the liquidity fee accumulator and went
+	// to MayaAutoBuyer, so it was not double-deducted.
+	pools := []poolEntry{
+		{common.AETHAsset, 11139_3612491122},  //  11,139 CACAO
+		{arbGLDAsset, 688_333_378},            //   0.069 CACAO (< 1 CACAO)
+		{arbLEOAsset, 46_6893139118},          //      46 CACAO
+		{common.AUSDCAsset, 6995_2427767419},  //   6,995 CACAO
+		{common.AUSDTAsset, 4675_3016748120},  //   4,675 CACAO
+		{common.AWBTCAsset, 74257_2639015920}, //  74,257 CACAO
+		{common.AWSTETHAsset, 5_8525272390},   //       5 CACAO
+		{arbYUMAsset, 156_1437627947},         //     156 CACAO
+		{common.BTCAsset, 231397_4739705676},  // 231,397 CACAO
+		{common.DASHAsset, 19777_2964467936},  //  19,777 CACAO
+		{common.ETHAsset, 190022_8633768703},  // 190,022 CACAO
+		{ethMOCAAsset, 5421_4502446551},       //   5,421 CACAO
+		{common.USDCAsset, 58099_3911281263},  //  58,099 CACAO
+		{common.USDTAsset, 149480_9378225223}, // 149,480 CACAO
+		{common.WSTETHAsset, 2_4038947184},    //       2 CACAO
+		{common.KUJIAsset, 18_3159962023},     //      18 CACAO
+		{common.RUNEAsset, 75838_6117774525},  //  75,838 CACAO
+		{common.XRDAsset, 1822_7287933617},    //   1,822 CACAO
+		{common.ZECAsset, 308885_8310255040},  // 308,885 CACAO
+	}
+
+	// Reserve balance at the start and end of the v127 bug window, from:
+	//
+	//   GET https://mayanode.mayachain.info/mayachain/balance/module/reserve?height=14945597
+	//   GET https://mayanode.mayachain.info/mayachain/balance/module/reserve?height=15215533
+	//
+	// Reserve CACAO at block 14,945,597 (bug start): 96,274,903,542,357
+	// Reserve CACAO at block 15,215,533 (bug end):   10,893,936,817,873,263
+	// Excess (end − start):                          10,797,661,914,330,906 base units (~1,079,766 CACAO)
+	//
+	// Note: this is a conservative approximation. The delta includes ~3.4% of legitimate
+	// reserve accumulation from normal protocol operations (e.g. gas fees) that would have
+	// occurred regardless of the bug. The true bug-only excess is ~1,042,857 CACAO.
+	// Using the full delta intentionally errs in favor of LPs, and the overestimation is
+	// small — confirmed by measuring the post-v128 normal accumulation rate (~24,882 CACAO
+	// over 181,980 blocks), which extrapolates to ~36,908 CACAO over the 269,936-block
+	// v127 window.
+	totalExcess := cosmos.NewUint(1079766_1914330906)
+
+	// Sum of all 19 feesInBugWindow values above (1,138,043 CACAO).
+	// poolShare = feesInBugWindow * totalExcess / totalAllFeesInWindow
+	totalAllFeesInWindow := cosmos.NewUint(1138043_2285163155)
+
+	// Compute proportional amounts.
+	type poolAmount struct {
+		asset  common.Asset
+		amount cosmos.Uint
+	}
+
+	var poolAmounts []poolAmount
+	totalToSend := cosmos.ZeroUint()
+
+	for _, entry := range pools {
+		amount := cosmos.NewUint(entry.feesInBugWindow).Mul(totalExcess).Quo(totalAllFeesInWindow)
+		if amount.IsZero() {
+			continue
+		}
+		poolAmounts = append(poolAmounts, poolAmount{entry.asset, amount})
+		totalToSend = totalToSend.Add(amount)
+	}
+
+	if totalToSend.IsZero() {
+		ctx.Logger().Info("No v127 compensation to send")
+		return
+	}
+
+	// Pre-validate: fetch all pools before moving any funds. GetPool returns a
+	// zero-value pool (no error) for non-existent pools, so PoolExist is used to
+	// distinguish a genuinely missing pool from a KV unmarshal failure.
+	type poolUpdate struct {
+		pool   Pool
+		amount cosmos.Uint
+	}
+	updates := make([]poolUpdate, 0, len(poolAmounts))
+	for _, pa := range poolAmounts {
+		if !mgr.Keeper().PoolExist(ctx, pa.asset) {
+			ctx.Logger().Error("pool does not exist for v127 compensation, aborting migration", "pool", pa.asset.String())
+			return
+		}
+		pool, err := mgr.Keeper().GetPool(ctx, pa.asset)
+		if err != nil {
+			ctx.Logger().Error("fail to get pool for v127 compensation, aborting migration", "pool", pa.asset.String(), "error", err)
+			return
+		}
+		updates = append(updates, poolUpdate{pool, pa.amount})
+	}
+
+	// All pools validated — now commit the single Reserve → Asgard transfer.
+	coin := common.NewCoin(common.BaseAsset(), totalToSend)
+	if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(coin)); err != nil {
+		ctx.Logger().Error("fail to send v127 compensation from reserve to asgard", "error", err)
+		return
+	}
+
+	// Inject into each pre-fetched pool's CACAO balance.
+	// SetPool failure here is theoretically unreachable (pool was just read), but
+	// track any stranded amount so operators can detect and remediate.
+	strandedTotal := cosmos.ZeroUint()
+	for _, upd := range updates {
+		upd.pool.BalanceCacao = upd.pool.BalanceCacao.Add(upd.amount)
+		if err := mgr.Keeper().SetPool(ctx, upd.pool); err != nil {
+			ctx.Logger().Error("fail to set pool for v127 compensation, CACAO stranded in Asgard",
+				"pool", upd.pool.Asset.String(), "amount", upd.amount, "error", err)
+			strandedTotal = strandedTotal.Add(upd.amount)
+			continue
+		}
+		ctx.Logger().Info("Compensated pool for v127 bug", "pool", upd.pool.Asset.String(), "amount", upd.amount)
+	}
+	if !strandedTotal.IsZero() {
+		ctx.Logger().Error("v129 migration completed with unattributed CACAO in Asgard", "stranded_total", strandedTotal)
+	}
+
+	ctx.Logger().Info("Completed v129 LP compensation across all pools", "total", totalToSend)
+}
+
+// migrateStoreV129CompensateWithdrawnLPs sends CACAO from Reserve directly to LPs who
+// withdrew during the v127 bug window (blocks 14,945,597–15,215,533) and thus cannot
+// benefit from the pool balance injection done by migrateStoreV129CompensateAllPoolLPs.
+//
+// Each shortfall is computed as:
+//
+//	shortfall = burnedUnits / poolTotalUnitsAtH × poolExcessAtH
+//
+// where poolExcessAtH = poolFeesFromStartToH × totalExcess / totalAllFeesInWindow
+//
+// Source data from Midgard /v2/history/liquidity_changes and /v2/history/earnings.
+//
+// NOTE: One DASH.DASH LP who withdrew at block 14,960,792
+// (tx BCE281A6E5DF4D472C7160B8060C41D2032D0B47582D5104907EA6386FBC38C5,
+//
+//	burned=7420_4811472219) made an asymmetric DASH-side withdrawal and has no
+//
+// identifiable Maya address; their shortfall of 939,842,683,777 base units
+// (~94 CACAO) requires manual off-chain remediation.
+func migrateStoreV129CompensateWithdrawnLPs(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Processing v129 direct compensation for LPs who withdrew during v127 bug window")
+
+	type lpEntry struct {
+		address string
+		amount  uint64 // base CACAO units (1 CACAO = 1_0000000000)
+	}
+
+	// Amounts are combined shortfalls per beneficiary. All values in base CACAO units,
+	// 1 CACAO = 1_0000000000. Per withdrawal:
+	//   burned = abs(liquidityUnits) from Midgard GET /v2/actions?txid=<tx>
+	//   units  = pool total LP units at block, from mayanode /mayachain/pool/{P}?height={H}
+	//   fees   = cumulative pool LP fees bug-start→block, from Midgard /v2/history/earnings
+	//   excess = fees × totalExcess / totalAllFeesInWindow
+	//   shortfall = burned / units × excess
+	lps := []lpEntry{
+		// ARB.USDC  blk 15,058,715  burned=2022_8522637242
+		//   units=10811_8984073451  fees=2887_1619595868  excess=2739_3158669533  → 512_5123353691
+		//   tx=2962EF4A6BC80B69E4D5F9FE6310BDFFCDD970616C98DA06E47EC402412BFF95
+		// ARB.WBTC  blk 15,087,258  burned=456_4716694046
+		//   units=1188_1112771546  fees=8397_8332992882  excess=7967_7961703476  → 3061_2227063988
+		//   tx=437F3DCF608E5B3838290489706341D58AB0A53AC3C9177B926D77E4F3015C78
+		// ARB.WBTC  blk 15,087,344  burned=228_2358347024
+		//   units=959_8754424522  fees=8397_8332992882  excess=7967_7961703476  → 1894_5547820580
+		//   tx=A03B7DDFB1DDC7A2B194BC668D220F095D779521EE3EBAD1574B9FBD9729336F
+		// Combined:                                                                5468_2898238259
+		{"maya1vxy8y9ap0ye7gl8qgytz3jzxrl65j6q4dvkwul", 5468_2898238259}, // ~5,468 CACAO
+		// ARB.WBTC  blk 15,110,019  burned=24_9891682078
+		//   units=1767_8585478385  fees=44821_4440249850  excess=42526_2228153538  → 601_1198896396
+		//   tx=FCF71F9B0ED1F27696647D4BB1CAB9A2BFC5145F751F44391B426F2D47946704
+		{"maya1g5jcfddvt7uk7rser56wsv06m7r4a4hdmc2u2a", 601_1198896396}, //   ~601 CACAO
+		// THOR.RUNE blk 15,087,277  burned=179774_1566958744
+		//   units=9336714_2498105363  fees=8727_1065193926  excess=8280_2079328398  → 159_4316114389
+		//   tx=6B6A6B079CF828DA7CBA69DE758AA62CC6B93FE798EB7F5C9A03C0C7953223EC
+		{"maya1y8a0lgl8r6pfwzu7apal07f75cquznvzl5kmea", 159_4316114389}, //   ~159 CACAO
+		// BTC.BTC   blk 15,054,935  burned=72622_8035297775
+		//   units=11204983_4152785656  fees=20031_3547091552  excess=19005_5869949229  → 123_1808168870
+		//   tx=E33C2F2ADEC4334AEF02FE5ADA136F0C79C5578F290E4A2A29ADB6E3E3F5AD5E
+		{"maya1y8n5wlny7t2r8sfymst0r66tzqfdes0z3h7yt3", 123_1808168870}, //   ~123 CACAO
+		// BTC.BTC   blk 15,055,037  burned=35769_4405445173
+		//   units=11169213_9747340483  fees=20031_3547091552  excess=19005_5869949229  → 60_8654481475
+		//   tx=C3389E6D7DB45294C6063F5FA3BBC8069F05633686A492225F35176ACE257C89
+		{"maya10n0xjvcyuge59hn7svz0mcgxcm6x84c9y8qffw", 60_8654481475}, //    ~60 CACAO
+		// ARB.LEO   blk 15,066,484  burned=494_8250604912
+		//   units=23981_2999320320  fees=16_3691803712  excess=15_5309456648  → 3204622414
+		//   tx=2BA41EEFE221675CD3BC4EC45B1ED5FBD3BBA18126D6CAEEC03C809C8B1A40FC
+		{"maya13gq2fk68pzu4rktzernp08tsky4hruwcefw5e9", 3204622414}, //        <1 CACAO
+		// THOR.RUNE blk 14,961,865  burned=3473_9667062061
+		//   units=9521662_9633257012  fees=101_4606431561  excess=96_2650358930  → 351221767
+		//   tx=7BF6EA6A92D412191A80EEA0BD043DBDA44C4FE2869B5C81AC1D5DEFBB64E2C6
+		{"maya1s7naj6kzxpudy64zka8h5w7uffnzmhzlue4w3p", 351221767}, //         <1 CACAO
+		// ARB.ETH   blk 15,073,813  burned=2235506635
+		//   units=176445_2447827939  fees=1418_8800369078  excess=1346_2218790667  → 17056214
+		//   tx=43F50BEA4011BEB78312E5EC6BDA5DFE6ADAD1CEFDF0525895647E3505119E9C
+		{"maya1r274700de2rlqfqtsu47h3gpejedfar27fnpda", 17056214}, //           <1 CACAO
+	}
+
+	// Pre-validate all addresses before transferring any funds.
+	type parsedEntry struct {
+		acc    cosmos.AccAddress
+		amount cosmos.Uint
+	}
+	parsed := make([]parsedEntry, 0, len(lps))
+	totalToSend := cosmos.ZeroUint()
+	for _, lp := range lps {
+		acc, err := cosmos.AccAddressFromBech32(lp.address)
+		if err != nil {
+			ctx.Logger().Error("fail to decode withdrawn LP address, aborting v129 compensation", "address", lp.address, "error", err)
+			return
+		}
+		amount := cosmos.NewUint(lp.amount)
+		parsed = append(parsed, parsedEntry{acc, amount})
+		totalToSend = totalToSend.Add(amount)
+	}
+
+	if totalToSend.IsZero() {
+		ctx.Logger().Info("No v127 withdrawn LP compensation to send")
+		return
+	}
+
+	// Send each compensation directly from Reserve to the LP's Maya account.
+	// Individual failures are logged and skipped rather than aborting the entire batch,
+	// since each payout is independent.
+	for i, entry := range parsed {
+		coin := common.NewCoin(common.BaseAsset(), entry.amount)
+		if err := mgr.Keeper().SendFromModuleToAccount(ctx, ReserveName, entry.acc, common.NewCoins(coin)); err != nil {
+			ctx.Logger().Error("fail to send v127 withdrawn LP compensation from reserve",
+				"address", lps[i].address, "amount", entry.amount, "error", err)
+			continue
+		}
+		ctx.Logger().Info("Compensated withdrawn LP for v127 bug",
+			"address", lps[i].address, "amount", entry.amount)
+	}
+
+	ctx.Logger().Info("Completed v129 withdrawn LP compensation", "total", totalToSend)
+}
+
+// migrateStoreV129RequeueDroppedXRD requeues XRD outbounds that were dropped from
+// the queue after MAXOUTBOUNDATTEMPTS was exceeded.
+//
+// Background: most of these were previously requeued in migrateStoreV127RequeueDroppedTxs
+// (Jan 12 2026) but got permanently stuck again due to the stale signer cache bug:
+// GetTransactionHash returned ErrNotFound instead of ("", nil), causing
+// shouldClearStaleCache to return false and leaving nodes with HasSigned=true entries
+// they would never retry. That bug is fixed in v129's bifrost deploy
+// (bifrost/signercache: treat ErrNotFound as missing reverse map), so requeuing now
+// is safe — stale cache entries will be auto-cleared on the next signing attempt.
+//
+// The 3E8A89 tx is redirected to the protocol-operator address because the original
+// recipient was manually compensated off-chain; all others go to their original addresses.
+func migrateStoreV129RequeueDroppedXRD(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Processing v129 XRD dropped tx requeue")
+
+	failedOutbounds := []failedOutbound{
+		// XRD.XRD outbound - 32,081.316 XRD
+		// New drop (not in v127 requeue).
+		// in_hash: 00D79CF9D774F71AC7381C57A2193B77C409C461F463C4B7E7C5012865B4E1ED
+		makeFailedOutbound(
+			common.TxID("00D79CF9D774F71AC7381C57A2193B77C409C461F463C4B7E7C5012865B4E1ED"),
+			common.XRDChain,
+			common.Address("account_rdx12xl54t2wu6wl3m4efpeht9qf3ghq2levhmd4t6hd6ut0guuug5nzjx"),
+			common.XRDAsset,
+			cosmos.NewUint(3208131648346),
+		),
+		// XRD.XRD outbound - 4,767,648.567 XRD
+		// Original recipient manually compensated off-chain; vault pays protocol operator.
+		// in_hash: 3E8A89180F2D2A6202C9C5BAF3AD1D6C2A8AFFF6C74FE1EE9C65A8C51AB9510D
+		makeFailedOutbound(
+			common.TxID("3E8A89180F2D2A6202C9C5BAF3AD1D6C2A8AFFF6C74FE1EE9C65A8C51AB9510D"),
+			common.XRDChain,
+			common.Address("account_rdx128q9xhx2y7eld344hpaanca0rt6dqaenvgppw4h48cjx5m5qcxxc36"),
+			common.XRDAsset,
+			cosmos.NewUint(476764856717850),
+		),
+		// XRD.XRD outbound - 72,512.966 XRD
+		// Previously requeued in v127; stuck due to stale signer cache bug.
+		// in_hash: A7ADADF4AB7B66E06D02DA2FC20774E409403F05906CACB6F029D330D48BD6E8
+		makeFailedOutbound(
+			common.TxID("A7ADADF4AB7B66E06D02DA2FC20774E409403F05906CACB6F029D330D48BD6E8"),
+			common.XRDChain,
+			common.Address("account_rdx12ypaev8az5xj5rusrl3a79n5hyf4w0z4hms4yxqvw6zv4czp8e6dpa"),
+			common.XRDAsset,
+			cosmos.NewUint(7251296606060),
+		),
+		// XRD.XRD outbound - 143,525.309 XRD
+		// Previously requeued in v127; stuck due to stale signer cache bug.
+		// in_hash: 819AE201716A17ED0D5ACD9CD428D8280DA503E598A1DA59F562982D5776D620
+		makeFailedOutbound(
+			common.TxID("819AE201716A17ED0D5ACD9CD428D8280DA503E598A1DA59F562982D5776D620"),
+			common.XRDChain,
+			common.Address("account_rdx12ypaev8az5xj5rusrl3a79n5hyf4w0z4hms4yxqvw6zv4czp8e6dpa"),
+			common.XRDAsset,
+			cosmos.NewUint(14352530963374),
+		),
+		// XRD.XRD outbound - 141,310.919 XRD
+		// Previously requeued in v127; stuck due to stale signer cache bug.
+		// in_hash: 2A819325BD25A29341EDBAC7FCF49DD0604F07A6C97A176FC4EAC32CD0BEBBDD
+		makeFailedOutbound(
+			common.TxID("2A819325BD25A29341EDBAC7FCF49DD0604F07A6C97A176FC4EAC32CD0BEBBDD"),
+			common.XRDChain,
+			common.Address("account_rdx12ypaev8az5xj5rusrl3a79n5hyf4w0z4hms4yxqvw6zv4czp8e6dpa"),
+			common.XRDAsset,
+			cosmos.NewUint(14131091920171),
+		),
+		// XRD.XRD outbound - 188,014.009 XRD
+		// Previously requeued in v127; stuck due to stale signer cache bug.
+		// in_hash: 152C187638E04ED242B3BAD5FD6548C8FD2A8EF289EFC7CB7EF5391BD692FAFF
+		makeFailedOutbound(
+			common.TxID("152C187638E04ED242B3BAD5FD6548C8FD2A8EF289EFC7CB7EF5391BD692FAFF"),
+			common.XRDChain,
+			common.Address("account_rdx12955hc0ugdux38tz0l0e25qtgcjmxvlvkkvafn2pdhnyvrahqkaemt"),
+			common.XRDAsset,
+			cosmos.NewUint(18801400953493),
+		),
+		// XRD.XRD outbound - 98,317.747 XRD
+		// Previously requeued in v127; stuck due to stale signer cache bug.
+		// in_hash: 7BCFD5AFDAAFD0F30783E0A071CFA63747DA2FE5485053D06ABE182566792BB2
+		makeFailedOutbound(
+			common.TxID("7BCFD5AFDAAFD0F30783E0A071CFA63747DA2FE5485053D06ABE182566792BB2"),
+			common.XRDChain,
+			common.Address("account_rdx128zfcnh6h7smcqc4m9nsatud36xlm89rmscj5z8wkluw5thqyy7ddg"),
+			common.XRDAsset,
+			cosmos.NewUint(9831774740662),
+		),
+		// XRD.XRD outbound - 98,866.835 XRD
+		// Previously requeued in v127; stuck due to stale signer cache bug.
+		// in_hash: 9171281F191085CDC1357341505798622A1B36DF06E858D52BCFC862DE9E0DF1
+		makeFailedOutbound(
+			common.TxID("9171281F191085CDC1357341505798622A1B36DF06E858D52BCFC862DE9E0DF1"),
+			common.XRDChain,
+			common.Address("account_rdx128zfcnh6h7smcqc4m9nsatud36xlm89rmscj5z8wkluw5thqyy7ddg"),
+			common.XRDAsset,
+			cosmos.NewUint(9886683521866),
+		),
+		// XRD.XRD outbound - 98,345.058 XRD
+		// Previously requeued in v127; stuck due to stale signer cache bug.
+		// in_hash: 4BFBFC06A342C229733AB1EB12372CE0CF60D50448B9F92BF2D86190CC1236A1
+		makeFailedOutbound(
+			common.TxID("4BFBFC06A342C229733AB1EB12372CE0CF60D50448B9F92BF2D86190CC1236A1"),
+			common.XRDChain,
+			common.Address("account_rdx128zfcnh6h7smcqc4m9nsatud36xlm89rmscj5z8wkluw5thqyy7ddg"),
+			common.XRDAsset,
+			cosmos.NewUint(9834505816481),
+		),
+		// XRD.XRD outbound - 565.798 XRD
+		// New drop (not in v127 requeue).
+		// in_hash: DBF90CE6C2F4199A5839531A59EA8728B2149FACE3BC287507FA4CA1673DCF6B
+		makeFailedOutbound(
+			common.TxID("DBF90CE6C2F4199A5839531A59EA8728B2149FACE3BC287507FA4CA1673DCF6B"),
+			common.XRDChain,
+			common.Address("account_rdx12955hc0ugdux38tz0l0e25qtgcjmxvlvkkvafn2pdhnyvrahqkaemt"),
+			common.XRDAsset,
+			cosmos.NewUint(56579849000),
+		),
+	}
+
+	retryFailedOutbounds(ctx, mgr, failedOutbounds)
+	ctx.Logger().Info("Completed v129 XRD dropped tx requeue")
+}
+
 func migrateStoreV129(ctx cosmos.Context, mgr *Mgrs) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -5937,6 +6346,9 @@ func migrateStoreV129(ctx cosmos.Context, mgr *Mgrs) {
 		}
 	}()
 
+	migrateStoreV129CompensateAllPoolLPs(ctx, mgr)
+	migrateStoreV129CompensateWithdrawnLPs(ctx, mgr)
+	migrateStoreV129RequeueDroppedXRD(ctx, mgr)
 	if err := adjustAssetFeeMultipliers(ctx, mgr); err != nil {
 		ctx.Logger().Error("fail to adjust asset fee multipliers", "error", err)
 	}

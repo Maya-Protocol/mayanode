@@ -70,4 +70,4 @@ func migrateStoreV127(ctx cosmos.Context, mgr *Mgrs) {
 	}
 }
 
-func migrateStoreV129(ctx cosmos.Context, mgr *Mgrs) {}
+func migrateStoreV129(_ cosmos.Context, _ *Mgrs) {}

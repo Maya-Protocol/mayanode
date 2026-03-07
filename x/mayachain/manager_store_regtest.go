@@ -2084,6 +2084,232 @@ func migrateStoreV127(ctx cosmos.Context, mgr *Mgrs) {
 	}
 }
 
+// migrateStoreV129CompensateAllPoolLPs injects CACAO from Reserve into each pool's
+// balance to compensate LPs for the v127 double-fee-deduction bug.
+//
+// During v127 (blocks 14,945,597 to 15,215,533), non-MAYA pool swap fees were
+// sent to Reserve at swap time AND again deducted via deductPoolRewardDeficit at
+// end-of-block, causing 156% of fees to flow to Reserve instead of the normal 56%.
+// The Reserve accumulated an excess of 10,797,661,914,330,906 base CACAO units
+// (~1,079,766 CACAO) during this window.
+//
+// Compensation is distributed proportionally to each pool's cumulative swap fees
+// during the bug window (blocks 14,945,597–15,215,533). This matches the harm
+// mechanism: deductPoolRewardDeficit allocated the second deduction per pool in
+// proportion to poolFees/totalFees, so harm scaled with fee volume, not depth.
+// CACAO is injected directly into pool.BalanceCacao, benefiting all current LP
+// holders proportionally upon withdrawal. MAYA.MAYA is excluded as its fees did
+// not enter the liquidity fee accumulator (they went to MayaAutoBuyer instead).
+func migrateStoreV129CompensateAllPoolLPs(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Processing v129 LP compensation for v127 double-fee bug across all pools")
+
+	type poolEntry struct {
+		asset           common.Asset
+		feesInBugWindow uint64 // cumulative LP fees (CACAO base units) for v127 bug window
+	}
+
+	// Assets without predefined constants in common/asset.go.
+	arbGLDAsset, err := common.NewAsset("ARB.GLD-0XAFD091F140C21770F4E5D53D26B2859AE97555AA")
+	if err != nil {
+		ctx.Logger().Error("fail to parse ARB.GLD asset for v127 compensation", "error", err)
+		return
+	}
+	arbLEOAsset, err := common.NewAsset("ARB.LEO-0X93864D81175095DD93360FFA2A529B8642F76A6E")
+	if err != nil {
+		ctx.Logger().Error("fail to parse ARB.LEO asset for v127 compensation", "error", err)
+		return
+	}
+	arbYUMAsset, err := common.NewAsset("ARB.YUM-0X9F41B34F42058A7B74672055A5FAE22C4B113FD1")
+	if err != nil {
+		ctx.Logger().Error("fail to parse ARB.YUM asset for v127 compensation", "error", err)
+		return
+	}
+	ethMOCAAsset, err := common.NewAsset("ETH.MOCA-0X53312F85BBA24C8CB99CFFC13BF82420157230D3")
+	if err != nil {
+		ctx.Logger().Error("fail to parse ETH.MOCA asset for v127 compensation", "error", err)
+		return
+	}
+
+	// Cumulative LP fees per pool during the v127 bug window (blocks 14,945,597–15,215,533).
+	// Source: Midgard earnings history for the matching Unix timestamps:
+	//
+	//   GET https://midgard.mayachain.info/v2/history/earnings?from=1769449538&to=1771013059
+	//
+	// Each entry is pools[].totalLiquidityFeesRune from the response, in base CACAO units
+	// (1 CACAO = 1_0000000000 base units). Numeric literals use an underscore at the
+	// 10^10 boundary: e.g. 11139_3612491122 = 11,139 CACAO + 3,612,491,122 base units.
+	// MAYA.MAYA is excluded — its fees bypassed the liquidity fee accumulator and went
+	// to MayaAutoBuyer, so it was not double-deducted.
+	pools := []poolEntry{
+		{common.AETHAsset, 11139_3612491122},  //  11,139 CACAO
+		{arbGLDAsset, 688333378},              //   0.069 CACAO (< 1 CACAO)
+		{arbLEOAsset, 46_6893139118},          //      46 CACAO
+		{common.AUSDCAsset, 6995_2427767419},  //   6,995 CACAO
+		{common.AUSDTAsset, 4675_3016748120},  //   4,675 CACAO
+		{common.AWBTCAsset, 74257_2639015920}, //  74,257 CACAO
+		{common.AWSTETHAsset, 5_8525272390},   //       5 CACAO
+		{arbYUMAsset, 156_1437627947},         //     156 CACAO
+		{common.BTCAsset, 231397_4739705676},  // 231,397 CACAO
+		{common.DASHAsset, 19777_2964467936},  //  19,777 CACAO
+		{common.ETHAsset, 190022_8633768703},  // 190,022 CACAO
+		{ethMOCAAsset, 5421_4502446551},       //   5,421 CACAO
+		{common.USDCAsset, 58099_3911281263},  //  58,099 CACAO
+		{common.USDTAsset, 149480_9378225223}, // 149,480 CACAO
+		{common.WSTETHAsset, 2_4038947184},    //       2 CACAO
+		{common.KUJIAsset, 18_3159962023},     //      18 CACAO
+		{common.RUNEAsset, 75838_6117774525},  //  75,838 CACAO
+		{common.XRDAsset, 1822_7287933617},    //   1,822 CACAO
+		{common.ZECAsset, 308885_8310255040},  // 308,885 CACAO
+	}
+
+	// Reserve balance at the start and end of the v127 bug window, from:
+	//
+	//   GET https://mayanode.mayachain.info/mayachain/balance/module/reserve?height=14945597
+	//   GET https://mayanode.mayachain.info/mayachain/balance/module/reserve?height=15215533
+	//
+	// Reserve CACAO at block 14,945,597 (bug start): 96,274,903,542,357
+	// Reserve CACAO at block 15,215,533 (bug end):   10,893,936,817,873,263
+	// Excess (end − start):                          10,797,661,914,330,906 base units (~1,079,766 CACAO)
+	//
+	// Note: this is a conservative approximation. The delta includes ~3.4% of legitimate
+	// reserve accumulation from normal protocol operations (e.g. gas fees) that would have
+	// occurred regardless of the bug. The true bug-only excess is ~1,042,857 CACAO.
+	// Using the full delta intentionally errs in favor of LPs, and the overestimation is
+	// small — confirmed by measuring the post-v128 normal accumulation rate (~24,882 CACAO
+	// over 181,980 blocks), which extrapolates to ~36,908 CACAO over the 269,936-block
+	// v127 window.
+	totalExcess := cosmos.NewUint(1079766_1914330906)
+
+	// Sum of all 19 feesInBugWindow values above (1,138,043 CACAO).
+	// poolShare = feesInBugWindow * totalExcess / totalAllFeesInWindow
+	totalAllFeesInWindow := cosmos.NewUint(1138043_2285163155)
+
+	// Compute proportional amounts.
+	type poolAmount struct {
+		asset  common.Asset
+		amount cosmos.Uint
+	}
+
+	var poolAmounts []poolAmount
+	totalToSend := cosmos.ZeroUint()
+
+	for _, entry := range pools {
+		amount := cosmos.NewUint(entry.feesInBugWindow).Mul(totalExcess).Quo(totalAllFeesInWindow)
+		if amount.IsZero() {
+			continue
+		}
+		poolAmounts = append(poolAmounts, poolAmount{entry.asset, amount})
+		totalToSend = totalToSend.Add(amount)
+	}
+
+	if totalToSend.IsZero() {
+		ctx.Logger().Info("No v127 compensation to send")
+		return
+	}
+
+	// Pre-validate: fetch all pools before moving any funds. GetPool returns a
+	// zero-value pool (no error) for non-existent pools, so PoolExist is used to
+	// distinguish a genuinely missing pool from a KV unmarshal failure.
+	type poolUpdate struct {
+		pool   Pool
+		amount cosmos.Uint
+	}
+	updates := make([]poolUpdate, 0, len(poolAmounts))
+	for _, pa := range poolAmounts {
+		if !mgr.Keeper().PoolExist(ctx, pa.asset) {
+			ctx.Logger().Error("pool does not exist for v127 compensation, aborting migration", "pool", pa.asset.String())
+			return
+		}
+		pool, err := mgr.Keeper().GetPool(ctx, pa.asset)
+		if err != nil {
+			ctx.Logger().Error("fail to get pool for v127 compensation, aborting migration", "pool", pa.asset.String(), "error", err)
+			return
+		}
+		updates = append(updates, poolUpdate{pool, pa.amount})
+	}
+
+	// All pools validated — now commit the single Reserve → Asgard transfer.
+	coin := common.NewCoin(common.BaseAsset(), totalToSend)
+	if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(coin)); err != nil {
+		ctx.Logger().Error("fail to send v127 compensation from reserve to asgard", "error", err)
+		return
+	}
+
+	// Inject into each pre-fetched pool's CACAO balance.
+	// SetPool failure here is theoretically unreachable (pool was just read), but
+	// track any stranded amount so operators can detect and remediate.
+	strandedTotal := cosmos.ZeroUint()
+	for _, upd := range updates {
+		upd.pool.BalanceCacao = upd.pool.BalanceCacao.Add(upd.amount)
+		if err := mgr.Keeper().SetPool(ctx, upd.pool); err != nil {
+			ctx.Logger().Error("fail to set pool for v127 compensation, CACAO stranded in Asgard",
+				"pool", upd.pool.Asset.String(), "amount", upd.amount, "error", err)
+			strandedTotal = strandedTotal.Add(upd.amount)
+			continue
+		}
+		ctx.Logger().Info("Compensated pool for v127 bug", "pool", upd.pool.Asset.String(), "amount", upd.amount)
+	}
+	if !strandedTotal.IsZero() {
+		ctx.Logger().Error("v129 migration completed with unattributed CACAO in Asgard", "stranded_total", strandedTotal)
+	}
+
+	ctx.Logger().Info("Completed v129 LP compensation across all pools", "total", totalToSend)
+}
+
+// migrateStoreV129CompensateWithdrawnLPs is the regtest version of the chaosnet function.
+// It sends a fixed test amount to the pig test account to verify the compensation mechanism,
+// since the regression test environment does not simulate the actual v127 bug-window withdrawals.
+func migrateStoreV129CompensateWithdrawnLPs(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Processing v129 direct compensation for LPs who withdrew during v127 bug window")
+
+	type lpEntry struct {
+		address string
+		amount  uint64 // base CACAO units (1 CACAO = 1_0000000000)
+	}
+
+	lps := []lpEntry{
+		// pig test account — 1,000 CACAO test compensation
+		{"tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv", 1000_0000000000},
+	}
+
+	// Pre-validate all addresses before transferring any funds.
+	type parsedEntry struct {
+		acc    cosmos.AccAddress
+		amount cosmos.Uint
+	}
+	parsed := make([]parsedEntry, 0, len(lps))
+	totalToSend := cosmos.ZeroUint()
+	for _, lp := range lps {
+		acc, err := cosmos.AccAddressFromBech32(lp.address)
+		if err != nil {
+			ctx.Logger().Error("fail to decode withdrawn LP address, aborting v129 compensation", "address", lp.address, "error", err)
+			return
+		}
+		amount := cosmos.NewUint(lp.amount)
+		parsed = append(parsed, parsedEntry{acc, amount})
+		totalToSend = totalToSend.Add(amount)
+	}
+
+	if totalToSend.IsZero() {
+		ctx.Logger().Info("No v127 withdrawn LP compensation to send")
+		return
+	}
+
+	// Send each compensation directly from Reserve to the LP's Maya account.
+	for i, entry := range parsed {
+		coin := common.NewCoin(common.BaseAsset(), entry.amount)
+		if err := mgr.Keeper().SendFromModuleToAccount(ctx, ReserveName, entry.acc, common.NewCoins(coin)); err != nil {
+			ctx.Logger().Error("fail to send v127 withdrawn LP compensation from reserve",
+				"address", lps[i].address, "amount", entry.amount, "error", err)
+			continue
+		}
+		ctx.Logger().Info("Compensated withdrawn LP for v127 bug",
+			"address", lps[i].address, "amount", entry.amount)
+	}
+
+	ctx.Logger().Info("Completed v129 withdrawn LP compensation", "total", totalToSend)
+}
+
 func migrateStoreV129(ctx cosmos.Context, mgr *Mgrs) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -2091,5 +2317,11 @@ func migrateStoreV129(ctx cosmos.Context, mgr *Mgrs) {
 		}
 	}()
 
-	adjustAssetFeeMultipliers(ctx, mgr)
+	migrateStoreV129CompensateAllPoolLPs(ctx, mgr)
+	migrateStoreV129CompensateWithdrawnLPs(ctx, mgr)
+	if err := adjustAssetFeeMultipliers(ctx, mgr); err != nil {
+		ctx.Logger().Error("fail to adjust asset fee multipliers", "error", err)
+	}
+
+	ctx.Logger().Info("Completed v129 store migration")
 }
