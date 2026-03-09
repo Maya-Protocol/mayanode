@@ -134,6 +134,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			ZECMaxTrialDecryptionsPerBlock:      100,                 // maximum number of shielded memo trial decryptions per block (0 = unlimited)
 			CheckTVLCapForPendingLiquidity:      1,                   // Enable/disable TVL cap check
 			MayaAutoBuyerSwapHalt:               1,                   // Enable/disable Maya Auto Buyer swap halt
+			HaltRebond:                          1,                   // Enable/disable halt rebond
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

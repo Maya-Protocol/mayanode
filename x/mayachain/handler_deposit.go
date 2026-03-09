@@ -76,6 +76,8 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	ctx.Logger().Info("receive MsgDeposit", "from", msg.GetSigners()[0], "coins", msg.Coins, "memo", msg.Memo)
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")): // rebond
+		return h.handleV129(ctx, msg)
 	case version.GTE(semver.MustParse("1.127.0")): // zoly/guard-out-memo-len
 		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")):
@@ -91,7 +93,7 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	}
 }
 
-func (h DepositHandler) handleV127(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
+func (h DepositHandler) handleV129(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 
 	if h.mgr.Keeper().IsChainHalted(ctx, common.BASEChain) {
@@ -215,7 +217,7 @@ func (h DepositHandler) handleV127(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 	mayaAutoBuyerGas := common.NoCoin
 	// Only calculate percentages if the msg is not bond, otherwise send 100% to Reserve
 	switch memo.GetType() {
-	case TxBond, TxUnBond, TxLeave:
+	case TxBond, TxUnBond, TxLeave, TxRebond:
 		// 100% of newGas goes to Reserve
 	default:
 		// Calculate Maya Fund and Maya Auto Buyer -->  gasFee = 89%, Maya Fund = 10%, Maya Auto Buyer = 1%
@@ -247,7 +249,7 @@ func (h DepositHandler) handleV127(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 
 	var targetModule string
 	switch memo.GetType() {
-	case TxBond, TxUnBond, TxLeave:
+	case TxBond, TxUnBond, TxLeave, TxRebond:
 		targetModule = BondName
 	case TxReserve, TxMAYAName:
 		targetModule = ReserveName

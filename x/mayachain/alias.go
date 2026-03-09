@@ -80,6 +80,7 @@ const (
 	TxOutbound          = mem.TxOutbound
 	TxRefund            = mem.TxRefund
 	TxUnBond            = mem.TxUnbond
+	TxRebond            = mem.TxRebond
 	TxLeave             = mem.TxLeave
 	TxWithdraw          = mem.TxWithdraw
 	TxMAYAName          = mem.TxMAYAName
@@ -136,6 +137,7 @@ var (
 	NewEventWithdraw               = types.NewEventWithdraw
 	NewEventRefund                 = types.NewEventRefund
 	NewEventBond                   = types.NewEventBond
+	NewEventReBond                 = types.NewEventReBond
 	NewEventBondV105               = types.NewEventBondV105
 	NewEventSwitch                 = types.NewEventSwitch
 	NewEventSwitchV87              = types.NewEventSwitchV87
@@ -184,6 +186,7 @@ var (
 	NewMsgReserveContributor       = types.NewMsgReserveContributor
 	NewMsgBond                     = types.NewMsgBond
 	NewMsgUnBond                   = types.NewMsgUnBond
+	NewMsgReBond                   = types.NewMsgReBond
 	NewMsgErrataTx                 = types.NewMsgErrataTx
 	NewMsgBan                      = types.NewMsgBan
 	NewMsgLeave                    = types.NewMsgLeave
@@ -252,6 +255,7 @@ type (
 	MsgDeposit                = types.MsgDeposit
 	MsgBond                   = types.MsgBond
 	MsgUnBond                 = types.MsgUnBond
+	MsgReBond                 = types.MsgReBond
 	MsgNoOp                   = types.MsgNoOp
 	MsgConsolidate            = types.MsgConsolidate
 	MsgDonate                 = types.MsgDonate
@@ -336,6 +340,7 @@ type (
 	EventRefund               = types.EventRefund
 	EventBond                 = types.EventBond
 	EventBondV105             = types.EventBondV105
+	EventReBond               = types.EventReBond
 	EventFee                  = types.EventFee
 	EventSlash                = types.EventSlash
 	EventOutbound             = types.EventOutbound
@@ -370,6 +375,7 @@ type (
 	RagnarokMemo               = mem.RagnarokMemo
 	BondMemo                   = mem.BondMemo
 	UnbondMemo                 = mem.UnbondMemo
+	RebondMemo                 = mem.RebondMemo
 	OutboundMemo               = mem.OutboundMemo
 	LeaveMemo                  = mem.LeaveMemo
 	YggdrasilFundMemo          = mem.YggdrasilFundMemo

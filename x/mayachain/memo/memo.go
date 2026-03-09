@@ -42,6 +42,7 @@ const (
 	TxCacaoPoolWithdraw
 	TxTradeAccountDeposit
 	TxTradeAccountWithdrawal
+	TxRebond
 )
 
 var stringToTxTypeMap = map[string]TxType{
@@ -58,6 +59,7 @@ var stringToTxTypeMap = map[string]TxType{
 	"d":           TxDonate,
 	"bond":        TxBond,
 	"unbond":      TxUnbond,
+	"rebond":      TxRebond,
 	"leave":       TxLeave,
 	"yggdrasil+":  TxYggdrasilFund,
 	"yggdrasil-":  TxYggdrasilReturn,
@@ -85,6 +87,7 @@ var txToStringMap = map[TxType]string{
 	TxDonate:                 "donate",
 	TxBond:                   "bond",
 	TxUnbond:                 "unbond",
+	TxRebond:                 "rebond",
 	TxLeave:                  "leave",
 	TxYggdrasilFund:          "yggdrasil+",
 	TxYggdrasilReturn:        "yggdrasil-",
@@ -114,7 +117,7 @@ func StringToTxType(s string) (TxType, error) {
 
 func (tx TxType) IsInbound() bool {
 	switch tx {
-	case TxAdd, TxWithdraw, TxCacaoPoolDeposit, TxCacaoPoolWithdraw, TxTradeAccountDeposit, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxReserve, TxNoOp, TxMAYAName, TxForgiveSlash:
+	case TxAdd, TxWithdraw, TxCacaoPoolDeposit, TxCacaoPoolWithdraw, TxTradeAccountDeposit, TxSwap, TxDonate, TxBond, TxUnbond, TxRebond, TxLeave, TxReserve, TxNoOp, TxMAYAName, TxForgiveSlash:
 		return true
 	default:
 		return false
@@ -142,7 +145,7 @@ func (tx TxType) IsInternal() bool {
 // HasOutbound whether the txtype might trigger outbound tx
 func (tx TxType) HasOutbound() bool {
 	switch tx {
-	case TxAdd, TxBond, TxCacaoPoolDeposit, TxTradeAccountDeposit, TxDonate, TxYggdrasilReturn, TxReserve, TxMigrate, TxRagnarok:
+	case TxAdd, TxBond, TxRebond, TxCacaoPoolDeposit, TxTradeAccountDeposit, TxDonate, TxYggdrasilReturn, TxReserve, TxMigrate, TxRagnarok:
 		return false
 	default:
 		return true
