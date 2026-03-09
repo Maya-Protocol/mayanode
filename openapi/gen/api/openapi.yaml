@@ -3272,11 +3272,15 @@ components:
           value: "21999180112172346"
           pnl: "21999180112172346"
         providers:
+          member_deposit: "123456"
           pending_units: "123456"
           pending_cacao: "123456"
+          pool_value: "123456"
           current_deposit: "123456"
           units: "123456"
+          total_units: "123456"
           value: "123456"
+          real_pnl: "123456"
           pnl: "123456"
       properties:
         pol:
@@ -5163,11 +5167,15 @@ components:
       type: object
     CACAOPoolResponse_providers:
       example:
+        member_deposit: "123456"
         pending_units: "123456"
         pending_cacao: "123456"
+        pool_value: "123456"
         current_deposit: "123456"
         units: "123456"
+        total_units: "123456"
         value: "123456"
+        real_pnl: "123456"
         pnl: "123456"
       properties:
         units:
@@ -5195,13 +5203,35 @@ components:
           description: the current CACAO deposited by providers
           example: "123456"
           type: string
+        total_units:
+          description: total units in the CACAOPool (PoolUnits + ReserveUnits)
+          example: "123456"
+          type: string
+        pool_value:
+          description: total CACAO held by the CACAOPool module
+          example: "123456"
+          type: string
+        member_deposit:
+          description: aggregate net deposits by providers (sum of deposit_amount
+            - withdraw_amount per member)
+          example: "123456"
+          type: string
+        real_pnl:
+          description: aggregate PnL computed from individual members (sum of value
+            - deposit_amount + withdraw_amount per member)
+          example: "123456"
+          type: string
       required:
       - cacao_deposited
       - cacao_withdrawn
       - current_deposit
+      - member_deposit
       - pending_cacao
       - pending_units
       - pnl
+      - pool_value
+      - real_pnl
+      - total_units
       - units
       - value
       type: object

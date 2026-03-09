@@ -2375,6 +2375,10 @@ components:
             - cacao_deposited
             - cacao_withdrawn
             - current_deposit
+            - total_units
+            - pool_value
+            - member_deposit
+            - real_pnl
           properties:
             units:
               type: string
@@ -2400,6 +2404,22 @@ components:
               type: string
               example: "123456"
               description: the current CACAO deposited by providers
+            total_units:
+              type: string
+              example: "123456"
+              description: total units in the CACAOPool (PoolUnits + ReserveUnits)
+            pool_value:
+              type: string
+              example: "123456"
+              description: total CACAO held by the CACAOPool module
+            member_deposit:
+              type: string
+              example: "123456"
+              description: aggregate net deposits by providers (sum of deposit_amount - withdraw_amount per member)
+            real_pnl:
+              type: string
+              example: "123456"
+              description: aggregate PnL computed from individual members (sum of value - deposit_amount + withdraw_amount per member)
         reserve:
           type: object
           required:

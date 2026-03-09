@@ -564,6 +564,26 @@ func queryCACAOPool(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		Add(cosmos.NewIntFromBigInt(pendingCacao.BigInt()))
 	reservePnl := sdk.NewIntFromBigInt(reserveValue.BigInt()).Sub(reserveCurrentDeposit)
 
+	// compute aggregate member data from individual providers
+	memberDepositSum := sdk.ZeroInt()
+	realPnlSum := sdk.ZeroInt()
+	iterator := mgr.Keeper().GetCACAOProviderIterator(ctx)
+	defer iterator.Close()
+	for ; iterator.Valid(); iterator.Next() {
+		var rp types.CACAOProvider
+		mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &rp)
+
+		providerVal := common.GetSafeShare(rp.Units, cacaoPool.TotalUnits(), cacaoPoolValue)
+		rpPnl := sdk.NewIntFromBigInt(providerVal.BigInt()).
+			Sub(sdk.NewIntFromBigInt(rp.DepositAmount.BigInt())).
+			Add(sdk.NewIntFromBigInt(rp.WithdrawAmount.BigInt()))
+		realPnlSum = realPnlSum.Add(rpPnl)
+
+		deposit := sdk.NewIntFromBigInt(rp.DepositAmount.BigInt()).
+			Sub(sdk.NewIntFromBigInt(rp.WithdrawAmount.BigInt()))
+		memberDepositSum = memberDepositSum.Add(deposit)
+	}
+
 	result := openapi.CACAOPoolResponse{
 		Pol: openapi.POL{
 			CacaoDeposited: pol.CacaoDeposited.String(),
@@ -579,6 +599,10 @@ func queryCACAOPool(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 			Value:          providerValue.String(),
 			Pnl:            providerPnl.String(),
 			CurrentDeposit: cacaoPool.CurrentDeposit().String(),
+			TotalUnits:     cacaoPool.TotalUnits().String(),
+			PoolValue:      cacaoPoolValue.String(),
+			MemberDeposit:  memberDepositSum.String(),
+			RealPnl:        realPnlSum.String(),
 		},
 		Reserve: openapi.CACAOPoolResponseReserve{
 			Units:          cacaoPool.ReserveUnits.String(),

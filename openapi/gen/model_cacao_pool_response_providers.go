@@ -28,13 +28,21 @@ type CACAOPoolResponseProviders struct {
 	Pnl string `json:"pnl"`
 	// the current CACAO deposited by providers
 	CurrentDeposit string `json:"current_deposit"`
+	// total units in the CACAOPool (PoolUnits + ReserveUnits)
+	TotalUnits string `json:"total_units"`
+	// total CACAO held by the CACAOPool module
+	PoolValue string `json:"pool_value"`
+	// aggregate net deposits by providers (sum of deposit_amount - withdraw_amount per member)
+	MemberDeposit string `json:"member_deposit"`
+	// aggregate PnL computed from individual members (sum of value - deposit_amount + withdraw_amount per member)
+	RealPnl string `json:"real_pnl"`
 }
 
 // NewCACAOPoolResponseProviders instantiates a new CACAOPoolResponseProviders object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewCACAOPoolResponseProviders(units string, pendingUnits string, pendingCacao string, value string, pnl string, currentDeposit string) *CACAOPoolResponseProviders {
+func NewCACAOPoolResponseProviders(units string, pendingUnits string, pendingCacao string, value string, pnl string, currentDeposit string, totalUnits string, poolValue string, memberDeposit string, realPnl string) *CACAOPoolResponseProviders {
 	this := CACAOPoolResponseProviders{}
 	this.Units = units
 	this.PendingUnits = pendingUnits
@@ -42,6 +50,10 @@ func NewCACAOPoolResponseProviders(units string, pendingUnits string, pendingCac
 	this.Value = value
 	this.Pnl = pnl
 	this.CurrentDeposit = currentDeposit
+	this.TotalUnits = totalUnits
+	this.PoolValue = poolValue
+	this.MemberDeposit = memberDeposit
+	this.RealPnl = realPnl
 	return &this
 }
 
@@ -197,6 +209,102 @@ func (o *CACAOPoolResponseProviders) SetCurrentDeposit(v string) {
 	o.CurrentDeposit = v
 }
 
+// GetTotalUnits returns the TotalUnits field value
+func (o *CACAOPoolResponseProviders) GetTotalUnits() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.TotalUnits
+}
+
+// GetTotalUnitsOk returns a tuple with the TotalUnits field value
+// and a boolean to check if the value has been set.
+func (o *CACAOPoolResponseProviders) GetTotalUnitsOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.TotalUnits, true
+}
+
+// SetTotalUnits sets field value
+func (o *CACAOPoolResponseProviders) SetTotalUnits(v string) {
+	o.TotalUnits = v
+}
+
+// GetPoolValue returns the PoolValue field value
+func (o *CACAOPoolResponseProviders) GetPoolValue() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.PoolValue
+}
+
+// GetPoolValueOk returns a tuple with the PoolValue field value
+// and a boolean to check if the value has been set.
+func (o *CACAOPoolResponseProviders) GetPoolValueOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.PoolValue, true
+}
+
+// SetPoolValue sets field value
+func (o *CACAOPoolResponseProviders) SetPoolValue(v string) {
+	o.PoolValue = v
+}
+
+// GetMemberDeposit returns the MemberDeposit field value
+func (o *CACAOPoolResponseProviders) GetMemberDeposit() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.MemberDeposit
+}
+
+// GetMemberDepositOk returns a tuple with the MemberDeposit field value
+// and a boolean to check if the value has been set.
+func (o *CACAOPoolResponseProviders) GetMemberDepositOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.MemberDeposit, true
+}
+
+// SetMemberDeposit sets field value
+func (o *CACAOPoolResponseProviders) SetMemberDeposit(v string) {
+	o.MemberDeposit = v
+}
+
+// GetRealPnl returns the RealPnl field value
+func (o *CACAOPoolResponseProviders) GetRealPnl() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.RealPnl
+}
+
+// GetRealPnlOk returns a tuple with the RealPnl field value
+// and a boolean to check if the value has been set.
+func (o *CACAOPoolResponseProviders) GetRealPnlOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.RealPnl, true
+}
+
+// SetRealPnl sets field value
+func (o *CACAOPoolResponseProviders) SetRealPnl(v string) {
+	o.RealPnl = v
+}
+
 func (o CACAOPoolResponseProviders) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
@@ -216,6 +324,18 @@ func (o CACAOPoolResponseProviders) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if true {
 		toSerialize["current_deposit"] = o.CurrentDeposit
+	}
+	if true {
+		toSerialize["total_units"] = o.TotalUnits
+	}
+	if true {
+		toSerialize["pool_value"] = o.PoolValue
+	}
+	if true {
+		toSerialize["member_deposit"] = o.MemberDeposit
+	}
+	if true {
+		toSerialize["real_pnl"] = o.RealPnl
 	}
 	return json.Marshal(toSerialize)
 }
