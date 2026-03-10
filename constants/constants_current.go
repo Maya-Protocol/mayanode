@@ -71,6 +71,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			MaxNodeToChurnOutForLowVersion:      1,                   // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                        10,                  // The percentage for the Maya Fund when the gas is distribute
 			MayaAutoBuyerPerc:                   1,                   // The percentage for the Maya Auto Buyer when the gas is distribute
+			MayaFundAsgardAutoBuyerPerc:         50,                  // Percentage of Asgard's MayaFund share that goes to MayaAutoBuyer (remainder goes to Asgard)
 			MinCacaoForMayaFundDist:             100_00000000,        // The minimum amount of tokens needed to distribute on MayaFund
 			WithdrawLimitTier1:                  50,                  // Withdraw limit value for tier 1 (0.5%)
 			WithdrawLimitTier2:                  150,                 // Withdraw limit value for tier 2 (1.5%)

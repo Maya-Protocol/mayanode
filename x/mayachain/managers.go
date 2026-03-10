@@ -448,8 +448,10 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 // GetNetworkManager  retrieve a NetworkManager that is compatible with the given version
 func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore TxOutStore, eventMgr EventManager) (NetworkManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
+	case version.GTE(semver.MustParse("1.129.0")): // asgard-maya-fund-split
 		return newNetworkMgrVCUR(keeper, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
+		return newNetworkMgrV128(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, maya-pool
 		return newNetworkMgrV127(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.125.0")): // gasless-tx && eddsa-rc

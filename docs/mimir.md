@@ -83,6 +83,12 @@
 `MinimumPoolLiquidityFee`: Minimum liquidity fee an active pool should accumulate to avoid being demoted, set to 0 to disable demote pool based on liquidity fee
 `MaximumLPBondedNodes`: Maximum number of nodes that each lp can bond units to, set to 0 to disable the restriction
 
+### MayaFund Distribution
+
+`MinRuneForMayaFundDist`: Minimum CACAO balance the MayaFund module must hold before any distribution is triggered. The distributable amount is floored to the nearest multiple of this value (1e10 notation). Default: 10000000000 (1 CACAO).
+`MayaAutoBuyerPerc`: Percentage of total liquidity fees redirected from the Reserve to the MayaAutoBuyer module each block. Default: 1 (1%).
+`MayaFundAsgardAutoBuyerPerc`: Of Asgard's proportional MayaFund CACAO share, the percentage forwarded to MayaAutoBuyer; the remainder stays in Asgard. Default: 50 (50%).
+
 ## Miscellaneous
 
 `DollarInRune`: Manual override of amount of rune in a dollar. Used for metrics data collection

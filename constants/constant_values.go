@@ -86,6 +86,7 @@ const (
 	MaxNodeToChurnOutForLowVersion
 	MayaFundPerc
 	MayaAutoBuyerPerc
+	MayaFundAsgardAutoBuyerPerc
 	MinCacaoForMayaFundDist
 	WithdrawLimitTier1
 	WithdrawLimitTier2
@@ -250,6 +251,7 @@ var nameToString = map[ConstantName]string{
 	MaxNodeToChurnOutForLowVersion:      "MaxNodeToChurnOutForLowVersion",
 	MayaFundPerc:                        "MayaFundPerc",
 	MayaAutoBuyerPerc:                   "MayaAutoBuyerPerc",
+	MayaFundAsgardAutoBuyerPerc:         "MayaFundAsgardAutoBuyerPerc",
 	MinCacaoForMayaFundDist:             "MinRuneForMayaFundDist", // Can't change the string value, because we would have to account for the version change when mimir is used
 	WithdrawLimitTier1:                  "WithdrawLimitTier1",
 	WithdrawLimitTier2:                  "WithdrawLimitTier2",
