@@ -2006,7 +2006,6 @@ github.com/mattn/go-runewidth v0.0.15 h1:UNAjwbU9l54TA3KzvqLGxwWjHmMgBUVhBiTjelZ
 github.com/mattn/go-runewidth v0.0.15/go.mod h1:Jdepj2loyihRzMpdS35Xk/zdY8IAYHsh153qUoGf23w=
 github.com/mattn/go-sqlite3 v1.14.5/go.mod h1:WVKg1VTActs4Qso6iwGbiFih2UIHo0ENGwNd0Lj+XmI=
 github.com/mattn/go-sqlite3 v1.14.14/go.mod h1:NyWgC/yNuGj7Q9rpYnZvas74GogHl5/Z4A/KQRfk6bU=
-github.com/mattn/go-sqlite3 v1.14.15 h1:vfoHhTN1af61xCRSWzFIWzx2YskyMTwHLrExkBOjvxI=
 github.com/mattn/go-sqlite3 v1.14.15/go.mod h1:2eHXhiwb8IkHr+BDWZGa96P6+rkvnG63S2DGjv9HUNg=
 github.com/mattn/go-sqlite3 v1.14.24 h1:tpSp2G2KyMnnQu99ngJ47EIkWVmliIizyZBfPrBWDRM=
 github.com/mattn/go-sqlite3 v1.14.24/go.mod h1:Uh1q+B4BYcTPb+yiD3kU8Ct7aC0hY9fxUwlHK0RXw+Y=
@@ -2554,7 +2553,6 @@ github.com/tidwall/match v1.0.3/go.mod h1:eRSPERbgtNPcGhD8UCthc6PmLEQXEWd3PRB5JT
 github.com/tidwall/match v1.1.1 h1:+Ho715JplO36QYgwN9PGYNhgZvoUSc9X2c80KVTi+GA=
 github.com/tidwall/match v1.1.1/go.mod h1:eRSPERbgtNPcGhD8UCthc6PmLEQXEWd3PRB5JTxsfmM=
 github.com/tidwall/pretty v1.0.2/go.mod h1:XNkn88O1ChpSDQmQeStsy+sBenx6DDtFZJxhVysOjyk=
-github.com/tidwall/pretty v1.2.0 h1:RWIZEg2iJ8/g6fDDYzMpobmaoGh5OLl4AXtGUGPcqCs=
 github.com/tidwall/pretty v1.2.0/go.mod h1:ITEVvHYasfjBbM0u2Pg8T2nJnzm8xPwvNhhsoaGGjNU=
 github.com/tidwall/pretty v1.2.1 h1:qjsOFOWWQl+N3RsoF5/ssm1pHmJJwhjlSbZ51I6wMl4=
 github.com/tidwall/pretty v1.2.1/go.mod h1:ITEVvHYasfjBbM0u2Pg8T2nJnzm8xPwvNhhsoaGGjNU=
@@ -2638,10 +2636,8 @@ gitlab.com/mayachain/arbitrum/go-ethereum/v3 v3.6.0 h1:toA5JCqrZbkBC7fkxoCqy6iYK
 gitlab.com/mayachain/arbitrum/go-ethereum/v3 v3.6.0/go.mod h1:1431ksbj10C2b76mYdzF5KPvlrjR89z4gyXm0HRm7ZM=
 gitlab.com/mayachain/binance-sdk v1.2.2 h1:NUOivXMXhMDD+TVMtYhBNDNkYDWrjZk0xZi4vNsYUWE=
 gitlab.com/mayachain/binance-sdk v1.2.2/go.mod h1:PShzdW1EFTC0iy7qU07UC4Qw+ZEEGNgLZa2gdcgLHcQ=
-gitlab.com/mayachain/cardano-go v0.0.0-20260206230240-293d52fb4a9d h1:V0Jua0y3sUFGgIi2ZCU6bOwgCvC/+xOygGilWzABZco=
-gitlab.com/mayachain/cardano-go v0.0.0-20260206230240-293d52fb4a9d/go.mod h1:H23ceeZfTaeCicwmcruIsno1BWChXkWhqSVgOwIhywg=
-gitlab.com/mayachain/cardano-go v0.0.0-20260304050438-102a003cfa43 h1:vLWNwuM4oGssYRgl4wQ8DMeJ4N3YiRTzEMYWrl+0qkA=
-gitlab.com/mayachain/cardano-go v0.0.0-20260304050438-102a003cfa43/go.mod h1:I+DtqaB6o3zZvgdY4Wilw32NmdpYNgvvIXH2Cwv9Oic=
+gitlab.com/mayachain/cardano-go v0.0.0-20260306212335-be6e54d829fd h1:EGIHZ1UWcvBnFFnZ2hYkKzdpDtX911bxav3+Cdt4jBA=
+gitlab.com/mayachain/cardano-go v0.0.0-20260306212335-be6e54d829fd/go.mod h1:I+DtqaB6o3zZvgdY4Wilw32NmdpYNgvvIXH2Cwv9Oic=
 gitlab.com/mayachain/dashd-go v0.26.1-0.20230718184409-5795f450433c h1:dbqt8XUDeZMK4MY1SLIYtoSnqA03GDAhs0MDloRLjEE=
 gitlab.com/mayachain/dashd-go v0.26.1-0.20230718184409-5795f450433c/go.mod h1:LGQ4idjsJrCy16WVeKhQuvnmKoi7z+wsKjxoeKjMJO0=
 gitlab.com/thorchain/binance-sdk v1.2.3-0.20210117202539-d569b6b9ba5d h1:GGPSI9gU22zW75m1YO7ZEMFtVEI5NgyK4g17CIXFjqI=
