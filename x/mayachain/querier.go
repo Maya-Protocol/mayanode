@@ -643,6 +643,15 @@ func queryCACAOProvider(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, e
 	providerPnl.Sub(providerPnl, rp.DepositAmount.BigInt())
 	providerPnl.Add(providerPnl, rp.WithdrawAmount.BigInt())
 
+	// Convert bonded nodes
+	bondedNodes := make([]openapi.LPBondedNode, len(rp.BondedNodes))
+	for i, bn := range rp.BondedNodes {
+		bondedNodes[i] = openapi.LPBondedNode{
+			NodeAddress: bn.NodeAddress.String(),
+			Units:       bn.Units.String(),
+		}
+	}
+
 	result := openapi.CACAOProvider{
 		CacaoAddress:       rp.CacaoAddress.String(),
 		Units:              rp.Units.String(),
@@ -652,6 +661,7 @@ func queryCACAOProvider(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, e
 		WithdrawAmount:     rp.WithdrawAmount.String(),
 		LastDepositHeight:  rp.LastDepositHeight,
 		LastWithdrawHeight: rp.LastWithdrawHeight,
+		BondedNodes:        bondedNodes,
 	}
 	return jsonify(ctx, result)
 }
@@ -680,6 +690,15 @@ func queryCACAOProviders(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		providerPnl.Sub(providerPnl, rp.DepositAmount.BigInt())
 		providerPnl.Add(providerPnl, rp.WithdrawAmount.BigInt())
 
+		// Convert bonded nodes
+		bondedNodes := make([]openapi.LPBondedNode, len(rp.BondedNodes))
+		for i, bn := range rp.BondedNodes {
+			bondedNodes[i] = openapi.LPBondedNode{
+				NodeAddress: bn.NodeAddress.String(),
+				Units:       bn.Units.String(),
+			}
+		}
+
 		cacaoProviders = append(cacaoProviders, openapi.CACAOProvider{
 			CacaoAddress:       rp.CacaoAddress.String(),
 			Units:              rp.Units.String(),
@@ -689,6 +708,7 @@ func queryCACAOProviders(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 			WithdrawAmount:     rp.WithdrawAmount.String(),
 			LastDepositHeight:  rp.LastDepositHeight,
 			LastWithdrawHeight: rp.LastWithdrawHeight,
+			BondedNodes:        bondedNodes,
 		})
 	}
 	return jsonify(ctx, cacaoProviders)

@@ -112,7 +112,7 @@ all: lint install
 generate: go-generate openapi protob-docker
 
 go-generate:
-	@go install golang.org/x/tools/cmd/stringer@v0.15.0
+	@go install golang.org/x/tools/cmd/stringer@v0.29.0
 	@go generate ./...
 
 SMOKE_PROTO_DIR=test/smoke/mayanode_proto

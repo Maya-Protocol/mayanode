@@ -49,6 +49,8 @@ func (h BondHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")): // cacao-pool-bonding
+		return h.validateV129(ctx, msg, version)
 	case version.GTE(semver.MustParse("1.124.0")): // fix-OperatorFee-check
 		return h.validateV124(ctx, msg, version)
 	case version.GTE(semver.MustParse("1.107.0")):
@@ -62,7 +64,7 @@ func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	}
 }
 
-func (h BondHandler) validateV124(ctx cosmos.Context, msg MsgBond, version semver.Version) error {
+func (h BondHandler) validateV129(ctx cosmos.Context, msg MsgBond, version semver.Version) error {
 	if err := msg.ValidateBasicVersioned(version); err != nil {
 		return err
 	}
@@ -118,30 +120,61 @@ func (h BondHandler) validateV124(ctx cosmos.Context, msg MsgBond, version semve
 			return cosmos.ErrUnknownRequest("cannot set provider address or operator fee when bonding with an asset")
 		}
 
-		var lp LiquidityProvider
-		lp, err = h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
-		if err != nil {
-			return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider: %s, %s", msg.BondAddress.String(), msg.Asset.String()))
+		var remUnits cosmos.Uint
+		var bondedNodesLen int
+		var unitsBondedToNode cosmos.Uint
+
+		// Handle CACAO pool unit bonding validation
+		if msg.Asset.Equals(common.BaseNative) {
+			// Check if CACAOPool is enabled
+			cacaoPoolEnabled := h.mgr.Keeper().GetConfigInt64(ctx, constants.CACAOPoolEnabled)
+			if cacaoPoolEnabled <= 0 {
+				return cosmos.ErrUnknownRequest("CACAOPool disabled")
+			}
+
+			var from cosmos.AccAddress
+			from, err = msg.BondAddress.AccAddress()
+			if err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to get msg bond address(%s)", msg.BondAddress))
+			}
+			var cp CACAOProvider
+			cp, err = h.mgr.Keeper().GetCACAOProvider(ctx, from)
+			if err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to get cacao provider: %s", msg.BondAddress.String()))
+			}
+			remUnits = cp.GetRemainingUnits()
+			bondedNodesLen = len(cp.BondedNodes)
+			unitsBondedToNode = cp.GetUnitsBondedToNode(msg.NodeAddress)
+		} else {
+			// Handle regular LP unit bonding validation
+			var lp LiquidityProvider
+			lp, err = h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
+			if err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider: %s, %s", msg.BondAddress.String(), msg.Asset.String()))
+			}
+			remUnits = lp.GetRemainingUnits()
+			bondedNodesLen = len(lp.BondedNodes)
+			unitsBondedToNode = lp.GetUnitsBondedToNode(msg.NodeAddress)
 		}
-		remLPUnits := lp.GetRemainingUnits()
-		if remLPUnits.IsZero() {
+
+		if remUnits.IsZero() {
 			return cosmos.ErrUnknownRequest(fmt.Sprintf("no free liquidity units in pool to bond: %s, %s", msg.BondAddress, msg.Asset))
 		}
-		if remLPUnits.LT(msg.Units) {
-			return cosmos.ErrUnknownRequest(fmt.Sprintf("insufficient free liquidity units in pool to bond: %s, %s only has %s free units", msg.BondAddress, msg.Asset, remLPUnits))
+		if remUnits.LT(msg.Units) {
+			return cosmos.ErrUnknownRequest(fmt.Sprintf("insufficient free liquidity units in pool to bond: %s, %s only has %s free units", msg.BondAddress, msg.Asset, remUnits))
 		}
 		var maxLPBondedNodes int64
 		maxLPBondedNodes, err = h.mgr.Keeper().GetMimir(ctx, "MaximumLPBondedNodes")
 		if maxLPBondedNodes > 0 && err == nil {
 			// Don't allow to bond to a new node if the maximum number of nodes has been reached
-			if len(lp.BondedNodes) >= int(maxLPBondedNodes) && lp.GetUnitsBondedToNode(msg.NodeAddress).IsZero() {
+			if bondedNodesLen >= int(maxLPBondedNodes) && unitsBondedToNode.IsZero() {
 				return cosmos.ErrUnknownRequest("lp has reached maximum bonded nodes")
 			}
 		}
 
 		units := msg.Units
 		if msg.Units.IsZero() {
-			units = remLPUnits
+			units = remUnits
 		}
 
 		var nodeBond, lpBond cosmos.Uint
@@ -149,10 +182,38 @@ func (h BondHandler) validateV124(ctx cosmos.Context, msg MsgBond, version semve
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to calculate node liquidity: %s", nodeAccount.NodeAddress.String()))
 		}
-		lpBond, err := calcLiquidityInCacao(ctx, h.mgr, msg.Asset, units)
-		if err != nil {
-			return ErrInternal(err, fmt.Sprintf("fail to calculate LP bond: %s", msg.BondAddress.String()))
+
+		// Calculate LP bond value differently for CACAO pool vs regular LP
+		if msg.Asset.Equals(common.BaseNative) {
+			// CACAO pool: value = (units / totalUnits) * cacaoPoolValue
+			var cacaoPool CACAOPool
+			cacaoPool, err = h.mgr.Keeper().GetCACAOPool(ctx)
+			if err != nil {
+				return ErrInternal(err, "fail to get cacao pool")
+			}
+			var cpValue cosmos.Uint
+			cpValue, err = cacaoPoolValue(ctx, h.mgr)
+			if err != nil {
+				return ErrInternal(err, "fail to get cacao pool value")
+			}
+			lpBond = common.GetSafeShare(units, cacaoPool.TotalUnits(), cpValue)
+
+			// Apply bond weight (basis points: 10000 = 100%)
+			bondWeight := h.mgr.Keeper().GetConfigInt64(ctx, constants.CACAOPoolBondWeight)
+			if bondWeight < 0 {
+				bondWeight = 0
+			}
+			if bondWeight > 10000 {
+				bondWeight = 10000
+			}
+			lpBond = lpBond.MulUint64(uint64(bondWeight)).QuoUint64(10000)
+		} else {
+			lpBond, err = calcLiquidityInCacao(ctx, h.mgr, msg.Asset, units)
+			if err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to calculate LP bond: %s", msg.BondAddress.String()))
+			}
 		}
+
 		bond := nodeBond.Add(lpBond)
 		maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
 		if maxBond > 0 && err == nil {
@@ -164,9 +225,12 @@ func (h BondHandler) validateV124(ctx cosmos.Context, msg MsgBond, version semve
 			}
 		}
 
-		liquidityPools := GetLiquidityPools(h.mgr.GetVersion())
-		if found := common.ContainsAsset(msg.Asset, liquidityPools); !found {
-			return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
+		// CACAO pool (common.BaseNative) is a special pool, not in the standard liquidity pools list
+		if !msg.Asset.Equals(common.BaseNative) {
+			liquidityPools := GetLiquidityPools(h.mgr.GetVersion())
+			if found := common.ContainsAsset(msg.Asset, liquidityPools); !found {
+				return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
+			}
 		}
 	}
 
@@ -176,6 +240,8 @@ func (h BondHandler) validateV124(ctx cosmos.Context, msg MsgBond, version semve
 func (h BondHandler) handle(ctx cosmos.Context, msg MsgBond) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")):
+		return h.handleV129(ctx, msg)
 	case version.GTE(semver.MustParse("1.107.0")):
 		return h.handleV107(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
@@ -187,7 +253,7 @@ func (h BondHandler) handle(ctx cosmos.Context, msg MsgBond) error {
 	}
 }
 
-func (h BondHandler) handleV107(ctx cosmos.Context, msg MsgBond) error {
+func (h BondHandler) handleV129(ctx cosmos.Context, msg MsgBond) error {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node account(%s)", msg.NodeAddress))
@@ -271,22 +337,38 @@ func (h BondHandler) handleV107(ctx cosmos.Context, msg MsgBond) error {
 
 	units := msg.Units
 	if !msg.Asset.IsEmpty() {
-		var lp LiquidityProvider
-		lp, err = h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
-		if err != nil {
-			return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider: %s, %s", msg.BondAddress, msg.Asset))
-		}
-		if units.IsZero() {
-			units = lp.GetRemainingUnits()
-		}
-
-		lp.Bond(msg.NodeAddress, units)
-		h.mgr.Keeper().SetLiquidityProvider(ctx, lp)
-
 		from, err := msg.BondAddress.AccAddress()
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get msg bond address(%s)", msg.BondAddress))
 		}
+
+		// Handle CACAO pool unit bonding
+		if msg.Asset.Equals(common.BaseNative) && !msg.BondAddress.IsEmpty() {
+			cp, err := h.mgr.Keeper().GetCACAOProvider(ctx, from)
+			if err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to get cacao provider: %s", msg.BondAddress))
+			}
+			if units.IsZero() {
+				units = cp.GetRemainingUnits()
+			}
+
+			cp.Bond(msg.NodeAddress, units)
+			h.mgr.Keeper().SetCACAOProvider(ctx, cp)
+
+		} else {
+			// Handle regular LP unit bonding
+			lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
+			if err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider: %s, %s", msg.BondAddress, msg.Asset))
+			}
+			if units.IsZero() {
+				units = lp.GetRemainingUnits()
+			}
+
+			lp.Bond(msg.NodeAddress, units)
+			h.mgr.Keeper().SetLiquidityProvider(ctx, lp)
+		}
+
 		bp.BondLiquidity(from)
 	}
 

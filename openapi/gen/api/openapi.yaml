@@ -1935,6 +1935,11 @@ components:
         cacao_address: MAYA.CACAO
         units: "1234"
         value: "123456"
+        bonded_nodes:
+        - node_address: maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
+          units: "1000000000"
+        - node_address: maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
+          units: "1000000000"
         pnl: "123456"
       properties:
         cacao_address:
@@ -1963,6 +1968,10 @@ components:
           example: 82745
           format: int64
           type: integer
+        bonded_nodes:
+          items:
+            $ref: '#/components/schemas/LPBondedNode'
+          type: array
       required:
       - cacao_address
       - deposit_amount

@@ -12,6 +12,7 @@ Name | Type | Description | Notes
 **WithdrawAmount** | **string** |  | 
 **LastDepositHeight** | **int64** |  | 
 **LastWithdrawHeight** | **int64** |  | 
+**BondedNodes** | Pointer to [**[]LPBondedNode**](LPBondedNode.md) |  | [optional] 
 
 ## Methods
 
@@ -191,6 +192,31 @@ and a boolean to check if the value has been set.
 
 SetLastWithdrawHeight sets LastWithdrawHeight field to given value.
 
+
+### GetBondedNodes
+
+`func (o *CACAOProvider) GetBondedNodes() []LPBondedNode`
+
+GetBondedNodes returns the BondedNodes field if non-nil, zero value otherwise.
+
+### GetBondedNodesOk
+
+`func (o *CACAOProvider) GetBondedNodesOk() (*[]LPBondedNode, bool)`
+
+GetBondedNodesOk returns a tuple with the BondedNodes field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetBondedNodes
+
+`func (o *CACAOProvider) SetBondedNodes(v []LPBondedNode)`
+
+SetBondedNodes sets BondedNodes field to given value.
+
+### HasBondedNodes
+
+`func (o *CACAOProvider) HasBondedNodes() bool`
+
+HasBondedNodes returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

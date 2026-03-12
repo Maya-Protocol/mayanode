@@ -104,6 +104,21 @@ func (h CacaoPoolWithdrawHandler) handleV118(ctx cosmos.Context, msg MsgCacaoPoo
 	return nil
 }
 
+func (h CacaoPoolWithdrawHandler) validateV124(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
+	if err := msg.ValidateBasic(); err != nil {
+		return err
+	}
+	cacaoPoolEnabled := h.mgr.GetConfigInt64(ctx, constants.CACAOPoolEnabled)
+	if cacaoPoolEnabled <= 0 {
+		return fmt.Errorf("CACAOPool disabled")
+	}
+	maxBps := cosmos.NewUint(constants.MaxBasisPts)
+	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateBasisPoints.GT(maxBps) {
+		return fmt.Errorf("invalid affiliate basis points, max: %s, request: %s", maxBps, msg.AffiliateBasisPoints)
+	}
+	return nil
+}
+
 func (h CacaoPoolWithdrawHandler) validateV118(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err

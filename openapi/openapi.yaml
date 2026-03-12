@@ -1318,6 +1318,10 @@ components:
           type: integer
           format: int64
           example: 82745
+        bonded_nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/LPBondedNode"
 
     LiquidityProviderSummary:
       type: object

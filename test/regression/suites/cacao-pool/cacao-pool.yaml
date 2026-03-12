@@ -265,6 +265,12 @@ asserts:
 ########################################################################################
 # attempt to withdraw cacao with insufficient maturity
 ########################################################################################
+# create-blocks before tx-mimir to avoid ABCI deadlock: after the preceding checks,
+# BeginBlocker may still hold the ABCI mutex; a fresh block releases it so the
+# tx-mimir broadcast can proceed without hanging.
+type: create-blocks
+count: 1
+---
 type: tx-mimir
 key: CACAOPoolDepositMaturityBlocks
 value: 2
@@ -293,7 +299,7 @@ endpoint: http://localhost:1317/mayachain/cacao_provider/{{ addr_maya_pig }}
 asserts:
   - .cacao_address == "{{ addr_maya_pig }}"
   - .deposit_amount == "10"
-  - .last_deposit_height == 9
+  - .last_deposit_height == 10
   - .last_withdraw_height == 0
 ---
 type: check
@@ -333,7 +339,7 @@ endpoint: http://localhost:1317/mayachain/cacao_provider/{{ addr_maya_pig }}
 asserts:
   - .cacao_address == "{{ addr_maya_pig }}"
   - .deposit_amount == "10" # no change
-  - .last_deposit_height == 9 # no change
+  - .last_deposit_height == 10 # no change
   - .last_withdraw_height == 0
 #
 # *** The following check doesn't work in Maya (in contrast with TC)
@@ -385,8 +391,8 @@ asserts:
   - .value == "0"
   - .withdraw_amount == "10"
   - .deposit_amount == "10" # no change
-  - .last_deposit_height == 9 # no change
-  - .last_withdraw_height == 11
+  - .last_deposit_height == 10 # no change
+  - .last_withdraw_height == 12
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/cacaopool
@@ -531,6 +537,10 @@ asserts:
 ########################################################################################
 # multi-provider: fox and cat deposit simultaneously, verify iterator aggregation
 ########################################################################################
+# create-blocks before tx-deposit to avoid ABCI deadlock (see previous instance above)
+type: create-blocks
+count: 1
+---
 type: tx-deposit
 signer: {{ addr_maya_fox }}
 coins:

@@ -596,6 +596,14 @@ func (s *SlashingV128Suite) TestSlashNodeAccountLP(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(nodeBond.IsZero(), Equals, true)
 
+	// Re-establish bond provider after full slash cleanup set Bonded=false
+	bp = NewBondProviders(na.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(keeper.Keeper.SetBondProviders(ctx, bp), IsNil)
+
 	// fail to get liquidity provider by assets should continue
 	keeper.failGetLiquidityProviderByAssets = true
 	btcPool.Asset = common.BTCAsset

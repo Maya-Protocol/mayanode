@@ -149,6 +149,7 @@ const (
 	CACAOPoolEnabled
 	CACAOPoolRewardsEnabled
 	CACAOPoolDepositMaturityBlocks
+	CACAOPoolBondWeight
 	NativeAssetGasEnabled
 	NativeAssetGasAddedBps
 	ChurnMigrateRounds
@@ -314,6 +315,7 @@ var nameToString = map[ConstantName]string{
 	CACAOPoolEnabled:                    "CACAOPoolEnabled",
 	CACAOPoolRewardsEnabled:             "CACAOPoolRewardsEnabled",
 	CACAOPoolDepositMaturityBlocks:      "CACAOPoolDepositMaturityBlocks",
+	CACAOPoolBondWeight:                 "CACAOPoolBondWeight",
 	NativeAssetGasEnabled:               "NativeAssetGasEnabled",
 	NativeAssetGasAddedBps:              "NativeAssetGasAddedBps",
 	ChurnMigrateRounds:                  "ChurnMigrateRounds",

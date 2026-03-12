@@ -205,13 +205,21 @@ func (k *TestUnBondKeeper) GetLiquidityProvider(ctx cosmos.Context, asset common
 }
 
 func (k *TestUnBondKeeper) CalcLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
-	for _, p := range k.bondProviders {
-		if p.BondAddress == bondAddr {
-			// return double the bond, because we want to include both asset and cacao
-			return p.Bond.MulUint64(2), nil
+	lp := k.lp
+	units := cosmos.ZeroUint()
+	for _, bond := range lp.BondedNodes {
+		if bond.NodeAddress.Equals(nodeAddr) {
+			units = bond.Units
+			break
 		}
 	}
-	return cosmos.ZeroUint(), fmt.Errorf("BondProvider not found")
+	if units.IsZero() {
+		return cosmos.ZeroUint(), nil
+	}
+	pool := k.currentPool
+	liquidity := common.GetSafeShare(units, pool.LPUnits, pool.BalanceCacao)
+	liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(units, pool.LPUnits, pool.BalanceAsset)))
+	return liquidity, nil
 }
 
 func (k *TestUnBondKeeper) SetBondProviders(ctx cosmos.Context, bp BondProviders) error {
@@ -612,7 +620,7 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNodeAccount.NodeAddress)
 	c.Check(na.Reward.Uint64(), Equals, uint64(100*common.One), Commentf("expected %d got %d", 100*common.One, na.Reward.Uint64()))
 	bp, _ = handler.mgr.Keeper().GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
-	c.Check(bp.Has(p.BondAddress), Equals, true)
+	c.Check(bp.Has(p.BondAddress), Equals, false)
 	c.Check(bp.Get(p.BondAddress).Bonded, Equals, false)
 	c.Check(k.accountsCoin.Amount.Uint64(), Equals, uint64(1*common.One), Commentf("expected %d got %d", 1*common.One, k.accountsCoin.Amount.Uint64()))
 
