@@ -888,15 +888,18 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 		})
 		totalSlashed = totalSlashed.Add(slashedValue)
 
-		// Remove slashed units from the provider's bond and total units.
-		// The underlying CACAO stays in the pool module, increasing per-unit
-		// value for remaining CACAO pool participants (analogous to LP→POL transfer).
+		// Remove slashed units from the provider and transfer them to the
+		// reserve (protocol-owned) portion of the CACAO pool — analogous to
+		// the LP→POL transfer for regular liquidity pools.
 		cp.Unbond(na.NodeAddress, slashCPUnits)
 		cp.Units = common.SafeSub(cp.Units, slashCPUnits)
 		s.keeper.SetCACAOProvider(ctx, cp)
 
-		// Reduce pool-level unit tracking to stay consistent (persisted after loop)
+		// Move slashed units from PoolUnits to ReserveUnits so the protocol
+		// captures the value. TotalUnits() is unchanged, preserving per-unit
+		// pricing for remaining participants.
 		cacaoPool.PoolUnits = common.SafeSub(cacaoPool.PoolUnits, slashCPUnits)
+		cacaoPool.ReserveUnits = cacaoPool.ReserveUnits.Add(slashCPUnits)
 
 		slashLiquidityEvt := types.NewEventSlashLiquidity(na.NodeAddress, common.BaseNative, common.Address(b.BondAddress.String()), slashCPUnits)
 		if err := s.eventMgr.EmitEvent(ctx, slashLiquidityEvt); err != nil {

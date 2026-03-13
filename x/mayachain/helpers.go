@@ -524,12 +524,7 @@ func refundBondV129(
 					didUnbond = true
 
 					// Emit unbond event
-					fakeTx := common.Tx{}
-					fakeTx.ID = common.BlankTxID
-					fakeTx.Chain = common.BaseNative.Chain
-					fakeTx.FromAddress = nodeAcc.BondAddress
-					fakeTx.ToAddress = common.Address(acc.String())
-					unbondEvent := NewEventBondV105(common.BaseNative, withdrawUnits, BondReturned, fakeTx)
+					unbondEvent := NewEventBondV105(common.BaseNative, withdrawUnits, BondReturned, tx)
 					if err = mgr.EventMgr().EmitEvent(ctx, unbondEvent); err != nil {
 						ctx.Logger().Error("fail to emit cacao unbond event", "error", err)
 					}

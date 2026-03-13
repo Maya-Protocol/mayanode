@@ -106,3 +106,6 @@ test/zcash/regtest
 
 # macOS-specific static libraries (local dev only)
 lib/darwin/
+
+# Audit artifacts
+.audit/
