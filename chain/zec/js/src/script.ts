@@ -19,20 +19,12 @@ export function memoToScript(memo: string): Buffer {
 
 export function addressToScript(address: string): Buffer {
   const addrb = bs58check.decode(address);
-
-  // Extract the 20-byte public key hash (skip 2-byte prefix, take 20 bytes)
   const pkh = Buffer.alloc(20);
-  Buffer.from(addrb).copy(pkh, 0, 2, 22); // Fixed: copy from bytes 2-22 of addrb to pkh
-
-  // Create P2PKH script: OP_DUP OP_HASH160 <20-byte-pkh> OP_EQUALVERIFY OP_CHECKSIG
-  const script = Buffer.alloc(25); // Fixed: 25 bytes not 26
-  script[0] = 0x76; // OP_DUP
-  script[1] = 0xa9; // OP_HASH160
-  script[2] = 0x14; // Push 20 bytes
-  pkh.copy(script, 3); // Copy 20-byte PKH
-  script[23] = 0x88; // OP_EQUALVERIFY
-  script[24] = 0xac; // OP_CHECKSIG
-
+  Buffer.from(addrb).copy(pkh, 0, 2);
+  const script = Buffer.alloc(26);
+  Buffer.from("1976a914", "hex").copy(script);
+  Buffer.from(pkh).copy(script, 4);
+  Buffer.from("88ac", "hex").copy(script, 24);
   return script;
 }
 

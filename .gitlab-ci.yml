@@ -223,6 +223,7 @@ test-regression:
 include:
   - template: Security/SAST.gitlab-ci.yml
   - template: Security/Secret-Detection.gitlab-ci.yml
+  - local: "chain/zec/js/.gitlab-ci.yml"
 
 test-simulation:
   tags:

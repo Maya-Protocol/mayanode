@@ -32,17 +32,6 @@ pub use crate::keys::{
 #[allow(clippy::uninlined_format_args, clippy::single_match)]
 pub mod regtest_integration;
 
-// NAPI bindings module
-#[cfg(feature = "napi")]
-pub mod napi_bindings;
-
-#[cfg(feature = "napi")]
-pub mod test_napi;
-
-// Re-export NAPI bindings for Node.js when the napi feature is enabled
-#[cfg(feature = "napi")]
-pub use napi_bindings::*;
-
 // Import the functions needed by the UniFFI scaffolding
 use crate::addr::{
     is_or_has_transparent_v125 as is_or_has_transparent_v125_impl,
