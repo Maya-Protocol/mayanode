@@ -786,20 +786,23 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 	// It will be at least the length of providers
 	liquidityPools := GetLiquidityPools(s.keeper.GetVersion())
 	for _, b := range bp.Providers {
-		lps, err := s.keeper.GetLiquidityProviderByAssets(ctx, liquidityPools, common.Address(b.BondAddress.String()))
+		var lps LiquidityProviders
+		lps, err = s.keeper.GetLiquidityProviderByAssets(ctx, liquidityPools, common.Address(b.BondAddress.String()))
 		if err != nil {
 			ctx.Logger().Error("fail to get lps for bond provider", "error", err)
 			continue
 		}
 		// Slash corresponding lpunits proportionally to LP.
 		for _, lp := range lps {
-			pool, err := s.keeper.GetPool(ctx, lp.Asset)
+			var pool types.Pool
+			pool, err = s.keeper.GetPool(ctx, lp.Asset)
 			if err != nil {
 				ctx.Logger().Error("fail to get pool", "error", err)
 				continue
 			}
 			if pool.IsAvailable() {
-				polLP, err := s.keeper.GetLiquidityProvider(ctx, pool.Asset, polAddress)
+				var polLP LiquidityProvider
+				polLP, err = s.keeper.GetLiquidityProvider(ctx, pool.Asset, polAddress)
 				if err != nil {
 					ctx.Logger().Error("fail to get pool liquidity provider", "error", err)
 					continue
@@ -829,7 +832,8 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 
 				slashLiquidityEvt := types.NewEventSlashLiquidity(na.NodeAddress, pool.Asset, lp.CacaoAddress, slashLPUnits)
 
-				if err := s.eventMgr.EmitEvent(ctx, slashLiquidityEvt); err != nil {
+				err = s.eventMgr.EmitEvent(ctx, slashLiquidityEvt)
+				if err != nil {
 					ctx.Logger().Error("fail to emit slash liquidity event", "error", err)
 				}
 
@@ -852,7 +856,8 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 			bondWeight = 10000
 		}
 
-		cp, err := s.keeper.GetCACAOProvider(ctx, b.BondAddress)
+		var cp CACAOProvider
+		cp, err = s.keeper.GetCACAOProvider(ctx, b.BondAddress)
 		if err != nil {
 			ctx.Logger().Error("fail to get cacao provider for bond provider", "error", err)
 			continue
@@ -902,7 +907,8 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 		cacaoPool.ReserveUnits = cacaoPool.ReserveUnits.Add(slashCPUnits)
 
 		slashLiquidityEvt := types.NewEventSlashLiquidity(na.NodeAddress, common.BaseNative, common.Address(b.BondAddress.String()), slashCPUnits)
-		if err := s.eventMgr.EmitEvent(ctx, slashLiquidityEvt); err != nil {
+		err = s.eventMgr.EmitEvent(ctx, slashLiquidityEvt)
+		if err != nil {
 			ctx.Logger().Error("fail to emit cacao pool slash liquidity event", "error", err)
 		}
 	}
@@ -923,7 +929,8 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 		if !b.HasBonded() {
 			continue
 		}
-		remainingBond, err := s.keeper.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), na.NodeAddress)
+		var remainingBond cosmos.Uint
+		remainingBond, err = s.keeper.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), na.NodeAddress)
 		if err != nil {
 			ctx.Logger().Error("fail to calc remaining bond for slash cleanup", "error", err)
 			continue
@@ -944,7 +951,8 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 		bp.Remove(addr)
 	}
 	if len(toRemove) > 0 {
-		if err := s.keeper.SetBondProviders(ctx, bp); err != nil {
+		err = s.keeper.SetBondProviders(ctx, bp)
+		if err != nil {
 			ctx.Logger().Error("fail to save bond providers after slash cleanup", "error", err)
 		}
 	}
