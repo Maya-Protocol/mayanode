@@ -100,6 +100,26 @@ func (m *mockCardanoRPC) GetBlockByHeight(height uint64) (*cardanorpc.BlockRespo
 	return nil, errNotImplemented
 }
 
+func (m *mockCardanoRPC) GetBackfillStatus() (*cardano.BackfillProgress, error) {
+	return nil, errNotImplemented
+}
+
+func (m *mockCardanoRPC) GetLatestBlock() (*cardanorpc.BlockResponse, error) {
+	return nil, errNotImplemented
+}
+
+func (m *mockCardanoRPC) GetTransactionBlock(hash string) (*cardanorpc.BlockResponse, error) {
+	return nil, errNotImplemented
+}
+
+func (m *mockCardanoRPC) EstimateFee(in *cardanorpc.TransactionEstimateFeeIn) (*cardanorpc.TransactionEstimateFeeOut, error) {
+	return nil, errNotImplemented
+}
+
+func (m *mockCardanoRPC) PubkeyToAddress(in *cardanorpc.PublicKeyToAddress) (*cardanorpc.PubkeyToAddressOut, error) {
+	return nil, errNotImplemented
+}
+
 func newEd25519PubKey(c *C, seed string) (ed25519.PrivKey, common.PubKey, string) {
 	priv := ed25519.GenPrivKeyFromSecret([]byte(seed))
 	pubKey := priv.PubKey()

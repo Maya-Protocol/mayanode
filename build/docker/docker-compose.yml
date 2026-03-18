@@ -435,10 +435,11 @@ services:
 
   cardano:
     container_name: cardano
+    user: "0:0"
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/mayachain/cardano-go:latest
+    image: registry.gitlab.com/mayachain/cardano-go:1e03a42e@sha256:998c303ce1785e156788aa738b3f7f335d242f6bdabb766c497981d9a905f307
     environment:
       ADA_MASTER_ADDR: ${ADA_MASTER_ADDR:-addr_test1vze3395j26tfwymgtmk4e26gmam7vaq9vyejtj0lkpj70rc20g9xv}
       RPC_HOST: "0.0.0.0"

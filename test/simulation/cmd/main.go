@@ -74,6 +74,20 @@ func main() {
 		time.Sleep(time.Second)
 	}
 
+	// wait until cardano is ready
+	deadline := time.Now().Add(15 * time.Minute)
+	for {
+		if time.Now().After(deadline) {
+			log.Fatal().Msg("timed out waiting for cardano to be ready")
+		}
+		res, err := http.Get(chainRPCs[common.ADAChain] + "/status")
+		if err == nil && res.StatusCode == 200 {
+			break
+		}
+		log.Info().Msg("waiting for cardano to be ready")
+		time.Sleep(time.Second)
+	}
+
 	// combine all actor dags for the complete test run
 	root := &Actor{Name: "root"}
 	root.Append(static.Bootstrap())

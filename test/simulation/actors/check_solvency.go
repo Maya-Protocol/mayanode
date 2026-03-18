@@ -178,7 +178,14 @@ func (a *SolvencyCheckActor) checkSolvency(config *OpConfig) OpResult {
 				}
 			}
 			vaultAddrs[assetStr] = vaultAddr
-			balance, err := user.ChainClients[asset.Chain].(*evm.Client).GetVaultAllowance(*routerAddr, vaultAddr, asset)
+			evmClient, ok := user.ChainClients[asset.Chain].(*evm.Client)
+			if !ok {
+				a.Log().Error().Msg("failed to cast chain client to evm.Client")
+				return OpResult{
+					Continue: false,
+				}
+			}
+			balance, err := evmClient.GetVaultAllowance(*routerAddr, vaultAddr, asset)
 			if err != nil {
 				a.Log().Error().Err(err).Msg("failed to get vault allowance")
 				return OpResult{

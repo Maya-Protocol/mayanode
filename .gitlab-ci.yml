@@ -1,4 +1,4 @@
-image: registry.gitlab.com/mayachain/mayanode:builder-v8@sha256:9d39b645cda9368857c8ca0845396b5dd5f01a548ab3df9f396f34cb9687d36e
+image: registry.gitlab.com/mayachain/mayanode:builder-v9@sha256:7ce6f582a545c1606899543fa66c15424c093b0a1f314fe4def0684cda2fef32
 
 workflow:
   rules:
@@ -61,10 +61,13 @@ generate:
   stage: generate
   <<: *use_dind
   before_script:
-    - apk -U add bash curl findutils git go jq make protoc sed wget
+    - apk -U add bash curl findutils git jq make protoc sed wget
+    - curl -sSL https://go.dev/dl/go1.24.4.linux-amd64.tar.gz -o /tmp/go.tar.gz
+    - echo "77e5da33bb72aeaef1ba4418b6fe511bc4d041873cbf82e5aa6318740df98717  /tmp/go.tar.gz" | sha256sum -c -
+    - tar -C /usr/local -xz -f /tmp/go.tar.gz
+    - export PATH="/usr/local/go/bin:$PATH:$HOME/go/bin"
   script:
     - |
-      export PATH="$PATH:/root/go/bin"
       make generate
       ./scripts/lint-generated.bash
 

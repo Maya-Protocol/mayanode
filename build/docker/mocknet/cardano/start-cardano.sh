@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/bin/sh
+# shellcheck disable=SC3043 # 'local' is supported by ash/busybox on Alpine
 set -eo pipefail
 
 # Cardano Mocknet Start Script
@@ -175,15 +176,27 @@ socat TCP-LISTEN:3001,fork,reuseaddr "UNIX-CONNECT:${SOCKET_PATH}" &
 SOCAT_PID=$!
 echo "socat started with PID ${SOCAT_PID}"
 
-# Wait a bit more for node to sync
-sleep 5
+# Wait for node to produce enough blocks so initial rollbacks have settled
+echo "Waiting for node to stabilize..."
+ELAPSED=0
+while [ $ELAPSED -lt 60 ]; do
+  TIP_SLOT=$(cardano-cli latest query tip --testnet-magic 42 2>/dev/null | jq -r '.slot // 0')
+  if [ "$TIP_SLOT" -ge 30 ] 2>/dev/null; then
+    echo "Node stabilized at slot ${TIP_SLOT}"
+    break
+  fi
+  sleep 1
+  ELAPSED=$((ELAPSED + 1))
+done
 
-# Check node tip
-echo "Checking node tip..."
-cardano-cli latest query tip --testnet-magic 42 || echo "Node still syncing..."
+# Remove stale DB to avoid hash mismatches on fresh devnet
+rm -f "${DB_PATH}"
 
 echo "Starting cardano-rpc server..."
-# Use reorgwindow=0 for mocknet (single node, no reorgs) to process blocks immediately
+# Disable backfill: on a fresh devnet, the chainsync forward sync is sufficient.
+# Backfill fetches historical blocks via a separate path and can see a different
+# fork than the forward sync if a rollback occurred during startup, causing a
+# permanent "block chain broken" hash mismatch at the boundary.
 cardano-rpc \
   --databasepath "${DB_PATH}" \
   --socketpath "${SOCKET_PATH}" \
@@ -192,7 +205,8 @@ cardano-rpc \
   --network privnet \
   --rpchostport "${RPC_HOST}:${RPC_PORT}" \
   --loglevel debug \
-  --reorgwindow 0 &
+  --reorgwindow 6 \
+  --backfill=false &
 
 RPC_PID=$!
 echo "cardano-rpc started with PID ${RPC_PID}"
@@ -210,6 +224,21 @@ if nc -z localhost "${RPC_PORT}"; then
 else
   echo "WARNING: RPC server not responding on port ${RPC_PORT}"
 fi
+
+# Wait for cardano-rpc to process at least one block batch so Bifrost's
+# /height query returns 200 on first attempt (avoids scanner restart that
+# skips blocks containing funding transactions)
+echo "Waiting for cardano-rpc to index blocks..."
+ELAPSED=0
+while [ $ELAPSED -lt 120 ]; do
+  HEIGHT_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:${RPC_PORT}/height" 2>/dev/null)
+  if [ "$HEIGHT_STATUS" = "200" ]; then
+    echo "cardano-rpc indexing confirmed (height endpoint live)"
+    break
+  fi
+  sleep 2
+  ELAPSED=$((ELAPSED + 2))
+done
 
 # Fund the master address from faucet if ADA_MASTER_ADDR is set and looks valid
 if [ -n "${ADA_MASTER_ADDR}" ] && echo "${ADA_MASTER_ADDR}" | grep -q "^addr"; then

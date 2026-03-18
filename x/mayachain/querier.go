@@ -3114,11 +3114,15 @@ func queryBlock(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		res.Txs[i].Hash = strings.ToUpper(hex.EncodeToString(tx.Hash()))
 
 		// decode the protobuf and encode to json
-		dtx, err := authtx.DefaultTxDecoder(mgr.cdc.(*codec.ProtoCodec))(tx)
+		protoCodec, ok := mgr.cdc.(*codec.ProtoCodec)
+		if !ok {
+			return nil, fmt.Errorf("fail to cast codec to ProtoCodec")
+		}
+		dtx, err := authtx.DefaultTxDecoder(protoCodec)(tx)
 		if err != nil {
 			return nil, fmt.Errorf("fail to decode tx: %w", err)
 		}
-		res.Txs[i].Tx, err = authtx.DefaultJSONTxEncoder(mgr.cdc.(*codec.ProtoCodec))(dtx)
+		res.Txs[i].Tx, err = authtx.DefaultJSONTxEncoder(protoCodec)(dtx)
 		if err != nil {
 			return nil, fmt.Errorf("fail to encode tx: %w", err)
 		}

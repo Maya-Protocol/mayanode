@@ -12,7 +12,7 @@ import (
 	"unsafe"
 )
 
-type RustBuffer = C.RustBuffer
+type RustBuffer C.RustBuffer
 
 type RustBufferI interface {
 	AsReader() *bytes.Reader
@@ -50,7 +50,7 @@ func (cb RustBuffer) AsReader() *bytes.Reader {
 
 func (cb RustBuffer) Free() {
 	rustCall(func(status *C.RustCallStatus) bool {
-		C.ffi_zec_rustbuffer_free(cb, status)
+		C.ffi_zec_rustbuffer_free(C.RustBuffer(cb), status)
 		return false
 	})
 }
@@ -75,7 +75,7 @@ func bytesToRustBuffer(b []byte) RustBuffer {
 	}
 
 	return rustCall(func(status *C.RustCallStatus) RustBuffer {
-		return C.ffi_zec_rustbuffer_from_bytes(foreign, status)
+		return RustBuffer(C.ffi_zec_rustbuffer_from_bytes(foreign, status))
 	})
 }
 
@@ -143,13 +143,13 @@ func checkCallStatus(converter BufLifter[error], status C.RustCallStatus) error 
 	case 0:
 		return nil
 	case 1:
-		return converter.Lift(status.errorBuf)
+		return converter.Lift(RustBuffer(status.errorBuf))
 	case 2:
 		// when the rust code sees a panic, it tries to construct a rustbuffer
 		// with the message.  but if that code panics, then it just sends back
 		// an empty buffer.
 		if status.errorBuf.len > 0 {
-			panic(fmt.Errorf("%s", FfiConverterStringINSTANCE.Lift(status.errorBuf)))
+			panic(fmt.Errorf("%s", FfiConverterStringINSTANCE.Lift(RustBuffer(status.errorBuf))))
 		} else {
 			panic(fmt.Errorf("Rust panicked while handling Rust panic"))
 		}
@@ -169,7 +169,7 @@ func checkCallStatusUnknown(status C.RustCallStatus) error {
 		// with the message.  but if that code panics, then it just sends back
 		// an empty buffer.
 		if status.errorBuf.len > 0 {
-			panic(fmt.Errorf("%s", FfiConverterStringINSTANCE.Lift(status.errorBuf)))
+			panic(fmt.Errorf("%s", FfiConverterStringINSTANCE.Lift(RustBuffer(status.errorBuf))))
 		} else {
 			panic(fmt.Errorf("Rust panicked while handling Rust panic"))
 		}
@@ -2353,7 +2353,7 @@ func (FfiDestroyerSequenceSequenceBytes) Destroy(sequence [][][]byte) {
 
 func ApplySignatures(vault []byte, ptx PartialTx, signatures [][]byte, network Network) ([]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_apply_signatures(FfiConverterBytesINSTANCE.Lower(vault), FfiConverterTypePartialTxINSTANCE.Lower(ptx), FfiConverterSequenceBytesINSTANCE.Lower(signatures), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_apply_signatures(C.RustBuffer(FfiConverterBytesINSTANCE.Lower(vault)), C.RustBuffer(FfiConverterTypePartialTxINSTANCE.Lower(ptx)), C.RustBuffer(FfiConverterSequenceBytesINSTANCE.Lower(signatures)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue []byte
@@ -2365,7 +2365,7 @@ func ApplySignatures(vault []byte, ptx PartialTx, signatures [][]byte, network N
 
 func BuildOrchardWitnessFromBlocks(mnemonic string, network Network, diversifier []byte, value uint64, rseed []byte, rho []byte, cmx []byte, blocksTxs [][][]byte, branchIdAtAnchor BranchId, expectedRoot *[]byte) (OrchardWitnessParts, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_build_orchard_witness_from_blocks(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterBytesINSTANCE.Lower(diversifier), FfiConverterUint64INSTANCE.Lower(value), FfiConverterBytesINSTANCE.Lower(rseed), FfiConverterBytesINSTANCE.Lower(rho), FfiConverterBytesINSTANCE.Lower(cmx), FfiConverterSequenceSequenceBytesINSTANCE.Lower(blocksTxs), FfiConverterTypeBranchIdINSTANCE.Lower(branchIdAtAnchor), FfiConverterOptionalBytesINSTANCE.Lower(expectedRoot), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_build_orchard_witness_from_blocks(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(diversifier)), FfiConverterUint64INSTANCE.Lower(value), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(rseed)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(rho)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(cmx)), C.RustBuffer(FfiConverterSequenceSequenceBytesINSTANCE.Lower(blocksTxs)), C.RustBuffer(FfiConverterTypeBranchIdINSTANCE.Lower(branchIdAtAnchor)), C.RustBuffer(FfiConverterOptionalBytesINSTANCE.Lower(expectedRoot)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue OrchardWitnessParts
@@ -2377,7 +2377,7 @@ func BuildOrchardWitnessFromBlocks(mnemonic string, network Network, diversifier
 
 func BuildPtx(vault []byte, ptx PartialTx, network Network) (PartialTx, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_build_ptx(FfiConverterBytesINSTANCE.Lower(vault), FfiConverterTypePartialTxINSTANCE.Lower(ptx), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_build_ptx(C.RustBuffer(FfiConverterBytesINSTANCE.Lower(vault)), C.RustBuffer(FfiConverterTypePartialTxINSTANCE.Lower(ptx)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue PartialTx
@@ -2389,7 +2389,7 @@ func BuildPtx(vault []byte, ptx PartialTx, network Network) (PartialTx, error) {
 
 func BuildUnifiedAddressFromComponents(components UnifiedAddressComponents, network Network) (string, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_build_unified_address_from_components(FfiConverterTypeUnifiedAddressComponentsINSTANCE.Lower(components), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_build_unified_address_from_components(C.RustBuffer(FfiConverterTypeUnifiedAddressComponentsINSTANCE.Lower(components)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue string
@@ -2401,7 +2401,7 @@ func BuildUnifiedAddressFromComponents(components UnifiedAddressComponents, netw
 
 func BuildWitnessFromBlocks(mnemonic string, network Network, diversifier []byte, value uint64, rseed []byte, zip212 bool, blocksTxs [][][]byte, branchIdAtAnchor BranchId, expectedRoot *[]byte) (WitnessParts, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_build_witness_from_blocks(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterBytesINSTANCE.Lower(diversifier), FfiConverterUint64INSTANCE.Lower(value), FfiConverterBytesINSTANCE.Lower(rseed), FfiConverterBoolINSTANCE.Lower(zip212), FfiConverterSequenceSequenceBytesINSTANCE.Lower(blocksTxs), FfiConverterTypeBranchIdINSTANCE.Lower(branchIdAtAnchor), FfiConverterOptionalBytesINSTANCE.Lower(expectedRoot), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_build_witness_from_blocks(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(diversifier)), FfiConverterUint64INSTANCE.Lower(value), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(rseed)), FfiConverterBoolINSTANCE.Lower(zip212), C.RustBuffer(FfiConverterSequenceSequenceBytesINSTANCE.Lower(blocksTxs)), C.RustBuffer(FfiConverterTypeBranchIdINSTANCE.Lower(branchIdAtAnchor)), C.RustBuffer(FfiConverterOptionalBytesINSTANCE.Lower(expectedRoot)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue WitnessParts
@@ -2413,7 +2413,7 @@ func BuildWitnessFromBlocks(mnemonic string, network Network, diversifier []byte
 
 func ComputeTxid(vault []byte, ptx PartialTx, network Network) (string, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_compute_txid(FfiConverterBytesINSTANCE.Lower(vault), FfiConverterTypePartialTxINSTANCE.Lower(ptx), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_compute_txid(C.RustBuffer(FfiConverterBytesINSTANCE.Lower(vault)), C.RustBuffer(FfiConverterTypePartialTxINSTANCE.Lower(ptx)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue string
@@ -2425,7 +2425,7 @@ func ComputeTxid(vault []byte, ptx PartialTx, network Network) (string, error) {
 
 func DecryptNotesInTx(mnemonic string, network Network, txBytes []byte, minedHeight uint32) ([]DecryptedNote, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_decrypt_notes_in_tx(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterUint32INSTANCE.Lower(minedHeight), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_decrypt_notes_in_tx(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(txBytes)), FfiConverterUint32INSTANCE.Lower(minedHeight), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue []DecryptedNote
@@ -2437,7 +2437,7 @@ func DecryptNotesInTx(mnemonic string, network Network, txBytes []byte, minedHei
 
 func DecryptOrchardNotesInTx(mnemonic string, network Network, txBytes []byte, minedHeight uint32) ([]OrchardDecryptedNote, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_decrypt_orchard_notes_in_tx(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterUint32INSTANCE.Lower(minedHeight), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_decrypt_orchard_notes_in_tx(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(txBytes)), FfiConverterUint32INSTANCE.Lower(minedHeight), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue []OrchardDecryptedNote
@@ -2449,7 +2449,7 @@ func DecryptOrchardNotesInTx(mnemonic string, network Network, txBytes []byte, m
 
 func DecryptShieldedOutputs(txBytes []byte, network Network, minedHeight uint32) ([]DecryptedShieldedOutput, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_decrypt_shielded_outputs(FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterUint32INSTANCE.Lower(minedHeight), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_decrypt_shielded_outputs(C.RustBuffer(FfiConverterBytesINSTANCE.Lower(txBytes)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), FfiConverterUint32INSTANCE.Lower(minedHeight), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue []DecryptedShieldedOutput
@@ -2461,7 +2461,7 @@ func DecryptShieldedOutputs(txBytes []byte, network Network, minedHeight uint32)
 
 func DeriveAccountFromMnemonic(mnemonic string, network Network) (ZecAccount, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_derive_account_from_mnemonic(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_derive_account_from_mnemonic(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue ZecAccount
@@ -2473,7 +2473,7 @@ func DeriveAccountFromMnemonic(mnemonic string, network Network) (ZecAccount, er
 
 func DeriveInboundShieldedInfo(mnemonic string, network Network) (InboundShieldedInfo, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_derive_inbound_shielded_info(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_derive_inbound_shielded_info(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue InboundShieldedInfo
@@ -2485,7 +2485,7 @@ func DeriveInboundShieldedInfo(mnemonic string, network Network) (InboundShielde
 
 func DeriveIvksFromUivk(uivk string, network Network) (ShieldedIvks, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_derive_ivks_from_uivk(FfiConverterStringINSTANCE.Lower(uivk), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_derive_ivks_from_uivk(C.RustBuffer(FfiConverterStringINSTANCE.Lower(uivk)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue ShieldedIvks
@@ -2497,7 +2497,7 @@ func DeriveIvksFromUivk(uivk string, network Network) (ShieldedIvks, error) {
 
 func DeriveUivkFromUfvk(ufvk string, network Network) (string, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_derive_uivk_from_ufvk(FfiConverterStringINSTANCE.Lower(ufvk), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_derive_uivk_from_ufvk(C.RustBuffer(FfiConverterStringINSTANCE.Lower(ufvk)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue string
@@ -2509,7 +2509,7 @@ func DeriveUivkFromUfvk(ufvk string, network Network) (string, error) {
 
 func DeriveUnifiedAddressComponents(unifiedAddress string, network Network) (UnifiedAddressComponents, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_derive_unified_address_components(FfiConverterStringINSTANCE.Lower(unifiedAddress), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_derive_unified_address_components(C.RustBuffer(FfiConverterStringINSTANCE.Lower(unifiedAddress)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue UnifiedAddressComponents
@@ -2521,7 +2521,7 @@ func DeriveUnifiedAddressComponents(unifiedAddress string, network Network) (Uni
 
 func GetOvk(vault []byte) ([]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_get_ovk(FfiConverterBytesINSTANCE.Lower(vault), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_get_ovk(C.RustBuffer(FfiConverterBytesINSTANCE.Lower(vault)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue []byte
@@ -2541,7 +2541,7 @@ func InitZec() error {
 
 func IsOrHasTransparentV125(address string, network Network) (bool, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) C.int8_t {
-		return C.uniffi_zec_fn_func_is_or_has_transparent_v125(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return C.uniffi_zec_fn_func_is_or_has_transparent_v125(C.RustBuffer(FfiConverterStringINSTANCE.Lower(address)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus)
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue bool
@@ -2553,7 +2553,7 @@ func IsOrHasTransparentV125(address string, network Network) (bool, error) {
 
 func IsOrHasTransparentV127(address string, network Network) (bool, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) C.int8_t {
-		return C.uniffi_zec_fn_func_is_or_has_transparent_v127(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return C.uniffi_zec_fn_func_is_or_has_transparent_v127(C.RustBuffer(FfiConverterStringINSTANCE.Lower(address)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus)
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue bool
@@ -2565,13 +2565,13 @@ func IsOrHasTransparentV127(address string, network Network) (bool, error) {
 
 func IsTransparentAddressV124(address string, network Network) bool {
 	return FfiConverterBoolINSTANCE.Lift(rustCall(func(_uniffiStatus *C.RustCallStatus) C.int8_t {
-		return C.uniffi_zec_fn_func_is_transparent_address_v124(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return C.uniffi_zec_fn_func_is_transparent_address_v124(C.RustBuffer(FfiConverterStringINSTANCE.Lower(address)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus)
 	}))
 }
 
 func NormalizeAddressForOutbound(address string, network Network) (string, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_normalize_address_for_outbound(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_normalize_address_for_outbound(C.RustBuffer(FfiConverterStringINSTANCE.Lower(address)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue string
@@ -2583,7 +2583,7 @@ func NormalizeAddressForOutbound(address string, network Network) (string, error
 
 func SendFromOrchardToTransparent(mnemonic string, network Network, notesToSpend []OrchardSpendableNote, toTransparentAddress string, anchorBytes []byte, targetHeight uint32, memo *string) ([]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_send_from_orchard_to_transparent(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterSequenceTypeOrchardSpendableNoteINSTANCE.Lower(notesToSpend), FfiConverterStringINSTANCE.Lower(toTransparentAddress), FfiConverterBytesINSTANCE.Lower(anchorBytes), FfiConverterUint32INSTANCE.Lower(targetHeight), FfiConverterOptionalStringINSTANCE.Lower(memo), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_send_from_orchard_to_transparent(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), C.RustBuffer(FfiConverterSequenceTypeOrchardSpendableNoteINSTANCE.Lower(notesToSpend)), C.RustBuffer(FfiConverterStringINSTANCE.Lower(toTransparentAddress)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(anchorBytes)), FfiConverterUint32INSTANCE.Lower(targetHeight), C.RustBuffer(FfiConverterOptionalStringINSTANCE.Lower(memo)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue []byte
@@ -2595,7 +2595,7 @@ func SendFromOrchardToTransparent(mnemonic string, network Network, notesToSpend
 
 func SendFromSaplingToTransparent(mnemonic string, network Network, notesToSpend []SpendableNote, toTransparentAddress string, anchorBytes []byte, targetHeight uint32, memo *string) ([]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_send_from_sapling_to_transparent(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterSequenceTypeSpendableNoteINSTANCE.Lower(notesToSpend), FfiConverterStringINSTANCE.Lower(toTransparentAddress), FfiConverterBytesINSTANCE.Lower(anchorBytes), FfiConverterUint32INSTANCE.Lower(targetHeight), FfiConverterOptionalStringINSTANCE.Lower(memo), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_send_from_sapling_to_transparent(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), C.RustBuffer(FfiConverterSequenceTypeSpendableNoteINSTANCE.Lower(notesToSpend)), C.RustBuffer(FfiConverterStringINSTANCE.Lower(toTransparentAddress)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(anchorBytes)), FfiConverterUint32INSTANCE.Lower(targetHeight), C.RustBuffer(FfiConverterOptionalStringINSTANCE.Lower(memo)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue []byte
@@ -2607,7 +2607,7 @@ func SendFromSaplingToTransparent(mnemonic string, network Network, notesToSpend
 
 func SendOrchardShieldedMemo(mnemonic string, network Network, notesToSpend []OrchardSpendableNote, toTransparentAddress string, toShieldedAddress string, anchorBytes []byte, targetHeight uint32, memo string) ([]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_send_orchard_shielded_memo(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterSequenceTypeOrchardSpendableNoteINSTANCE.Lower(notesToSpend), FfiConverterStringINSTANCE.Lower(toTransparentAddress), FfiConverterStringINSTANCE.Lower(toShieldedAddress), FfiConverterBytesINSTANCE.Lower(anchorBytes), FfiConverterUint32INSTANCE.Lower(targetHeight), FfiConverterStringINSTANCE.Lower(memo), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_send_orchard_shielded_memo(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), C.RustBuffer(FfiConverterSequenceTypeOrchardSpendableNoteINSTANCE.Lower(notesToSpend)), C.RustBuffer(FfiConverterStringINSTANCE.Lower(toTransparentAddress)), C.RustBuffer(FfiConverterStringINSTANCE.Lower(toShieldedAddress)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(anchorBytes)), FfiConverterUint32INSTANCE.Lower(targetHeight), C.RustBuffer(FfiConverterStringINSTANCE.Lower(memo)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue []byte
@@ -2619,7 +2619,7 @@ func SendOrchardShieldedMemo(mnemonic string, network Network, notesToSpend []Or
 
 func SendSaplingShieldedMemo(mnemonic string, network Network, notesToSpend []SpendableNote, toTransparentAddress string, toShieldedAddress string, anchorBytes []byte, targetHeight uint32, memo string) ([]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_send_sapling_shielded_memo(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterSequenceTypeSpendableNoteINSTANCE.Lower(notesToSpend), FfiConverterStringINSTANCE.Lower(toTransparentAddress), FfiConverterStringINSTANCE.Lower(toShieldedAddress), FfiConverterBytesINSTANCE.Lower(anchorBytes), FfiConverterUint32INSTANCE.Lower(targetHeight), FfiConverterStringINSTANCE.Lower(memo), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_send_sapling_shielded_memo(C.RustBuffer(FfiConverterStringINSTANCE.Lower(mnemonic)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), C.RustBuffer(FfiConverterSequenceTypeSpendableNoteINSTANCE.Lower(notesToSpend)), C.RustBuffer(FfiConverterStringINSTANCE.Lower(toTransparentAddress)), C.RustBuffer(FfiConverterStringINSTANCE.Lower(toShieldedAddress)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(anchorBytes)), FfiConverterUint32INSTANCE.Lower(targetHeight), C.RustBuffer(FfiConverterStringINSTANCE.Lower(memo)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue []byte
@@ -2637,7 +2637,7 @@ func ShieldedFeaturesEnabled() bool {
 
 func TransparentScript(address string, network Network) (string, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_transparent_script(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_transparent_script(C.RustBuffer(FfiConverterStringINSTANCE.Lower(address)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue string
@@ -2649,7 +2649,7 @@ func TransparentScript(address string, network Network) (string, error) {
 
 func TryDecryptOrchardMemo(txBytes []byte, ivkBytes []byte, minedHeight uint32, network Network) (*[]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_try_decrypt_orchard_memo(FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterBytesINSTANCE.Lower(ivkBytes), FfiConverterUint32INSTANCE.Lower(minedHeight), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_try_decrypt_orchard_memo(C.RustBuffer(FfiConverterBytesINSTANCE.Lower(txBytes)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(ivkBytes)), FfiConverterUint32INSTANCE.Lower(minedHeight), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue *[]byte
@@ -2661,7 +2661,7 @@ func TryDecryptOrchardMemo(txBytes []byte, ivkBytes []byte, minedHeight uint32, 
 
 func TryDecryptSaplingMemo(txBytes []byte, ivkBytes []byte, minedHeight uint32, network Network) (*[]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_try_decrypt_sapling_memo(FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterBytesINSTANCE.Lower(ivkBytes), FfiConverterUint32INSTANCE.Lower(minedHeight), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return RustBuffer(C.uniffi_zec_fn_func_try_decrypt_sapling_memo(C.RustBuffer(FfiConverterBytesINSTANCE.Lower(txBytes)), C.RustBuffer(FfiConverterBytesINSTANCE.Lower(ivkBytes)), FfiConverterUint32INSTANCE.Lower(minedHeight), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus))
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue *[]byte
@@ -2673,7 +2673,7 @@ func TryDecryptSaplingMemo(txBytes []byte, ivkBytes []byte, minedHeight uint32, 
 
 func UivkMatchesUnifiedAddress(uivk string, unifiedAddress string, network Network) (bool, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) C.int8_t {
-		return C.uniffi_zec_fn_func_uivk_matches_unified_address(FfiConverterStringINSTANCE.Lower(uivk), FfiConverterStringINSTANCE.Lower(unifiedAddress), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return C.uniffi_zec_fn_func_uivk_matches_unified_address(C.RustBuffer(FfiConverterStringINSTANCE.Lower(uivk)), C.RustBuffer(FfiConverterStringINSTANCE.Lower(unifiedAddress)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus)
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue bool
@@ -2685,7 +2685,7 @@ func UivkMatchesUnifiedAddress(uivk string, unifiedAddress string, network Netwo
 
 func ValidateAddressV1(address string, network Network) error {
 	_, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) bool {
-		C.uniffi_zec_fn_func_validate_address_v1(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		C.uniffi_zec_fn_func_validate_address_v1(C.RustBuffer(FfiConverterStringINSTANCE.Lower(address)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus)
 		return false
 	})
 	return _uniffiErr
@@ -2693,7 +2693,7 @@ func ValidateAddressV1(address string, network Network) error {
 
 func ValidateAddressV124(address string, network Network) error {
 	_, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) bool {
-		C.uniffi_zec_fn_func_validate_address_v124(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		C.uniffi_zec_fn_func_validate_address_v124(C.RustBuffer(FfiConverterStringINSTANCE.Lower(address)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus)
 		return false
 	})
 	return _uniffiErr
@@ -2701,7 +2701,7 @@ func ValidateAddressV124(address string, network Network) error {
 
 func ValidateAddressV127(address string, network Network) error {
 	_, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) bool {
-		C.uniffi_zec_fn_func_validate_address_v127(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		C.uniffi_zec_fn_func_validate_address_v127(C.RustBuffer(FfiConverterStringINSTANCE.Lower(address)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus)
 		return false
 	})
 	return _uniffiErr
@@ -2709,7 +2709,7 @@ func ValidateAddressV127(address string, network Network) error {
 
 func ValidateShieldedSource(address string, network Network) (bool, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) C.int8_t {
-		return C.uniffi_zec_fn_func_validate_shielded_source(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return C.uniffi_zec_fn_func_validate_shielded_source(C.RustBuffer(FfiConverterStringINSTANCE.Lower(address)), C.RustBuffer(FfiConverterTypeNetworkINSTANCE.Lower(network)), _uniffiStatus)
 	})
 	if _uniffiErr != nil {
 		var _uniffiDefaultValue bool
