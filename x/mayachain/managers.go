@@ -531,8 +531,10 @@ func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, 
 // GetSwapQueue retrieve a SwapQueue that is compatible with the given version
 func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
+	case version.GTE(semver.MustParse("1.129.0")): // fix/swap-queue-ordering
 		return newSwapQueueVCUR(keeper), nil
+	case version.GTE(semver.MustParse("1.128.0")): // remove-savers
+		return newSwapQueueV128(keeper), nil
 	case version.GTE(semver.MustParse("1.124.0")): // feat/trade-asset-tx-status
 		return newSwapQueueV124(keeper), nil
 	case version.GTE(semver.MustParse("1.118.0")):
