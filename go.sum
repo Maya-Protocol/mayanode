@@ -2640,8 +2640,8 @@ gitlab.com/mayachain/arbitrum/go-ethereum/v3 v3.6.0 h1:toA5JCqrZbkBC7fkxoCqy6iYK
 gitlab.com/mayachain/arbitrum/go-ethereum/v3 v3.6.0/go.mod h1:1431ksbj10C2b76mYdzF5KPvlrjR89z4gyXm0HRm7ZM=
 gitlab.com/mayachain/binance-sdk v1.2.2 h1:NUOivXMXhMDD+TVMtYhBNDNkYDWrjZk0xZi4vNsYUWE=
 gitlab.com/mayachain/binance-sdk v1.2.2/go.mod h1:PShzdW1EFTC0iy7qU07UC4Qw+ZEEGNgLZa2gdcgLHcQ=
-gitlab.com/mayachain/cardano-go v0.0.0-20260318204059-6fcc4bf02268 h1:M6xbDkr9l6ohv2z0tqoCqUzjZ9AF2IW4dXrbUhyC4Uk=
-gitlab.com/mayachain/cardano-go v0.0.0-20260318204059-6fcc4bf02268/go.mod h1:NzsnvXoVqEJrlY0lQcv0IwC24wCTzNLzCmzRNYCOS+o=
+gitlab.com/mayachain/cardano-go v0.2.0 h1:MzT5RBkGxzcNG+vMe7mY1eNxBWGlQdPpoXt6kRUm8o4=
+gitlab.com/mayachain/cardano-go v0.2.0/go.mod h1:NzsnvXoVqEJrlY0lQcv0IwC24wCTzNLzCmzRNYCOS+o=
 gitlab.com/mayachain/dashd-go v0.26.1-0.20230718184409-5795f450433c h1:dbqt8XUDeZMK4MY1SLIYtoSnqA03GDAhs0MDloRLjEE=
 gitlab.com/mayachain/dashd-go v0.26.1-0.20230718184409-5795f450433c/go.mod h1:LGQ4idjsJrCy16WVeKhQuvnmKoi7z+wsKjxoeKjMJO0=
 gitlab.com/thorchain/binance-sdk v1.2.3-0.20210117202539-d569b6b9ba5d h1:GGPSI9gU22zW75m1YO7ZEMFtVEI5NgyK4g17CIXFjqI=

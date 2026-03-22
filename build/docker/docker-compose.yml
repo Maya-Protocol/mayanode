@@ -179,6 +179,8 @@ services:
       BIFROST_CHAINS_ARB_SOLVENCY_BLOCKS: 2
       # so we can read the asgard noop for btc pool
       BIFROST_CHAINS_BTC_BLOCK_SCANNER_START_BLOCK_HEIGHT: 1
+      # scan from genesis to avoid missing early inbound txs
+      ADA_START_BLOCK_HEIGHT: 1
       # Enable InstantSend
       BIFROST_CHAINS_DASH_INSTANT_SEND_ENABLED: "true"
       BIFROST_CHAINS_DASH_INSTANT_SEND_USD_THRESHOLD: 100 # IS threshold $100
