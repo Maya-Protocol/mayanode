@@ -10,7 +10,6 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "api"
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "webide"
-    - if: $CI_PIPELINE_SOURCE == "trigger" && $CLAUDE_TRIGGER == "true"
 
 variables:
   DOCKER_HOST: tcp://docker:2376
@@ -31,7 +30,6 @@ stages:
   - test
   - build
   - long-test
-  - ai
 
 fork:
   stage: fork
@@ -291,49 +289,3 @@ semgrep:
   artifacts:
     reports:
       sast: gl-sast-report.json.gz
-
-validate-ai-security:
-  stage: test
-  image: alpine:3.21
-  rules:
-    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
-      when: never
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-    - if: '$CI_PIPELINE_SOURCE == "trigger" && $CLAUDE_TRIGGER == "true"'
-    - if: $CI == "true"
-      changes:
-        paths:
-          - .gitlab-ci.yml
-          - ci/build-ci-context.sh
-          - ci/claude-webhook-worker.js
-          - ci/validate-ai-security.sh
-          - CLAUDE.md
-  script:
-    - apk add --no-cache bash > /dev/null
-    - bash ci/validate-ai-security.sh
-
-claude:
-  stage: ai
-  image: node:24-alpine3.21
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-    - if: '$CI_PIPELINE_SOURCE == "trigger" && $CLAUDE_TRIGGER == "true"'
-  variables:
-    GIT_STRATEGY: fetch
-  before_script:
-    - apk update
-    - apk add --no-cache git curl bash jq
-    # Pinned version — npm verifies integrity against registry metadata automatically
-    - npm install -g --ignore-scripts @anthropic-ai/claude-code@2.1.63
-    - bash ci/build-ci-context.sh
-  script:
-    # Start GitLab MCP server if available (installed by the GitLab runner or base image).
-    # `|| true` is intentional: allows the job to run without MCP in environments where the server is absent.
-    - /bin/gitlab-mcp-server || true
-    - >
-      claude
-      -p "${AI_FLOW_INPUT:-Review this MR and suggest improvements}"
-      --permission-mode acceptEdits
-      --allowedTools "Read Edit Write Grep Glob mcp__gitlab"
-      --append-system-prompt-file /tmp/ci-context.md
-      --max-turns 20

@@ -46,7 +46,7 @@ proto/                Protobuf definitions
 config/               Node configuration defaults
 constants/            Network constants and mimir overrides
 build/                Docker compose files and build scripts
-ci/                   CI dockerfiles, webhook worker, build context scripts
+ci/                   CI dockerfiles
 test/
   regression/         Full-node regression test suites (34 suites)
   simulation/         State machine simulation tests
@@ -136,7 +136,16 @@ See `docs/newchain.md` for the full checklist. Summary:
 
 ## CI/CD
 
-GitLab CI pipeline stages: `fork` → `generate` → `test` → `build` → `long-test` → `ai`
+GitLab CI pipeline stages: `fork` → `generate` → `test` → `build` → `long-test`
 
-The `ai` stage runs Claude Code for MR review, triggered by `@claude` mentions in MR
-comments (via webhook worker in `ci/claude-webhook-worker.js`) or manual web pipeline runs.
+### Claude AI Integration (Windmill)
+
+`@claude <instructions>` on an issue or MR triggers a Windmill flow that:
+
+- **Issues:** Clones repo, runs Claude with file-only tools, pushes branch, opens
+  Draft MR, comments on issue with results.
+- **MRs:** Clones repo, runs Claude review, posts review comment on MR.
+
+The flow (3 steps: validate, clone+run, post results) lives entirely in Windmill.
+Claude only gets `Read Edit Write Grep Glob` — no shell access. Git push and GitLab
+API calls are handled deterministically by the surrounding automation.
