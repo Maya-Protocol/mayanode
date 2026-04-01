@@ -47,6 +47,8 @@ func (smgr *StoreMgr) Iterator(ctx cosmos.Context) error {
 	} else {
 		ctx.Logger().Debug("No store migration needed", "store_version", storeVer, "minor_version", version.Minor)
 	}
+
+	smgr.iteratePatch(ctx, version)
 	return nil
 }
 

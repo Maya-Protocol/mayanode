@@ -27,6 +27,7 @@ import (
 
 const (
 	prefixStoreVersion             kvTypes.DbPrefix = "_ver/"
+	prefixStorePatchVersion        kvTypes.DbPrefix = "_patch_ver/"
 	prefixObservedTxIn             kvTypes.DbPrefix = "observed_tx_in/"
 	prefixObservedTxOut            kvTypes.DbPrefix = "observed_tx_out/"
 	prefixObservedLink             kvTypes.DbPrefix = "ob_link/"
@@ -147,6 +148,28 @@ func (k KVStore) SetStoreVersion(ctx cosmos.Context, value int64) {
 	store := ctx.KVStore(k.storeKey)
 	ver := ProtoInt64{Value: value}
 	store.Set([]byte(key), k.cdc.MustMarshal(&ver))
+}
+
+// SetStorePatchVersion saves the patch-level store version (stagenet use only).
+func (k KVStore) SetStorePatchVersion(ctx cosmos.Context, value int64) {
+	key := k.GetKey(ctx, prefixStorePatchVersion, "")
+	store := ctx.KVStore(k.storeKey)
+	ver := ProtoInt64{Value: value}
+	store.Set([]byte(key), k.cdc.MustMarshal(&ver))
+}
+
+// GetStorePatchVersion returns the patch-level store version (stagenet use only).
+// Returns 0 when no patch migration has run yet.
+func (k KVStore) GetStorePatchVersion(ctx cosmos.Context) int64 {
+	key := k.GetKey(ctx, prefixStorePatchVersion, "")
+	store := ctx.KVStore(k.storeKey)
+	if !store.Has([]byte(key)) {
+		return 0
+	}
+	var ver ProtoInt64
+	buf := store.Get([]byte(key))
+	k.cdc.MustUnmarshal(buf, &ver)
+	return ver.Value
 }
 
 // GetStoreVersion get the current key value store version

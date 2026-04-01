@@ -12,7 +12,6 @@ import (
 	"gitlab.com/mayachain/cardano-go"
 	cardanorpc "gitlab.com/mayachain/cardano-go/rpcclient"
 	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/mayachain/mayanode/common/cosmos"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 	"golang.org/x/crypto/blake2b"
 )
@@ -169,16 +168,10 @@ func (c *Client) GetAccount(pk *common.PubKey) (*common.Account, error) {
 		totalLovelace += utxo.Amount
 	}
 
-	// Create ADA coin
-	adaCoin := common.NewCoin(
-		common.ADAAsset,
-		cosmos.NewUint(totalLovelace),
-	)
-
 	return &common.Account{
 		Sequence:      0,
 		AccountNumber: 0,
-		Coins:         common.NewCoins(adaCoin),
+		Coins:         common.NewCoins(fromADAToMayachain(totalLovelace)),
 		HasMemoFlag:   false,
 	}, nil
 }
@@ -216,7 +209,7 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 		Uint64("total_available", totalAvailable).
 		Msg("ADA UTXOs retrieved")
 
-	sendAmount := tx.Coin.Amount.Uint64()
+	sendAmount := fromMayachainToADA(tx.Coin)
 
 	// Select UTXOs and build inputs, accounting for fee which grows with each input
 	var currentAmount uint64

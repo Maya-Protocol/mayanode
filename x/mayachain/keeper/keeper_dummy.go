@@ -40,8 +40,10 @@ func (k KVStoreDummy) GetKey(_ cosmos.Context, prefix kvTypes.DbPrefix, key stri
 	return fmt.Sprintf("%s/1/%s", prefix, key)
 }
 
-func (k KVStoreDummy) GetStoreVersion(ctx cosmos.Context) int64      { return 1 }
-func (k KVStoreDummy) SetStoreVersion(ctx cosmos.Context, ver int64) {}
+func (k KVStoreDummy) GetStoreVersion(ctx cosmos.Context) int64           { return 1 }
+func (k KVStoreDummy) SetStoreVersion(ctx cosmos.Context, ver int64)      {}
+func (k KVStoreDummy) GetStorePatchVersion(ctx cosmos.Context) int64      { return 0 }
+func (k KVStoreDummy) SetStorePatchVersion(ctx cosmos.Context, ver int64) {}
 
 func (k KVStoreDummy) GetRuneBalanceOfModule(ctx cosmos.Context, moduleName string) cosmos.Uint {
 	return cosmos.ZeroUint()

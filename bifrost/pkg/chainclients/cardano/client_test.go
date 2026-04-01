@@ -335,7 +335,7 @@ func (s *CardanoSuite) TestSignTx_LocalEd25519(c *C) {
 		ToAddress:        common.Address(toAddr),
 		VaultPubKey:      vaultPubKeySecp,
 		VaultPubKeyEddsa: vaultPubKey,
-		Coins:            common.Coins{common.NewCoin(common.ADAAsset, cosmos.NewUint(2_000_000))},
+		Coins:            common.Coins{common.NewCoin(common.ADAAsset, cosmos.NewUint(200_000_000))}, // 2 ADA in protocol units (8 decimals)
 		Memo:             "OUT:ABC123",
 	}
 
@@ -475,11 +475,12 @@ func (s *CardanoSuite) TestFetchTxs_InboundAndOutbound(c *C) {
 
 	c.Assert(inbound.Sender, Equals, userAddr)
 	c.Assert(inbound.To, Equals, asgardAddr)
-	c.Assert(inbound.Coins.GetCoin(common.ADAAsset).Amount.Uint64(), Equals, uint64(5_000_000))
-	c.Assert(inbound.Gas[0].Amount.Uint64(), Equals, uint64(200))
+	// Amounts are reported in protocol units (8 decimals): lovelace × 100.
+	c.Assert(inbound.Coins.GetCoin(common.ADAAsset).Amount.Uint64(), Equals, uint64(500_000_000)) // 5 ADA: 5_000_000 lovelace × 100
+	c.Assert(inbound.Gas[0].Amount.Uint64(), Equals, uint64(20_000))                              // 200 lovelace × 100
 
 	c.Assert(outbound.Sender, Equals, asgardAddr)
 	c.Assert(outbound.To, Equals, userAddr)
-	c.Assert(outbound.Coins.GetCoin(common.ADAAsset).Amount.Uint64(), Equals, uint64(3_000_000))
-	c.Assert(outbound.Gas[0].Amount.Uint64(), Equals, uint64(150))
+	c.Assert(outbound.Coins.GetCoin(common.ADAAsset).Amount.Uint64(), Equals, uint64(300_000_000)) // 3 ADA: 3_000_000 lovelace × 100
+	c.Assert(outbound.Gas[0].Amount.Uint64(), Equals, uint64(15_000))                              // 150 lovelace × 100
 }

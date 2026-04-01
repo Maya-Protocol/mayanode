@@ -228,8 +228,12 @@ func (c *Client) ReportSolvency(height int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		feeSize, feeRate := c.GetNetworkFee() // uses protocol A,B
-		minGas := cosmos.NewUint(feeSize).MulUint64(feeRate).MulUint64(3)
+		feeSize, feeRate := c.GetNetworkFee()
+		// minGas must be in protocol units (8 decimals) to match acct.Coins and asgard.Coins.
+		// feeSize×feeRate is in lovelace, so convert via fromADAToMayachain before passing
+		// to IsVaultSolvent.
+		minGasLovelace := common.NewCoin(common.ADAAsset, cosmos.NewUint(feeSize).MulUint64(feeRate).MulUint64(3))
+		minGas := fromADAToMayachain(minGasLovelace.Amount.Uint64()).Amount
 
 		if runners.IsVaultSolvent(common.ADAChain, acct, asgard, minGas) && c.IsBlockScannerHealthy() {
 			// when vault is solvent, don't need to report solvency
@@ -391,9 +395,9 @@ func (c *Client) FetchTxs(fetchHeight, chainHeight int64) (out stypes.TxIn, err 
 			Tx:          tx.Hash,
 			Sender:      senderAddress,
 			To:          targetOutput.Address,
-			Coins:       common.Coins{common.NewCoin(common.ADAAsset, cosmos.NewUint(targetOutput.Amount))},
+			Coins:       common.Coins{fromADAToMayachain(targetOutput.Amount)},
 			Memo:        memo,
-			Gas:         common.Gas{common.NewCoin(common.ADAAsset, cosmos.NewUint(tx.Fee))},
+			Gas:         common.Gas{fromADAToMayachain(tx.Fee)},
 		})
 	}
 
@@ -497,7 +501,14 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedTx []
 	}
 	utxos = utxoRsp
 
-	sendAmount := tx.Coins.GetCoin(common.ADAAsset).Amount.Uint64()
+	// Convert protocol units (8 decimals) → lovelace (6 decimals) for on-chain use.
+	// Round up if the protocol amount is not a multiple of 100 (sub-lovelace dust),
+	// so the on-chain tx is never short of the requested amount.
+	coin := tx.Coins.GetCoin(common.ADAAsset)
+	sendAmount := fromMayachainToADA(coin)
+	if remainder := new(big.Int).Mod(coin.Amount.BigInt(), big.NewInt(100)); remainder.Sign() != 0 {
+		sendAmount++
+	}
 
 	var (
 		currentAmount uint64
@@ -534,7 +545,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedTx []
 	if currentAmount < sendAmount+fee {
 		return nil, nil, nil, fmt.Errorf("insufficient balance: have %d need %d+%d", currentAmount, sendAmount, fee)
 	}
-	redeemAmount := tx.Coins.GetCoin(common.ADAAsset).Amount.Uint64()
+	redeemAmount := sendAmount // lovelace, same as sendAmount
 	changeAmount := currentAmount - sendAmount - fee
 
 	// Handle dust change: if change is below minimum UTXO requirement, add it to fee
@@ -649,8 +660,9 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedTx []
 			tx.Memo,
 			sender.String(),
 			tx.ToAddress.String(),
-			common.NewCoins(common.NewCoin(c.GetChain().GetGasAsset(), cosmos.NewUint(redeemAmount))),
-			common.Gas(common.NewCoins(common.NewCoin(c.GetChain().GetGasAsset(), cosmos.NewUint(fee)))),
+			// Report in protocol units (8 decimals) based on what was actually sent on-chain.
+			common.NewCoins(fromADAToMayachain(redeemAmount)),
+			common.Gas(common.NewCoins(fromADAToMayachain(fee))),
 			tx.VaultPubKey,
 			"",
 			"",
@@ -769,7 +781,7 @@ func (c *Client) GetAccountByAddress(address string, height *big.Int) (account c
 	account = common.NewAccount(
 		0,
 		0,
-		common.Coins{common.NewCoin(common.ADAAsset, cosmos.NewUint(totalValue))},
+		common.Coins{fromADAToMayachain(totalValue)},
 		false,
 	)
 
@@ -1008,7 +1020,7 @@ func (c *Client) consolidateUTXOs() {
 			ToAddress:        addr,
 			VaultPubKey:      vault.PubKey,      // secp256k1 - vault identifier
 			VaultPubKeyEddsa: vault.PubKeyEddsa, // ed25519 - for ADA address derivation
-			Coins:            common.Coins{common.NewCoin(common.ADAAsset, cosmos.NewUint(total))},
+			Coins:            common.Coins{fromADAToMayachain(total)},
 			Memo:             mem.NewConsolidateMemo().String(),
 			MaxGas:           nil,
 			GasRate:          int64(c.fees.MinFeeCoefficient),
