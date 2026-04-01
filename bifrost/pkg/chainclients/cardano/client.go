@@ -317,16 +317,12 @@ func (c *Client) FetchTxs(fetchHeight, chainHeight int64) (out stypes.TxIn, err 
 
 	// Iterate through transactions in the block
 	for txIndex, tx := range block.Transactions {
-		// Skip transactions without memo
-		if tx.Memo == "" {
-			continue
-		}
-
-		// Only process transactions with inputs and 1 or 2 outputs
 		if len(tx.Inputs) == 0 {
 			continue
 		}
-		if len(tx.Outputs) == 0 || len(tx.Outputs) > 2 {
+		// Allow up to 4 outputs to accommodate wallets that produce
+		// multi-change outputs (matching Bitcoin's approach).
+		if len(tx.Outputs) == 0 || len(tx.Outputs) > 4 {
 			continue
 		}
 

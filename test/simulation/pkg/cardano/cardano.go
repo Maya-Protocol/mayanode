@@ -310,9 +310,11 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 		AlonzoEval: true,
 	}
 
-	// Add memo as auxiliary data if present
-	// Uses nested KVSlice structure matching Cardano CDDL spec for tag 259 auxiliary data
+	// Add memo as auxiliary data if present.
+	// Uses MAYAChain custom format (key 6676), which is the only format the
+	// cardano-go RPC server parses when returning TxResponse.Memo to bifrost.
 	if len(tx.Memo) != 0 {
+		// MAYAChain custom format: tag-259 { 0: { 0: { 6676: { memo: [...] } } } }
 		txSubmission.AuxiliaryData = &cardano.AuxData{
 			Value: cardano.KVSlice{
 				{K: "Tag", V: uint64(259)},
@@ -327,6 +329,7 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 				}},
 			},
 		}
+		log.Info().Str("memo", tx.Memo).Msg("ADA using MAYAChain custom memo format")
 
 		txSubmission.Body.AuxiliaryDataHash, err = cardano.BlakeHash(txSubmission.AuxiliaryData)
 		if err != nil {
@@ -483,6 +486,7 @@ func (c *Client) calculateTxFeeFromSize(tx SimTx, numInputs int) uint64 {
 	}
 
 	if len(tx.Memo) != 0 {
+		// Use MAYAChain custom format to match actual tx structure for accurate fee estimation.
 		txSubmission.AuxiliaryData = &cardano.AuxData{
 			Value: cardano.KVSlice{
 				{K: "Tag", V: uint64(259)},
