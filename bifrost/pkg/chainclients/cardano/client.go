@@ -502,13 +502,11 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedTx []
 	utxos = utxoRsp
 
 	// Convert protocol units (8 decimals) → lovelace (6 decimals) for on-chain use.
-	// Round up if the protocol amount is not a multiple of 100 (sub-lovelace dust),
-	// so the on-chain tx is never short of the requested amount.
+	// Round DOWN (truncate) so the observed on-chain amount converts back to exactly
+	// the scheduled protocol amount. Rounding up would cause observed > scheduled,
+	// triggering a MAYAChain security event and validator slash.
 	coin := tx.Coins.GetCoin(common.ADAAsset)
 	sendAmount := fromMayachainToADA(coin)
-	if remainder := new(big.Int).Mod(coin.Amount.BigInt(), big.NewInt(100)); remainder.Sign() != 0 {
-		sendAmount++
-	}
 
 	var (
 		currentAmount uint64
