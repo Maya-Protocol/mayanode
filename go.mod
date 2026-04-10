@@ -278,7 +278,7 @@ require (
 	github.com/radixdlt/maya v1.3.1
 	github.com/radixdlt/radix-engine-toolkit-go/v2 v2.1.1
 	github.com/tyler-smith/go-bip39 v1.0.2
-	gitlab.com/mayachain/cardano-go v0.2.2
+	gitlab.com/mayachain/cardano-go v0.2.3
 )
 
 require (
