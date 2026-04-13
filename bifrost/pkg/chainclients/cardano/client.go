@@ -508,6 +508,28 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedTx []
 	coin := tx.Coins.GetCoin(common.ADAAsset)
 	sendAmount := fromMayachainToADA(coin)
 
+	// Use the live minimum UTxO threshold from protocol params; fall back to
+	// the compile-time constant if fees haven't been fetched yet.
+	minUtxo := MinTransactionValue
+	if c.fees != nil && c.fees.MinUtxoThreshold > 0 {
+		minUtxo = c.fees.MinUtxoThreshold
+	}
+
+	// Guard before any RPC calls: skip outbounds whose send amount is below the
+	// minimum UTxO threshold. Cardano nodes reject such outputs
+	// (BabbageOutputTooSmallUTxO). Returning nil,nil,nil,nil signals the signer
+	// to discard this item without blocking other outbounds in the queue.
+	// MAYAChain's DustThreshold prevents these from being scheduled in the first
+	// place; this is a defence-in-depth check for any that slip through.
+	if sendAmount < minUtxo {
+		c.logger.Warn().
+			Uint64("send_lovelace", sendAmount).
+			Uint64("min_utxo_lovelace", minUtxo).
+			Str("in_hash", tx.InHash.String()).
+			Msg("ADA outbound below minimum UTxO threshold, skipping")
+		return nil, nil, nil, nil
+	}
+
 	var (
 		currentAmount uint64
 		inputs        []cardano.TransactionInput
@@ -546,10 +568,9 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedTx []
 	redeemAmount := sendAmount // lovelace, same as sendAmount
 	changeAmount := currentAmount - sendAmount - fee
 
-	// Handle dust change: if change is below minimum UTXO requirement, add it to fee
-	// Cardano requires minimum ~1 ADA per UTXO output
-	if changeAmount > 0 && changeAmount < MinTransactionValue {
-		c.logger.Info().Uint64("change", changeAmount).Uint64("min_utxo", MinTransactionValue).Msg("change below minimum UTXO, adding to fee")
+	// Handle dust change: if change is below minimum UTXO requirement, add it to fee.
+	if changeAmount > 0 && changeAmount < minUtxo {
+		c.logger.Info().Uint64("change", changeAmount).Uint64("min_utxo", minUtxo).Msg("change below minimum UTXO, adding to fee")
 		fee += changeAmount
 		changeAmount = 0
 	}

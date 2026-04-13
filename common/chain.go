@@ -391,8 +391,15 @@ func (c Chain) DustThreshold() cosmos.Uint {
 	switch c {
 	case BTCChain, DASHChain, ZECChain:
 		return cosmos.NewUint(10_000)
-	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, KUJIChain, ARBChain, XRDChain, ADAChain:
+	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, KUJIChain, ARBChain, XRDChain:
 		return cosmos.NewUint(0)
+	case ADAChain:
+		// Cardano requires every UTxO output to be above minUtxoThreshold.
+		// The value has historically been 1 ADA (1,000,000 lovelace) and is
+		// currently ~0.849 ADA after the Babbage/Vasil hard fork. Using 1 ADA
+		// (100,000,000 protocol units) as a safe conservative floor that also
+		// covers outputs with datum/script hashes which have higher minimums.
+		return cosmos.NewUint(100_000_000)
 	default:
 		return cosmos.NewUint(0)
 	}
