@@ -2169,16 +2169,21 @@ func migrateStoreV129CompensateAllPoolLPs(ctx cosmos.Context, mgr *Mgrs) {
 	//
 	// Reserve CACAO at block 14,945,597 (bug start): 96,274,903,542,357
 	// Reserve CACAO at block 15,215,533 (bug end):   10,893,936,817,873,263
-	// Excess (end − start):                          10,797,661,914,330,906 base units (~1,079,766 CACAO)
+	// Raw delta (end − start):                       10,797,661,914,330,906 base units (~1,079,766 CACAO)
 	//
-	// Note: this is a conservative approximation. The delta includes ~3.4% of legitimate
-	// reserve accumulation from normal protocol operations (e.g. gas fees) that would have
-	// occurred regardless of the bug. The true bug-only excess is ~1,042,857 CACAO.
-	// Using the full delta intentionally errs in favor of LPs, and the overestimation is
-	// small — confirmed by measuring the post-v128 normal accumulation rate (~24,882 CACAO
-	// over 181,980 blocks), which extrapolates to ~36,908 CACAO over the 269,936-block
-	// v127 window.
-	totalExcess := cosmos.NewUint(1079766_1914330906)
+	// The raw delta includes ~3.4% of legitimate reserve accumulation from normal protocol
+	// operations (e.g. gas fees) that would have occurred regardless of the bug. The true
+	// bug-only excess is ~1,042,857 CACAO — confirmed by measuring the post-v128 normal
+	// accumulation rate (~24,882 CACAO over 181,980 blocks), which extrapolates to ~36,908
+	// CACAO over the 269,936-block v127 window (1,079,766 − 36,908 ≈ 1,042,858 CACAO).
+	//
+	// totalExcess is capped at 1,050,000 CACAO — below the raw delta but above the true
+	// bug-only excess — because the Reserve balance at migration time (~1,063,947 CACAO)
+	// is insufficient to cover the full raw delta after also reserving ~6,236 CACAO for
+	// migrateStoreV129CompensateWithdrawnLPs (~1,063,947 − 6,236 = ~1,057,711 CACAO max).
+	// At 1,050,000 CACAO this leaves ~7,711 CACAO headroom and still intentionally errs
+	// in LPs' favor vs the true bug-only excess of ~1,042,857 CACAO.
+	totalExcess := cosmos.NewUint(1050000_0000000000)
 
 	// Sum of all 19 feesInBugWindow values above (1,138,043 CACAO).
 	// poolShare = feesInBugWindow * totalExcess / totalAllFeesInWindow

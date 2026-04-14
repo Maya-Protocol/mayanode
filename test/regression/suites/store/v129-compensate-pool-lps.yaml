@@ -393,62 +393,64 @@ count: 2
 # ── After migration: verify CACAO injected proportionally into each pool ──────
 #
 # Migration math (fee-volume-based, from Midgard bug-window earnings):
-#   totalExcess          = 10,797,661,914,330,906  (Reserve over-accumulation during v127)
+#   totalExcess          = 10,500,000,000,000,000  (1,050,000 CACAO; capped below raw delta
+#                          of ~1,079,766 CACAO because Reserve balance at migration time is
+#                          insufficient to cover the full raw delta; see code comment)
 #   totalAllFeesInWindow = 11,380,432,285,163,155  (sum of all 19 pool fees during bug window)
 #   poolShare = feesInBugWindow * totalExcess / totalAllFeesInWindow
 #
 # Expected amounts added per pool:
-#   BTC.BTC   (+2,195,480,478,383,738) — 20.3% share
-#   ETH.ETH   (+1,802,921,526,462,140) — 16.7% share
-#   ZEC.ZEC   (+2,930,683,729,728,567) — 27.1% share
-#   THOR.RUNE   (+719,550,601,863,087) —  6.7% share
-#   ARB.ETH   (+105,689,356,691,943)   —  1.0% share (was zero)
-# Total transferred: 10,797,661,914,330,897 (≈totalExcess, 9 units rounding)
+#   BTC.BTC   (+2,134,957,105,151,939) — 20.3% share
+#   ETH.ETH   (+1,753,219,926,503,462) — 16.7% share
+#   ZEC.ZEC   (+2,849,892,819,973,221) — 27.1% share
+#   THOR.RUNE   (+699,714,565,940,879) —  6.7% share
+#   ARB.ETH   (+102,775,791,099,047)   —  1.0% share (was zero)
+# Total transferred: 10,499,999,999,999,988 (≈totalExcess, 12 units rounding)
 type: check
 endpoint: http://localhost:1317/mayachain/balance/module/reserve
 asserts:
   # Reserve decreases by the full pool injection total, plus gas from tx-version (+2_000_000_000),
   # plus the 1,000 CACAO test payout to pig from migrateStoreV129CompensateWithdrawnLPs.
-  - .coins[0].amount|tonumber == ${RESERVE_AFTER=9192340085669103}
+  - .coins[0].amount|tonumber == ${RESERVE_AFTER=9490002000000012}
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/balance/module/asgard
 asserts:
   # Asgard increases by the full migration total
-  - .coins[0].amount|tonumber == ${ASGARD_AFTER=15797661914330897}
+  - .coins[0].amount|tonumber == ${ASGARD_AFTER=15499999999999988}
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/BTC.BTC
 asserts:
-  # balance_cacao = initial(400_000_000_000_000) + migration(2_195_480_478_383_738)
-  - .balance_cacao|tonumber == ${BTC_AFTER=2595480478383738}
+  # balance_cacao = initial(400_000_000_000_000) + migration(2_134_957_105_151_939)
+  - .balance_cacao|tonumber == ${BTC_AFTER=2534957105151939}
   # LP units are unchanged — only pool balance increased
   - .LP_units|tonumber == ${BTC_CACAO_INIT=400000000000000}
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/ETH.ETH
 asserts:
-  # balance_cacao = initial(200_000_000_000_000) + migration(1_802_921_526_462_140)
-  - .balance_cacao|tonumber == ${ETH_AFTER=2002921526462140}
+  # balance_cacao = initial(200_000_000_000_000) + migration(1_753_219_926_503_462)
+  - .balance_cacao|tonumber == ${ETH_AFTER=1953219926503462}
   - .LP_units|tonumber == ${ETH_CACAO_INIT=200000000000000}
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/ZEC.ZEC
 asserts:
-  # balance_cacao = initial(200_000_000_000_000) + migration(2_930_683_729_728_567)
-  - .balance_cacao|tonumber == ${ZEC_AFTER=3130683729728567}
+  # balance_cacao = initial(200_000_000_000_000) + migration(2_849_892_819_973_221)
+  - .balance_cacao|tonumber == ${ZEC_AFTER=3049892819973221}
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/THOR.RUNE
 asserts:
-  # balance_cacao = initial(100_000_000_000_000) + migration(719_550_601_863_087)
-  - .balance_cacao|tonumber == ${RUNE_AFTER=819550601863087}
+  # balance_cacao = initial(100_000_000_000_000) + migration(699_714_565_940_879)
+  - .balance_cacao|tonumber == ${RUNE_AFTER=799714565940879}
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pool/ARB.ETH
 asserts:
   # Was zero, now receives its proportional share (1.0% of total excess)
-  - .balance_cacao|tonumber == ${ARBETH_AFTER=105689356691943}
+  - .balance_cacao|tonumber == ${ARBETH_AFTER=102775791099047}
 ---
 # ── After migration: verify LP units are unchanged ───────────────────────────
 type: check

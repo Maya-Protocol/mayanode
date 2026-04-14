@@ -213,17 +213,17 @@
     },
     "begin_block_events": [
       {
-        "amount": "10797661914330897cacao",
+        "amount": "10499999999999988cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "10797661914330897cacao",
+        "amount": "10499999999999988cacao",
         "receiver": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_received"
       },
       {
-        "amount": "10797661914330897cacao",
+        "amount": "10499999999999988cacao",
         "recipient": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"

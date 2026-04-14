@@ -6013,16 +6013,21 @@ func migrateStoreV129CompensateAllPoolLPs(ctx cosmos.Context, mgr *Mgrs) {
 	//
 	// Reserve CACAO at block 14,945,597 (bug start): 96,274,903,542,357
 	// Reserve CACAO at block 15,215,533 (bug end):   10,893,936,817,873,263
-	// Excess (end − start):                          10,797,661,914,330,906 base units (~1,079,766 CACAO)
+	// Raw delta (end − start):                       10,797,661,914,330,906 base units (~1,079,766 CACAO)
 	//
-	// Note: this is a conservative approximation. The delta includes ~3.4% of legitimate
-	// reserve accumulation from normal protocol operations (e.g. gas fees) that would have
-	// occurred regardless of the bug. The true bug-only excess is ~1,042,857 CACAO.
-	// Using the full delta intentionally errs in favor of LPs, and the overestimation is
-	// small — confirmed by measuring the post-v128 normal accumulation rate (~24,882 CACAO
-	// over 181,980 blocks), which extrapolates to ~36,908 CACAO over the 269,936-block
-	// v127 window.
-	totalExcess := cosmos.NewUint(1079766_1914330906)
+	// The raw delta includes ~3.4% of legitimate reserve accumulation from normal protocol
+	// operations (e.g. gas fees) that would have occurred regardless of the bug. The true
+	// bug-only excess is ~1,042,857 CACAO — confirmed by measuring the post-v128 normal
+	// accumulation rate (~24,882 CACAO over 181,980 blocks), which extrapolates to ~36,908
+	// CACAO over the 269,936-block v127 window (1,079,766 − 36,908 ≈ 1,042,858 CACAO).
+	//
+	// totalExcess is capped at 1,050,000 CACAO — below the raw delta but above the true
+	// bug-only excess — because the Reserve balance at migration time (~1,063,947 CACAO)
+	// is insufficient to cover the full raw delta after also reserving ~6,236 CACAO for
+	// migrateStoreV129CompensateWithdrawnLPs (~1,063,947 − 6,236 = ~1,057,711 CACAO max).
+	// At 1,050,000 CACAO this leaves ~7,711 CACAO headroom and still intentionally errs
+	// in LPs' favor vs the true bug-only excess of ~1,042,857 CACAO.
+	totalExcess := cosmos.NewUint(1050000_0000000000)
 
 	// Sum of all 19 feesInBugWindow values above (1,138,043 CACAO).
 	// poolShare = feesInBugWindow * totalExcess / totalAllFeesInWindow
@@ -6136,44 +6141,44 @@ func migrateStoreV129CompensateWithdrawnLPs(ctx cosmos.Context, mgr *Mgrs) {
 	//   shortfall = burned / units × excess
 	lps := []lpEntry{
 		// ARB.USDC  blk 15,058,715  burned=2022_8522637242
-		//   units=10811_8984073451  fees=2887_1619595868  excess=2739_3158669533  → 512_5123353691
+		//   units=10811_8984073451  fees=2887_1619595868  excess=2663_8004441346  → 498_3837764204
 		//   tx=2962EF4A6BC80B69E4D5F9FE6310BDFFCDD970616C98DA06E47EC402412BFF95
 		// ARB.WBTC  blk 15,087,258  burned=456_4716694046
-		//   units=1188_1112771546  fees=8397_8332992882  excess=7967_7961703476  → 3061_2227063988
+		//   units=1188_1112771546  fees=8397_8332992882  excess=7748_1458905110  → 2976_8331952056
 		//   tx=437F3DCF608E5B3838290489706341D58AB0A53AC3C9177B926D77E4F3015C78
 		// ARB.WBTC  blk 15,087,344  burned=228_2358347024
-		//   units=959_8754424522  fees=8397_8332992882  excess=7967_7961703476  → 1894_5547820580
+		//   units=959_8754424522  fees=8397_8332992882  excess=7748_1458905110  → 1842_3271046491
 		//   tx=A03B7DDFB1DDC7A2B194BC668D220F095D779521EE3EBAD1574B9FBD9729336F
-		// Combined:                                                                5468_2898238259
-		{"maya1vxy8y9ap0ye7gl8qgytz3jzxrl65j6q4dvkwul", 5468_2898238259}, // ~5,468 CACAO
+		// Combined:                                                                5317_5440762751
+		{"maya1vxy8y9ap0ye7gl8qgytz3jzxrl65j6q4dvkwul", 5317_5440762751}, // ~5,317 CACAO
 		// ARB.WBTC  blk 15,110,019  burned=24_9891682078
-		//   units=1767_8585478385  fees=44821_4440249850  excess=42526_2228153538  → 601_1198896396
+		//   units=1767_8585478385  fees=44821_4440249850  excess=41353_8915279961  → 584_5486635249
 		//   tx=FCF71F9B0ED1F27696647D4BB1CAB9A2BFC5145F751F44391B426F2D47946704
-		{"maya1g5jcfddvt7uk7rser56wsv06m7r4a4hdmc2u2a", 601_1198896396}, //   ~601 CACAO
+		{"maya1g5jcfddvt7uk7rser56wsv06m7r4a4hdmc2u2a", 584_5486635249}, //   ~584 CACAO
 		// THOR.RUNE blk 15,087,277  burned=179774_1566958744
-		//   units=9336714_2498105363  fees=8727_1065193926  excess=8280_2079328398  → 159_4316114389
+		//   units=9336714_2498105363  fees=8727_1065193926  excess=8051_9453178494  → 155_0365193308
 		//   tx=6B6A6B079CF828DA7CBA69DE758AA62CC6B93FE798EB7F5C9A03C0C7953223EC
-		{"maya1y8a0lgl8r6pfwzu7apal07f75cquznvzl5kmea", 159_4316114389}, //   ~159 CACAO
+		{"maya1y8a0lgl8r6pfwzu7apal07f75cquznvzl5kmea", 155_0365193308}, //   ~155 CACAO
 		// BTC.BTC   blk 15,054,935  burned=72622_8035297775
-		//   units=11204983_4152785656  fees=20031_3547091552  excess=19005_5869949229  → 123_1808168870
+		//   units=11204983_4152785656  fees=20031_3547091552  excess=18481_6551055216  → 119_7850597264
 		//   tx=E33C2F2ADEC4334AEF02FE5ADA136F0C79C5578F290E4A2A29ADB6E3E3F5AD5E
-		{"maya1y8n5wlny7t2r8sfymst0r66tzqfdes0z3h7yt3", 123_1808168870}, //   ~123 CACAO
+		{"maya1y8n5wlny7t2r8sfymst0r66tzqfdes0z3h7yt3", 119_7850597264}, //   ~119 CACAO
 		// BTC.BTC   blk 15,055,037  burned=35769_4405445173
-		//   units=11169213_9747340483  fees=20031_3547091552  excess=19005_5869949229  → 60_8654481475
+		//   units=11169213_9747340483  fees=20031_3547091552  excess=18481_6551055216  → 59_1875547336
 		//   tx=C3389E6D7DB45294C6063F5FA3BBC8069F05633686A492225F35176ACE257C89
-		{"maya10n0xjvcyuge59hn7svz0mcgxcm6x84c9y8qffw", 60_8654481475}, //    ~60 CACAO
+		{"maya10n0xjvcyuge59hn7svz0mcgxcm6x84c9y8qffw", 59_1875547336}, //     ~59 CACAO
 		// ARB.LEO   blk 15,066,484  burned=494_8250604912
-		//   units=23981_2999320320  fees=16_3691803712  excess=15_5309456648  → 3204622414
+		//   units=23981_2999320320  fees=16_3691803712  excess=15_1028001037  → 3116279766
 		//   tx=2BA41EEFE221675CD3BC4EC45B1ED5FBD3BBA18126D6CAEEC03C809C8B1A40FC
-		{"maya13gq2fk68pzu4rktzernp08tsky4hruwcefw5e9", 3204622414}, //        <1 CACAO
+		{"maya13gq2fk68pzu4rktzernp08tsky4hruwcefw5e9", 3116279766}, //         <1 CACAO
 		// THOR.RUNE blk 14,961,865  burned=3473_9667062061
-		//   units=9521662_9633257012  fees=101_4606431561  excess=96_2650358930  → 351221767
+		//   units=9521662_9633257012  fees=101_4606431561  excess=93_6112729678  → 341539547
 		//   tx=7BF6EA6A92D412191A80EEA0BD043DBDA44C4FE2869B5C81AC1D5DEFBB64E2C6
-		{"maya1s7naj6kzxpudy64zka8h5w7uffnzmhzlue4w3p", 351221767}, //         <1 CACAO
+		{"maya1s7naj6kzxpudy64zka8h5w7uffnzmhzlue4w3p", 341539547}, //          <1 CACAO
 		// ARB.ETH   blk 15,073,813  burned=2235506635
-		//   units=176445_2447827939  fees=1418_8800369078  excess=1346_2218790667  → 17056214
+		//   units=176445_2447827939  fees=1418_8800369078  excess=1309_1102353778  → 16586021
 		//   tx=43F50BEA4011BEB78312E5EC6BDA5DFE6ADAD1CEFDF0525895647E3505119E9C
-		{"maya1r274700de2rlqfqtsu47h3gpejedfar27fnpda", 17056214}, //           <1 CACAO
+		{"maya1r274700de2rlqfqtsu47h3gpejedfar27fnpda", 16586021}, //            <1 CACAO
 	}
 
 	// Pre-validate all addresses before transferring any funds.
