@@ -870,7 +870,8 @@ func adjustAssetFeeMultipliers(ctx sdk.Context, mgr *Mgrs) error {
 		if err != nil {
 			return fem, err
 		}
-		fem.surplus = fem.withheld.Sub(fem.spent)
+		// Spent can exceed withheld (e.g. historical accounting); Sub would panic.
+		fem.surplus = common.SafeSub(fem.withheld, fem.spent)
 		fem.multiplier = mgr.GasMgr().CalcOutboundFeeMultiplier(ctx, targetSurplus,
 			fem.spent, fem.withheld, maxMultiplier, minMultiplier)
 		return fem, nil
@@ -896,8 +897,16 @@ func adjustAssetFeeMultipliers(ctx sdk.Context, mgr *Mgrs) error {
 			return nil
 		}
 
-		// Increase withheld so that the multiplier is equal to 100%
-		withheldAdjustment := equilibriumSurplus.Sub(before.surplus)
+		// Increase withheld so that the multiplier is equal to 100%.
+		// Surplus used by the multiplier is SafeSub(withheld, spent). Target surplus at 100% is
+		// equilibriumSurplus, so we want withheld_after = spent + equilibriumSurplus.
+		// That covers both normal surplus (withheld > spent) and spent > withheld: the latter
+		// needs an extra (spent - withheld) on top of equilibriumSurplus − SafeSub(withheld, spent).
+		targetWithheld := before.spent.Add(equilibriumSurplus)
+		// targetWithheld is always > before.withheld here because multiplier > targetMultiplier
+		// implies surplus < equilibriumSurplus, so withheld < spent + equilibriumSurplus.
+		// SafeSub is used defensively to avoid any panic on unexpected state.
+		withheldAdjustment := common.SafeSub(targetWithheld, before.withheld)
 		err = mgr.Keeper().AddToOutboundFeeWithheldCacao(ctx, asset, withheldAdjustment)
 		if err != nil {
 			ctx.Logger().Error("failed to adjust withheld amount", "asset", asset, "adjustment", withheldAdjustment, "error", err)
