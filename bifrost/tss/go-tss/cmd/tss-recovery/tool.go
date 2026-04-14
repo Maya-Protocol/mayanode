@@ -10,7 +10,7 @@ import (
 	"math/big"
 	"os"
 
-	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcec/v2"
 	coskey "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	bech32 "github.com/cosmos/cosmos-sdk/types/bech32/legacybech32"
@@ -53,10 +53,18 @@ func getTssPubKey(x, y *big.Int) (string, sdk.AccAddress, error) {
 	if x == nil || y == nil {
 		return "", sdk.AccAddress{}, errors.New("invalid points")
 	}
-	tssPubKey := btcec.PublicKey{
-		Curve: btcec.S256(),
-		X:     x,
-		Y:     y,
+	// Guard against oversized coordinates that would panic FillBytes
+	if x.BitLen() > 256 || y.BitLen() > 256 {
+		return "", sdk.AccAddress{}, errors.New("coordinate exceeds 256 bits")
+	}
+	// Serialize the point as uncompressed format: 0x04 || X || Y
+	pubKeyBytes := make([]byte, 65)
+	pubKeyBytes[0] = 0x04
+	x.FillBytes(pubKeyBytes[1:33])
+	y.FillBytes(pubKeyBytes[33:65])
+	tssPubKey, err := btcec.ParsePubKey(pubKeyBytes)
+	if err != nil {
+		return "", sdk.AccAddress{}, fmt.Errorf("failed to parse public key: %w", err)
 	}
 	pubKeyCompressed := coskey.PubKey{
 		Key: tssPubKey.SerializeCompressed(),

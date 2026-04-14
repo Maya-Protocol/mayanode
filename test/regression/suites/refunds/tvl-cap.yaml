@@ -34,7 +34,7 @@ txs:
       from_address: {{ addr_btc_fox }}
       to_address: {{ addr_btc_dog }}
       coins:
-        - amount: "5000000000"
+        - amount: "4999989500"
           asset: "BTC.BTC"
           decimals: 8
       gas:
@@ -57,5 +57,5 @@ type: check
 endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
   - .|length == 1
-  - .[0]|.coin.amount == "4999986000"
+  - .[0]|.coin.amount == "4999979000"
   - .[0]|.memo == "REFUND:{{ observe_txid 1 }}"

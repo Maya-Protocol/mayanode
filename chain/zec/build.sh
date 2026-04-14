@@ -1,11 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
-echo "--- ZEC Static Library Build ---"
+echo "--- ZEC Static Library / JS Build ---"
 
 # --- Configuration ---
 ROOT_LIB=$(realpath ../../lib)
-VARIANT="${1:-all}" # prod, sim, or all
+JS_DIR="js"
+VARIANT="${1:-all}" # prod, sim, all, or js
 BINDGEN_DONE=0
 
 print_usage() {
@@ -15,10 +16,12 @@ print_usage() {
   echo "  prod   Build production library (uniffi features only)"
   echo "  sim    Build simulation library (uniffi + shielded features)"
   echo "  all    Build both prod and sim (default)"
+  echo "  js     Build JavaScript/TypeScript library only"
   echo ""
   echo "Output:"
   echo "  prod -> lib/libzec.a"
   echo "  sim  -> lib/sim/libzec.a"
+  echo "  js   -> chain/zec/js/dist"
 }
 
 # --- Helper: Check for uniffi-bindgen-go ---
@@ -99,11 +102,74 @@ build_variant() {
   echo "INFO: ${VARIANT_NAME} build complete ($(du -h "${OUTPUT_DIR}/libzec.a" | cut -f1))"
 }
 
+# --- Build JavaScript/TypeScript library ---
+build_js() {
+  echo ""
+  echo "=== Building JavaScript/TypeScript Library ==="
+
+  # Check for Node.js
+  echo "INFO: Checking for Node.js..."
+  if ! command -v node &>/dev/null; then
+    echo "ERROR: Node.js is not installed or not in PATH." >&2
+    echo "       Please install Node.js (https://nodejs.org/)" >&2
+    exit 1
+  fi
+  echo "INFO: Found Node.js $(node --version)."
+
+  # Check for npm
+  echo "INFO: Checking for npm..."
+  if ! command -v npm &>/dev/null; then
+    echo "ERROR: npm is not installed or not in PATH." >&2
+    echo "       npm usually comes with Node.js." >&2
+    exit 1
+  fi
+  echo "INFO: Found npm $(npm --version)."
+
+  # Navigate to js directory
+  if [ ! -d "${JS_DIR}" ]; then
+    echo "ERROR: JS directory '${JS_DIR}' not found." >&2
+    exit 1
+  fi
+
+  cd "${JS_DIR}"
+
+  # Install dependencies if needed
+  if [ ! -d "node_modules" ] || [ "package.json" -nt "node_modules" ]; then
+    echo "INFO: Installing npm dependencies..."
+    if ! npm install; then
+      echo "ERROR: npm install failed." >&2
+      exit 1
+    fi
+  else
+    echo "INFO: Dependencies already installed, skipping npm install."
+  fi
+
+  # Build the JS library
+  echo "INFO: Building JavaScript/TypeScript library..."
+  if ! npm run build; then
+    echo "ERROR: JavaScript build failed." >&2
+    exit 1
+  fi
+
+  # Verify build output
+  if [ ! -d "dist" ] || [ -z "$(ls -A dist 2>/dev/null)" ]; then
+    echo "ERROR: Build output directory 'dist' is empty or missing." >&2
+    exit 1
+  fi
+
+  echo "INFO: JavaScript/TypeScript library built successfully (js/dist/)."
+
+  cd ..
+}
+
 # --- Parse arguments ---
 case "${VARIANT}" in
 -h | --help | help)
   print_usage
   exit 0
+  ;;
+js)
+  build_js
   ;;
 prod)
   check_uniffi_bindgen

@@ -1007,3 +1007,64 @@ func (s *NetworkManagerVCURTestSuite) TestAutoBuyerSwapCacaoToMaya(c *C) {
 	c.Assert(poolAfter.BalanceCacao.Equal(poolBefore.BalanceCacao), Equals, true, Commentf("Pool CACAO should not change when no balance"))
 	c.Assert(poolAfter.BalanceAsset.Equal(poolBefore.BalanceAsset), Equals, true, Commentf("Pool MAYA should not change when no balance"))
 }
+
+func (s *NetworkManagerVCURTestSuite) TestDistributeMayaFundAsgardSplit(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	net := newNetworkMgrVCUR(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
+
+	const fundCacao = 100 * common.One  // 100 CACAO in MayaFund per sub-test
+	const asgardMaya = 100 * common.One // Asgard holds 100% of MAYA supply
+
+	// Allow full distribution regardless of threshold.
+	mgr.Keeper().SetMimir(ctx, constants.MinCacaoForMayaFundDist.String(), 1)
+
+	// Mint Asgard's MAYA tokens once; they persist across sub-tests.
+	mayaCoin := common.NewCoin(common.MayaNative, cosmos.NewUint(asgardMaya))
+	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, mayaCoin), IsNil)
+	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(mayaCoin)), IsNil)
+
+	// setup drains CACAO from MayaFund/Asgard/AutoBuyer and re-funds MayaFund,
+	// giving each sub-test a clean balance slate while keeping the MAYA supply intact.
+	setup := func() {
+		for _, mod := range []string{MayaFund, AsgardName, MayaAutoBuyerName} {
+			if bal := mgr.Keeper().GetRuneBalanceOfModule(ctx, mod); !bal.IsZero() {
+				drain := common.NewCoins(common.NewCoin(common.BaseNative, bal))
+				c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, mod, ModuleName, drain), IsNil)
+			}
+		}
+		FundModule(c, ctx, mgr.Keeper(), MayaFund, fundCacao)
+	}
+
+	// Sub-test 1: default 50% — half to AutoBuyer, half to Asgard.
+	setup()
+	mgr.Keeper().SetMimir(ctx, constants.MayaFundAsgardAutoBuyerPerc.String(), 50)
+	net.DistributeMayaFund(ctx, mgr)
+	c.Check(mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).Uint64(), Equals, uint64(fundCacao/2),
+		Commentf("Asgard should receive 50%% of its share"))
+	c.Check(mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName).Uint64(), Equals, uint64(fundCacao/2),
+		Commentf("AutoBuyer should receive 50%% of Asgard's share"))
+	c.Check(mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaFund).IsZero(), Equals, true,
+		Commentf("MayaFund should be fully drained"))
+
+	// Sub-test 2: 100% to AutoBuyer — Asgard receives nothing.
+	setup()
+	mgr.Keeper().SetMimir(ctx, constants.MayaFundAsgardAutoBuyerPerc.String(), 100)
+	net.DistributeMayaFund(ctx, mgr)
+	c.Check(mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).IsZero(), Equals, true,
+		Commentf("Asgard should receive nothing when perc=100"))
+	c.Check(mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName).Uint64(), Equals, uint64(fundCacao),
+		Commentf("AutoBuyer should receive Asgard's full share when perc=100"))
+	c.Check(mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaFund).IsZero(), Equals, true,
+		Commentf("MayaFund should be fully drained"))
+
+	// Sub-test 3: 0% to AutoBuyer — Asgard receives everything.
+	setup()
+	mgr.Keeper().SetMimir(ctx, constants.MayaFundAsgardAutoBuyerPerc.String(), 0)
+	net.DistributeMayaFund(ctx, mgr)
+	c.Check(mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).Uint64(), Equals, uint64(fundCacao),
+		Commentf("Asgard should receive full share when perc=0"))
+	c.Check(mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName).IsZero(), Equals, true,
+		Commentf("AutoBuyer should receive nothing when perc=0"))
+	c.Check(mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaFund).IsZero(), Equals, true,
+		Commentf("MayaFund should be fully drained"))
+}

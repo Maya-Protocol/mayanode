@@ -24,6 +24,7 @@ type CACAOProvider struct {
 	WithdrawAmount string `json:"withdraw_amount"`
 	LastDepositHeight int64 `json:"last_deposit_height"`
 	LastWithdrawHeight int64 `json:"last_withdraw_height"`
+	BondedNodes []LPBondedNode `json:"bonded_nodes,omitempty"`
 }
 
 // NewCACAOProvider instantiates a new CACAOProvider object
@@ -243,6 +244,38 @@ func (o *CACAOProvider) SetLastWithdrawHeight(v int64) {
 	o.LastWithdrawHeight = v
 }
 
+// GetBondedNodes returns the BondedNodes field value if set, zero value otherwise.
+func (o *CACAOProvider) GetBondedNodes() []LPBondedNode {
+	if o == nil || o.BondedNodes == nil {
+		var ret []LPBondedNode
+		return ret
+	}
+	return o.BondedNodes
+}
+
+// GetBondedNodesOk returns a tuple with the BondedNodes field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *CACAOProvider) GetBondedNodesOk() ([]LPBondedNode, bool) {
+	if o == nil || o.BondedNodes == nil {
+		return nil, false
+	}
+	return o.BondedNodes, true
+}
+
+// HasBondedNodes returns a boolean if a field has been set.
+func (o *CACAOProvider) HasBondedNodes() bool {
+	if o != nil && o.BondedNodes != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetBondedNodes gets a reference to the given []LPBondedNode and assigns it to the BondedNodes field.
+func (o *CACAOProvider) SetBondedNodes(v []LPBondedNode) {
+	o.BondedNodes = v
+}
+
 func (o CACAOProvider) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
@@ -268,6 +301,9 @@ func (o CACAOProvider) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if true {
 		toSerialize["last_withdraw_height"] = o.LastWithdrawHeight
+	}
+	if o.BondedNodes != nil {
+		toSerialize["bonded_nodes"] = o.BondedNodes
 	}
 	return json.Marshal(toSerialize)
 }

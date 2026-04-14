@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/binance-chain/tss-lib/common"
+	"github.com/btcsuite/btcd/btcec/v2"
 	sdk "github.com/cosmos/cosmos-sdk/types/bech32/legacybech32"
-	"github.com/tendermint/btcd/btcec"
 	"github.com/tendermint/tendermint/crypto/ed25519"
 	"github.com/tendermint/tendermint/crypto/secp256k1"
 )
@@ -85,7 +85,7 @@ func (n *notifier) verifySignature(data *common.SignatureData, msg []byte) error
 
 	switch pubKey.Type() {
 	case secp256k1.KeyType:
-		pub, err := btcec.ParsePubKey(pubKey.Bytes(), btcec.S256())
+		pub, err := btcec.ParsePubKey(pubKey.Bytes())
 		if err != nil {
 			return err
 		}

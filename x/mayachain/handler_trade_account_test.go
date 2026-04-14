@@ -364,5 +364,5 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYamlWithdrawalA
 	sq := s.getSwapQuote(btct, teth, fox, cosmos.NewUint(5000000), c)
 	c.Assert(sq, NotNil)
 	c.Assert(*sq.Memo, Equals, fmt.Sprintf("=:ETH~ETH:%s", fox))
-	c.Assert(sq.ExpectedAmountOut, Equals, "1999971720")
+	c.Assert(sq.ExpectedAmountOut, Equals, "1999971860")
 }

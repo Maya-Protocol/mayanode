@@ -287,11 +287,6 @@
               "bond_address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
               "bonded": true,
               "reward": "0"
-            },
-            {
-              "bond_address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
-              "bonded": true,
-              "reward": "0"
             }
           ]
         },
@@ -301,6 +296,11 @@
           "providers": [
             {
               "bond_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+              "bonded": true,
+              "reward": "0"
+            },
+            {
+              "bond_address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
               "bonded": true,
               "reward": "0"
             }
@@ -339,7 +339,7 @@
           "asset_deposit_value": "0",
           "bonded_nodes": [
             {
-              "node_address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+              "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
               "units": "800000000000000"
             }
           ],
@@ -374,8 +374,8 @@
       "msg_swaps": [],
       "network": {
         "NodeIncomeSplit": "10000",
-        "bond_reward_rune": "0",
-        "total_bond_units": "1"
+        "bond_reward_rune": "10000000000000000",
+        "total_bond_units": "3"
       },
       "network_fees": [],
       "node_accounts": [
@@ -434,6 +434,7 @@
       "tx_outs": null,
       "vaults": [
         {
+          "block_height": "2",
           "chains": [
             "ARB",
             "MAYA",
@@ -443,7 +444,8 @@
             "KUJI",
             "THOR",
             "XRD",
-            "ZEC"
+            "ZEC",
+            "ADA"
           ],
           "coins": null,
           "membership": [
@@ -487,5 +489,5 @@
     },
     "version": {}
   },
-  "initial_height": "2"
+  "initial_height": "4"
 }

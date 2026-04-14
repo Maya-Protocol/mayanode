@@ -16,10 +16,10 @@ count: 1
 type: check
 endpoint: http://localhost:1317/mayachain/inbound_addresses
 asserts:
-  - .|length == 8
+  - .|length == 9
   - .[1].chain == "BTC"
   - .[1].outbound_tx_size == "3"
-  - .[1].outbound_fee == "42"
+  - .[1].outbound_fee == "31"
 ---
 type: tx-network-fee
 signer: {{ addr_maya_fox }}
@@ -39,7 +39,7 @@ asserts:
 type: check
 endpoint: http://localhost:1317/mayachain/inbound_addresses
 asserts:
-  - .|length == 8
+  - .|length == 9
   - .[1].chain == "BTC"
   - .[1].outbound_tx_size == "3"
-  - .[1].outbound_fee == "42"
+  - .[1].outbound_fee == "31"

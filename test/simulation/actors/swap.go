@@ -39,11 +39,17 @@ type SwapActor struct {
 }
 
 func NewSwapActor(from, to common.Asset) *Actor {
+	// ADA needs extra time for ~20s block times + 7-8 confirmation blocks
+	timeout := 3 * time.Minute
+	if from.Chain == common.ADAChain || to.Chain == common.ADAChain {
+		timeout = 5 * time.Minute
+	}
+
 	a := &SwapActor{
 		Actor: Actor{
 			Name:    fmt.Sprintf("Swap %s => %s", from, to),
 			Ops:     []Op{},
-			Timeout: 3 * time.Minute,
+			Timeout: timeout,
 		},
 		from: from,
 		to:   to,

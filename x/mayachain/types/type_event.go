@@ -13,6 +13,7 @@ import (
 const (
 	AddLiquidityEventType         = "add_liquidity"
 	BondEventType                 = "bond"
+	ReBondEventType               = "rebond"
 	DonateEventType               = "donate"
 	ErrataEventType               = "errata"
 	FeeEventType                  = "fee"
@@ -429,6 +430,41 @@ func (m *EventBond) Events() (cosmos.Events, error) {
 	evt := cosmos.NewEvent(m.Type(),
 		cosmos.NewAttribute("amount", m.Amount.String()),
 		cosmos.NewAttribute("bond_type", string(m.BondType)))
+	evt = evt.AppendAttributes(m.TxIn.ToAttributes()...)
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventReBond create a new ReBond Event
+func NewEventReBond(
+	asset common.Asset,
+	units cosmos.Uint,
+	txIn common.Tx,
+	nodeAccount *NodeAccount,
+	oldProvider, newProvider cosmos.AccAddress,
+) *EventReBond {
+	return &EventReBond{
+		Asset:                  asset,
+		Units:                  units,
+		TxIn:                   txIn,
+		NodeAddress:            nodeAccount.NodeAddress,
+		OldBondProviderAddress: oldProvider,
+		NewBondProviderAddress: newProvider,
+	}
+}
+
+// Type return bond event Type
+func (m *EventReBond) Type() string {
+	return ReBondEventType
+}
+
+// Events return all the event attributes
+func (m *EventReBond) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("asset", m.Asset.String()),
+		cosmos.NewAttribute("units", m.Units.String()),
+		cosmos.NewAttribute("node_address", m.NodeAddress.String()),
+		cosmos.NewAttribute("old_bond_provider_address", m.OldBondProviderAddress.String()),
+		cosmos.NewAttribute("new_bond_provider_address", m.NewBondProviderAddress.String()))
 	evt = evt.AppendAttributes(m.TxIn.ToAttributes()...)
 	return cosmos.Events{evt}, nil
 }

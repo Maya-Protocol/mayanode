@@ -86,6 +86,7 @@ const (
 	MaxNodeToChurnOutForLowVersion
 	MayaFundPerc
 	MayaAutoBuyerPerc
+	MayaFundAsgardAutoBuyerPerc
 	MinCacaoForMayaFundDist
 	WithdrawLimitTier1
 	WithdrawLimitTier2
@@ -148,6 +149,7 @@ const (
 	CACAOPoolEnabled
 	CACAOPoolRewardsEnabled
 	CACAOPoolDepositMaturityBlocks
+	CACAOPoolBondWeight
 	NativeAssetGasEnabled
 	NativeAssetGasAddedBps
 	ChurnMigrateRounds
@@ -168,6 +170,7 @@ const (
 	CheckTVLCapForPendingLiquidity
 
 	MayaAutoBuyerSwapHalt
+	HaltRebond
 )
 
 const (
@@ -249,6 +252,7 @@ var nameToString = map[ConstantName]string{
 	MaxNodeToChurnOutForLowVersion:      "MaxNodeToChurnOutForLowVersion",
 	MayaFundPerc:                        "MayaFundPerc",
 	MayaAutoBuyerPerc:                   "MayaAutoBuyerPerc",
+	MayaFundAsgardAutoBuyerPerc:         "MayaFundAsgardAutoBuyerPerc",
 	MinCacaoForMayaFundDist:             "MinRuneForMayaFundDist", // Can't change the string value, because we would have to account for the version change when mimir is used
 	WithdrawLimitTier1:                  "WithdrawLimitTier1",
 	WithdrawLimitTier2:                  "WithdrawLimitTier2",
@@ -311,6 +315,7 @@ var nameToString = map[ConstantName]string{
 	CACAOPoolEnabled:                    "CACAOPoolEnabled",
 	CACAOPoolRewardsEnabled:             "CACAOPoolRewardsEnabled",
 	CACAOPoolDepositMaturityBlocks:      "CACAOPoolDepositMaturityBlocks",
+	CACAOPoolBondWeight:                 "CACAOPoolBondWeight",
 	NativeAssetGasEnabled:               "NativeAssetGasEnabled",
 	NativeAssetGasAddedBps:              "NativeAssetGasAddedBps",
 	ChurnMigrateRounds:                  "ChurnMigrateRounds",
@@ -325,6 +330,7 @@ var nameToString = map[ConstantName]string{
 	ZECUIVK:                             "ZECUIVK",
 	CheckTVLCapForPendingLiquidity:      "CheckTVLCapForPendingLiquidity",
 	MayaAutoBuyerSwapHalt:               "MayaAutoBuyerSwapHalt",
+	HaltRebond:                          "HaltRebond",
 }
 
 // String implement fmt.stringer
@@ -347,8 +353,10 @@ type ConstantValues interface {
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
 	switch {
-	case ver.GTE(semver.MustParse("1.127.0")): // fix/ragnarok
+	case ver.GTE(semver.MustParse("1.129.0")):
 		return NewConstantValueVCUR()
+	case ver.GTE(semver.MustParse("1.127.0")): // fix/ragnarok
+		return NewConstantValueV127()
 	case ver.GTE(semver.MustParse("1.126.0")):
 		return NewConstantValueV126()
 	case ver.GTE(semver.MustParse("1.125.0")):

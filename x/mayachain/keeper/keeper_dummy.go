@@ -40,8 +40,10 @@ func (k KVStoreDummy) GetKey(_ cosmos.Context, prefix kvTypes.DbPrefix, key stri
 	return fmt.Sprintf("%s/1/%s", prefix, key)
 }
 
-func (k KVStoreDummy) GetStoreVersion(ctx cosmos.Context) int64      { return 1 }
-func (k KVStoreDummy) SetStoreVersion(ctx cosmos.Context, ver int64) {}
+func (k KVStoreDummy) GetStoreVersion(ctx cosmos.Context) int64           { return 1 }
+func (k KVStoreDummy) SetStoreVersion(ctx cosmos.Context, ver int64)      {}
+func (k KVStoreDummy) GetStorePatchVersion(ctx cosmos.Context) int64      { return 0 }
+func (k KVStoreDummy) SetStorePatchVersion(ctx cosmos.Context, ver int64) {}
 
 func (k KVStoreDummy) GetRuneBalanceOfModule(ctx cosmos.Context, moduleName string) cosmos.Uint {
 	return cosmos.ZeroUint()
@@ -394,11 +396,19 @@ func (k KVStoreDummy) GetChains(_ cosmos.Context) (common.Chains, error)  { retu
 func (k KVStoreDummy) SetChains(_ cosmos.Context, _ common.Chains)        {}
 func (k KVStoreDummy) GetVaultIterator(_ cosmos.Context) cosmos.Iterator  { return nil }
 func (k KVStoreDummy) VaultExists(_ cosmos.Context, _ common.PubKey) bool { return false }
+func (k KVStoreDummy) VaultExistsV129(_ cosmos.Context, _ common.PubKey, _ common.Chain) bool {
+	return false
+}
+
 func (k KVStoreDummy) FindPubKeyOfAddress(_ cosmos.Context, _ common.Address, _ common.Chain) (common.PubKey, error) {
 	return common.EmptyPubKey, kaboom
 }
 func (k KVStoreDummy) SetVault(_ cosmos.Context, _ Vault) error { return kaboom }
 func (k KVStoreDummy) GetVault(_ cosmos.Context, _ common.PubKey) (Vault, error) {
+	return Vault{}, kaboom
+}
+
+func (k KVStoreDummy) GetVaultV129(_ cosmos.Context, _ common.PubKey, _ common.Chain) (Vault, error) {
 	return Vault{}, kaboom
 }
 func (k KVStoreDummy) GetAsgardVaults(_ cosmos.Context) (Vaults, error) { return nil, kaboom }
@@ -716,8 +726,14 @@ func (k KVStoreDummy) AnchorMedian(ctx cosmos.Context, assets []common.Asset) co
 func (k KVStoreDummy) DollarsPerRune(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
 func (k KVStoreDummy) RunePerDollar(ctx cosmos.Context) cosmos.Uint  { return cosmos.ZeroUint() }
 
-func (k KVStoreDummy) GetNativeTxFee(ctx cosmos.Context) cosmos.Uint   { return cosmos.ZeroUint() }
+func (k KVStoreDummy) GetNativeTxFee(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
+
 func (k KVStoreDummy) GetOutboundTxFee(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
+
+func (k KVStoreDummy) GetSurplusForTargetMultiplier(ctx cosmos.Context, targetMultiplierBps cosmos.Uint) cosmos.Uint {
+	return cosmos.ZeroUint()
+}
+
 func (k KVStoreDummy) GetMAYANameRegisterFee(ctx cosmos.Context) cosmos.Uint {
 	return cosmos.ZeroUint()
 }

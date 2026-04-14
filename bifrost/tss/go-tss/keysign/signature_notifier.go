@@ -181,13 +181,16 @@ func (s *SignatureNotifier) sendOneMsgToPeer(m *signatureItem) error {
 	if err != nil {
 		return fmt.Errorf("fail to write message to stream:%w", err)
 	}
-	// we wait for 1 second to allow the receive notify us
-	if err := stream.SetReadDeadline(time.Now().Add(time.Second * 1)); nil != err {
-		return err
+	// we wait for 1 second to allow the receiver to notify us
+	// If we can't set a deadline (e.g. in-memory pipes), skip the ack read
+	// to avoid blocking indefinitely and stalling BroadcastSignature.
+	if err := stream.SetReadDeadline(time.Now().Add(time.Second * 1)); err == nil {
+		ret := make([]byte, 8)
+		// The read is just for acknowledgement; if it fails, the signature was
+		// already written to the stream and the receiver should still process it.
+		_, _ = stream.Read(ret)
 	}
-	ret := make([]byte, 8)
-	_, err = stream.Read(ret)
-	return err
+	return nil
 }
 
 // BroadcastSignature sending the keysign signature to all other peers

@@ -6,6 +6,8 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
+const PreferredAssetSwapMemoPrefix = "MAYA-PREFERRED-ASSET"
+
 type swapItem struct {
 	index int
 	msg   MsgSwap

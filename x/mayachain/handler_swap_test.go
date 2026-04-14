@@ -292,14 +292,18 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 		1,
 		GetRandomPubKey(), 1,
 	)
-	msgSwapFromTxIn, err := getMsgSwapFromMemo(m.(SwapMemo), txIn, observerAddr)
+	swapMemo, ok := m.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	msgSwapFromTxIn, err := getMsgSwapFromMemo(swapMemo, txIn, observerAddr)
 	c.Assert(err, IsNil)
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 0)
 
 	c.Assert(keeper.SetPool(ctx, pool), IsNil) // reset the pool
-	_, err = handler.Run(ctx, msgSwapFromTxIn.(*MsgSwap))
+	swapMsg, ok := msgSwapFromTxIn.(*MsgSwap)
+	c.Assert(ok, Equals, true)
+	_, err = handler.Run(ctx, swapMsg)
 	c.Assert(err, IsNil)
 	items, err = mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
@@ -434,7 +438,9 @@ func (s *HandlerSwapSuite) TestSwapSynthERC20(c *C) {
 	)
 	observerAddr, err := GetRandomBaseAddress().AccAddress()
 	c.Assert(err, IsNil)
-	msgSwapFromTxIn, err := getMsgSwapFromMemo(m.(SwapMemo), txIn, observerAddr)
+	swapMemo, ok := m.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	msgSwapFromTxIn, err := getMsgSwapFromMemo(swapMemo, txIn, observerAddr)
 	c.Assert(err, IsNil)
 	res, err := handler.Run(ctx, msgSwapFromTxIn)
 	c.Assert(res, IsNil)
@@ -483,7 +489,9 @@ func (s *HandlerSwapSuite) TestDoubleSwap(c *C) {
 		1,
 		GetRandomPubKey(), 1,
 	)
-	msgSwapFromTxIn, err := getMsgSwapFromMemo(m.(SwapMemo), txIn, observerAddr)
+	swapMemo, ok := m.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	msgSwapFromTxIn, err := getMsgSwapFromMemo(swapMemo, txIn, observerAddr)
 	c.Assert(err, IsNil)
 
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
@@ -511,7 +519,9 @@ func (s *HandlerSwapSuite) TestDoubleSwap(c *C) {
 		1,
 		GetRandomPubKey(), 1,
 	)
-	msgSwapFromTxIn1, err := getMsgSwapFromMemo(m1.(SwapMemo), txIn1, observerAddr)
+	swapMemo1, ok := m1.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	msgSwapFromTxIn1, err := getMsgSwapFromMemo(swapMemo1, txIn1, observerAddr)
 	c.Assert(err, IsNil)
 	mgr.TxOutStore().ClearOutboundItems(ctx)
 	_, err = handler.Run(ctx, msgSwapFromTxIn1)
@@ -564,7 +574,9 @@ func (s *HandlerSwapSuite) TestSwapOutDexIntegration(c *C) {
 
 	observerAddr, err := GetRandomBaseAddress().AccAddress()
 	c.Assert(err, IsNil)
-	msgSwapFromTxIn, err := getMsgSwapFromMemo(m.(SwapMemo), txIn, observerAddr)
+	swapM, ok := m.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	msgSwapFromTxIn, err := getMsgSwapFromMemo(swapM, txIn, observerAddr)
 	c.Assert(err, IsNil)
 	// when SwapOut Dex integration has been disabled by mimir , it should return an error cause refund
 	mgr.Keeper().SetMimir(ctx, constants.SwapOutDexAggregationDisabled.String(), 1)
@@ -576,7 +588,7 @@ func (s *HandlerSwapSuite) TestSwapOutDexIntegration(c *C) {
 	mgr.Keeper().SetMimir(ctx, constants.SwapOutDexAggregationDisabled.String(), 0)
 
 	// when target asset address is empty , swap should fail
-	swapM, ok := m.(SwapMemo)
+	swapM, ok = m.(SwapMemo)
 	c.Assert(ok, Equals, true)
 	swapM.DexTargetAddress = ""
 	msgSwapFromTxIn, err = getMsgSwapFromMemo(swapM, txIn, observerAddr)

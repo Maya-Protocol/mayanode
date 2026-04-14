@@ -315,6 +315,10 @@ func queryVault(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {
 		Frozen:                v.Frozen,
 		Addresses:             getVaultChainAddresses(ctx, v),
 	}
+	// Include ed25519 pubkey if available (needed for ADA and other ed25519 chains)
+	if !v.PubKeyEddsa.IsEmpty() {
+		resp.PubKeyEddsa = wrapString(v.PubKeyEddsa.String())
+	}
 	return jsonify(ctx, resp)
 }
 
@@ -334,7 +338,7 @@ func queryAsgardVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		}
 		// Being in a RetiringVault blocks a node from unbonding, so display them even if having no funds.
 		if vault.HasFunds() || vault.Status == ActiveVault || vault.Status == RetiringVault {
-			vaultsWithFunds = append(vaultsWithFunds, openapi.Vault{
+			oaVault := openapi.Vault{
 				BlockHeight:           wrapInt64(vault.BlockHeight),
 				PubKey:                wrapString(vault.PubKey.String()),
 				Coins:                 castCoins(vault.Coins...),
@@ -349,7 +353,12 @@ func queryAsgardVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 				Routers:               castVaultRouters(vault.Routers),
 				Frozen:                vault.Frozen,
 				Addresses:             getVaultChainAddresses(ctx, vault),
-			})
+			}
+			// Include ed25519 pubkey if available (needed for ADA and other ed25519 chains)
+			if !vault.PubKeyEddsa.IsEmpty() {
+				oaVault.PubKeyEddsa = wrapString(vault.PubKeyEddsa.String())
+			}
+			vaultsWithFunds = append(vaultsWithFunds, oaVault)
 		}
 	}
 
@@ -462,18 +471,28 @@ func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 				return nil, fmt.Errorf("fail to unmarshal vault: %w", err)
 			}
 			if !na.Bond.IsZero() {
-				resp.Yggdrasil = append(resp.Yggdrasil, openapi.VaultInfo{
+				vi := openapi.VaultInfo{
 					PubKey:  vault.PubKey.String(),
 					Routers: castVaultRouters(vault.Routers),
-				})
+				}
+				if !vault.PubKeyEddsa.IsEmpty() {
+					s := vault.PubKeyEddsa.String()
+					vi.PubKeyEddsa = &s
+				}
+				resp.Yggdrasil = append(resp.Yggdrasil, vi)
 			}
 		} else if vault.IsAsgard() {
 			switch vault.Status {
 			case ActiveVault, RetiringVault:
-				resp.Asgard = append(resp.Asgard, openapi.VaultInfo{
+				vi := openapi.VaultInfo{
 					PubKey:  vault.PubKey.String(),
 					Routers: castVaultRouters(vault.Routers),
-				})
+				}
+				if !vault.PubKeyEddsa.IsEmpty() {
+					s := vault.PubKeyEddsa.String()
+					vi.PubKeyEddsa = &s
+				}
+				resp.Asgard = append(resp.Asgard, vi)
 			case InactiveVault:
 				// skip inactive vaults that have never received an inbound
 				if vault.InboundTxCount == 0 {
@@ -492,10 +511,15 @@ func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 				}
 				allMembers := vault.Membership
 				if HasSuperMajority(len(activeMembers), len(allMembers)) {
-					resp.Inactive = append(resp.Inactive, openapi.VaultInfo{
+					vi := openapi.VaultInfo{
 						PubKey:  vault.PubKey.String(),
 						Routers: castVaultRouters(vault.Routers),
-					})
+					}
+					if !vault.PubKeyEddsa.IsEmpty() {
+						s := vault.PubKeyEddsa.String()
+						vi.PubKeyEddsa = &s
+					}
+					resp.Inactive = append(resp.Inactive, vi)
 				}
 			}
 		}
@@ -540,6 +564,26 @@ func queryCACAOPool(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		Add(cosmos.NewIntFromBigInt(pendingCacao.BigInt()))
 	reservePnl := sdk.NewIntFromBigInt(reserveValue.BigInt()).Sub(reserveCurrentDeposit)
 
+	// compute aggregate member data from individual providers
+	memberDepositSum := sdk.ZeroInt()
+	realPnlSum := sdk.ZeroInt()
+	iterator := mgr.Keeper().GetCACAOProviderIterator(ctx)
+	defer iterator.Close()
+	for ; iterator.Valid(); iterator.Next() {
+		var rp types.CACAOProvider
+		mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &rp)
+
+		providerVal := common.GetSafeShare(rp.Units, cacaoPool.TotalUnits(), cacaoPoolValue)
+		rpPnl := sdk.NewIntFromBigInt(providerVal.BigInt()).
+			Sub(sdk.NewIntFromBigInt(rp.DepositAmount.BigInt())).
+			Add(sdk.NewIntFromBigInt(rp.WithdrawAmount.BigInt()))
+		realPnlSum = realPnlSum.Add(rpPnl)
+
+		deposit := sdk.NewIntFromBigInt(rp.DepositAmount.BigInt()).
+			Sub(sdk.NewIntFromBigInt(rp.WithdrawAmount.BigInt()))
+		memberDepositSum = memberDepositSum.Add(deposit)
+	}
+
 	result := openapi.CACAOPoolResponse{
 		Pol: openapi.POL{
 			CacaoDeposited: pol.CacaoDeposited.String(),
@@ -555,6 +599,10 @@ func queryCACAOPool(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 			Value:          providerValue.String(),
 			Pnl:            providerPnl.String(),
 			CurrentDeposit: cacaoPool.CurrentDeposit().String(),
+			TotalUnits:     cacaoPool.TotalUnits().String(),
+			PoolValue:      cacaoPoolValue.String(),
+			MemberDeposit:  memberDepositSum.String(),
+			RealPnl:        realPnlSum.String(),
 		},
 		Reserve: openapi.CACAOPoolResponseReserve{
 			Units:          cacaoPool.ReserveUnits.String(),
@@ -595,6 +643,15 @@ func queryCACAOProvider(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, e
 	providerPnl.Sub(providerPnl, rp.DepositAmount.BigInt())
 	providerPnl.Add(providerPnl, rp.WithdrawAmount.BigInt())
 
+	// Convert bonded nodes
+	bondedNodes := make([]openapi.LPBondedNode, len(rp.BondedNodes))
+	for i, bn := range rp.BondedNodes {
+		bondedNodes[i] = openapi.LPBondedNode{
+			NodeAddress: bn.NodeAddress.String(),
+			Units:       bn.Units.String(),
+		}
+	}
+
 	result := openapi.CACAOProvider{
 		CacaoAddress:       rp.CacaoAddress.String(),
 		Units:              rp.Units.String(),
@@ -604,6 +661,7 @@ func queryCACAOProvider(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, e
 		WithdrawAmount:     rp.WithdrawAmount.String(),
 		LastDepositHeight:  rp.LastDepositHeight,
 		LastWithdrawHeight: rp.LastWithdrawHeight,
+		BondedNodes:        bondedNodes,
 	}
 	return jsonify(ctx, result)
 }
@@ -632,6 +690,15 @@ func queryCACAOProviders(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		providerPnl.Sub(providerPnl, rp.DepositAmount.BigInt())
 		providerPnl.Add(providerPnl, rp.WithdrawAmount.BigInt())
 
+		// Convert bonded nodes
+		bondedNodes := make([]openapi.LPBondedNode, len(rp.BondedNodes))
+		for i, bn := range rp.BondedNodes {
+			bondedNodes[i] = openapi.LPBondedNode{
+				NodeAddress: bn.NodeAddress.String(),
+				Units:       bn.Units.String(),
+			}
+		}
+
 		cacaoProviders = append(cacaoProviders, openapi.CACAOProvider{
 			CacaoAddress:       rp.CacaoAddress.String(),
 			Units:              rp.Units.String(),
@@ -641,6 +708,7 @@ func queryCACAOProviders(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 			WithdrawAmount:     rp.WithdrawAmount.String(),
 			LastDepositHeight:  rp.LastDepositHeight,
 			LastWithdrawHeight: rp.LastWithdrawHeight,
+			BondedNodes:        bondedNodes,
 		})
 	}
 	return jsonify(ctx, cacaoProviders)
@@ -802,8 +870,9 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 	return res, nil
 }
 
-func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.Node, nodeAddress cosmos.AccAddress) (cosmos.Uint, error) {
+func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.Node, nodeAddress cosmos.AccAddress, nodeReward cosmos.Uint) (cosmos.Uint, error) {
 	var providers []openapi.NodeBondProvider
+	var providersBond []cosmos.Uint
 	bond := cosmos.ZeroUint()
 
 	bp, err := mgr.Keeper().GetBondProviders(ctx, nodeAddress)
@@ -814,21 +883,19 @@ func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.N
 	// Leave this nil (null rather than []) if the source is nil.
 	if bp.Providers != nil {
 		providers = make([]openapi.NodeBondProvider, len(bp.Providers))
+		providersBond = make([]cosmos.Uint, len(bp.Providers))
 		for i, provider := range bp.Providers {
 			providers[i].BondAddress = provider.BondAddress.String()
 			providers[i].Bonded = provider.Bonded
-			if provider.Reward != nil {
-				providers[i].Reward = provider.Reward.String()
-			} else {
-				providers[i].Reward = "0"
-			}
 
 			providers[i].Pools = make(map[string]string)
-			lpBond, lps, err := mgr.Keeper().GetLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), nodeAddress)
-			if err != nil {
-				return cosmos.ZeroUint(), fmt.Errorf("failed to find bond nodes for provider: %w", err)
+			lpBond, lps, lpErr := mgr.Keeper().GetLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), nodeAddress)
+			if lpErr != nil {
+				return cosmos.ZeroUint(), fmt.Errorf("failed to find bond nodes for provider: %w", lpErr)
 			}
 
+			providersBond[i] = lpBond
+			providers[i].Bond = lpBond.String()
 			// Set bond in the result
 			bond = bond.Add(lpBond)
 
@@ -866,6 +933,37 @@ func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.N
 	// Set bond
 	result.Bond = bond.String()
 
+	// Calculate providers reward (mirror distribution logic in manager_validator_current.payNodeAccountBondAward)
+	nodeOperatorFees := common.GetSafeShare(bp.NodeOperatorFee, cosmos.NewUint(10000), nodeReward)
+	if !nodeOperatorFees.IsZero() {
+		nodeReward = common.SafeSub(nodeReward, nodeOperatorFees)
+	}
+	// Identify the node operator's provider entry so we can attribute nodeOperatorFees to their Reward (same identity as in manager_validator_current.payNodeAccountBondAward)
+	operatorIdx := -1
+	nodeAcc, err := mgr.Keeper().GetNodeAccount(ctx, nodeAddress)
+	if err == nil {
+		nodeOperatorAccAddr, accErr := nodeAcc.BondAddress.AccAddress()
+		if accErr == nil {
+			for i := range bp.Providers {
+				if bp.Providers[i].BondAddress.Equals(nodeOperatorAccAddr) {
+					operatorIdx = i
+					break
+				}
+			}
+		}
+	}
+	for i := range result.BondProviders.Providers {
+		providerReward := common.GetSafeShare(providersBond[i], bond, nodeReward)
+		// For compatibility with previous versions
+		if bp.Providers[i].Reward != nil {
+			providerReward = providerReward.Add(*bp.Providers[i].Reward)
+		}
+		if operatorIdx >= 0 && i == operatorIdx {
+			providerReward = providerReward.Add(nodeOperatorFees)
+		}
+		result.BondProviders.Providers[i].Reward = providerReward.String()
+	}
+
 	return bond, nil
 }
 
@@ -885,6 +983,7 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	if err != nil {
 		return nil, fmt.Errorf("fail to get node accounts: %w", err)
 	}
+	reward := nodeAcc.Reward
 
 	slashPts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, addr)
 	if err != nil {
@@ -923,15 +1022,9 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		Reason:        wrapString(jail.Reason),
 	}
 
-	// Populate the bond and bonded pools
-	bond, err := populateBondAndBondedPools(ctx, mgr, &result, nodeAcc.NodeAddress)
-	if err != nil {
-		return nil, fmt.Errorf("fail to populate bond and bonded pools: %w", err)
-	}
-
 	// CurrentAward is an estimation of reward for node in active status
 	// Node in other status should not have current reward
-	if nodeAcc.Status == NodeActive && !bond.IsZero() {
+	if nodeAcc.Status == NodeActive {
 		var network Network
 		network, err = mgr.Keeper().GetNetwork(ctx)
 		if err != nil {
@@ -955,13 +1048,18 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		// (Nodes .cxmy and .uy3a .)
 		lastChurnHeight := vaults[0].BlockHeight
 
-		var reward cosmos.Uint
 		reward, err = getNodeCurrentRewards(ctx, mgr, nodeAcc, lastChurnHeight, network.BondRewardRune)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 		}
 
 		result.Reward = reward.String()
+	}
+
+	// Populate the bond and bonded pools
+	_, err = populateBondAndBondedPools(ctx, mgr, &result, nodeAcc.NodeAddress, reward)
+	if err != nil {
+		return nil, fmt.Errorf("fail to populate bond and bonded pools: %w", err)
 	}
 
 	chainHeights, err := mgr.Keeper().GetLastObserveHeight(ctx, addr)
@@ -1099,8 +1197,8 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		}
 		result[i].PeerId = getPeerIDFromPubKey(na.PubKeySet.Secp256k1)
 		result[i].SlashPoints = slashPts
+		var reward cosmos.Uint
 		if na.Status == NodeActive {
-			var reward cosmos.Uint
 			reward, err = getNodeCurrentRewards(ctx, mgr, na, lastChurnHeight, network.BondRewardRune)
 			if err != nil {
 				return nil, fmt.Errorf("fail to get current node rewards: %w", err)
@@ -1136,7 +1234,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		}
 
 		// Populate the bond and bonded pools
-		_, err = populateBondAndBondedPools(ctx, mgr, &result[i], na.NodeAddress)
+		_, err = populateBondAndBondedPools(ctx, mgr, &result[i], na.NodeAddress, reward)
 		if err != nil {
 			return nil, fmt.Errorf("fail to populate bond and bonded pools: %w", err)
 		}
@@ -3016,11 +3114,15 @@ func queryBlock(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		res.Txs[i].Hash = strings.ToUpper(hex.EncodeToString(tx.Hash()))
 
 		// decode the protobuf and encode to json
-		dtx, err := authtx.DefaultTxDecoder(mgr.cdc.(*codec.ProtoCodec))(tx)
+		protoCodec, ok := mgr.cdc.(*codec.ProtoCodec)
+		if !ok {
+			return nil, fmt.Errorf("fail to cast codec to ProtoCodec")
+		}
+		dtx, err := authtx.DefaultTxDecoder(protoCodec)(tx)
 		if err != nil {
 			return nil, fmt.Errorf("fail to decode tx: %w", err)
 		}
-		res.Txs[i].Tx, err = authtx.DefaultJSONTxEncoder(mgr.cdc.(*codec.ProtoCodec))(dtx)
+		res.Txs[i].Tx, err = authtx.DefaultJSONTxEncoder(protoCodec)(dtx)
 		if err != nil {
 			return nil, fmt.Errorf("fail to encode tx: %w", err)
 		}
@@ -3114,6 +3216,7 @@ func castTxOutItem(toi TxOutItem, height int64) openapi.TxOutItem {
 		Chain:                 toi.Chain.String(),
 		ToAddress:             toi.ToAddress.String(),
 		VaultPubKey:           wrapString(toi.VaultPubKey.String()),
+		VaultPubKeyEddsa:      wrapString(toi.VaultPubKeyEddsa.String()),
 		Coin:                  castCoin(toi.Coin),
 		Memo:                  wrapString(toi.Memo),
 		MaxGas:                castCoins(toi.MaxGas...),

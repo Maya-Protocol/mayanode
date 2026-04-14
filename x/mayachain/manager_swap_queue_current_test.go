@@ -285,6 +285,96 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 	c.Check(swaps[10].msg.Tx.Coins[0].Asset.Equals(common.BNBAsset), Equals, true)
 }
 
+func (s SwapQueueVCURSuite) TestScoreMsgsStreamingSwap(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	k := mgr.Keeper()
+
+	pool := NewPool()
+	pool.Asset = common.BNBAsset
+	pool.BalanceCacao = cosmos.NewUint(143166 * common.One)
+	pool.BalanceAsset = cosmos.NewUint(1000 * common.One)
+	c.Assert(k.SetPool(ctx, pool), IsNil)
+
+	queue := newSwapQueueVCUR(k)
+
+	// Helper to score a single swap and return its fee
+	scoreSingle := func(msg *MsgSwap) swapItem {
+		items := swapItems{
+			{msg: *msg, fee: cosmos.ZeroUint(), slip: cosmos.ZeroUint()},
+		}
+		items, err := queue.scoreMsgs(ctx, items, 10_000, mgr)
+		c.Assert(err, IsNil)
+		return items[0]
+	}
+
+	// --- Case 1: Streaming swap scored by sub-swap size, not full deposit ---
+	nonStreamingMsg := NewMsgSwap(common.Tx{
+		ID:    common.TxID("5E1DF027321F1FE37CA19B9ECB11C2B4ABEC0D8322199D335D9CE4C39F85F115"),
+		Coins: common.Coins{common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One))},
+	}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
+		"", "", nil,
+		MarketOrder,
+		0, 0,
+		GetRandomBech32Addr())
+
+	// Streaming 100 CACAO -> BNB with Quantity=10 (effective = 100/10 = 10)
+	streamingMsg := NewMsgSwap(common.Tx{
+		ID:    common.TxID("53C1A22436B385133BDD9157BB365DB7AAC885910D2FA7C9DC3578A04FFD4ADC"),
+		Coins: common.Coins{common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One))},
+	}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
+		"", "", nil,
+		MarketOrder,
+		10, 1, // Quantity=10, Interval=1
+		GetRandomBech32Addr())
+
+	nonStreamingItem := scoreSingle(nonStreamingMsg)
+	streamingItem := scoreSingle(streamingMsg)
+
+	// Streaming swap fee (effective 10 CACAO) must be less than non-streaming (effective 100 CACAO)
+	c.Check(streamingItem.fee.LT(nonStreamingItem.fee), Equals, true,
+		Commentf("streaming fee %s should be less than non-streaming fee %s", streamingItem.fee, nonStreamingItem.fee))
+
+	// --- Case 2: Persisted streaming swap with progress ---
+	streamingMsg2 := NewMsgSwap(common.Tx{
+		ID:    common.TxID("6A470EB9AFE82981979A5EEEED3296E1E325597794BD5BFB3543A372CAF435E5"),
+		Coins: common.Coins{common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One))},
+	}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
+		"", "", nil,
+		MarketOrder,
+		10, 1,
+		GetRandomBech32Addr())
+
+	// Persist a streaming swap with Count=5 (effective = 100/5 = 20)
+	swp := streamingMsg2.GetStreamingSwap()
+	swp.Count = 5
+	k.SetStreamingSwap(ctx, swp)
+
+	streamingItem2 := scoreSingle(streamingMsg2)
+
+	// Persisted streaming (effective 20) should have lower fee than non-streaming (effective 100)
+	c.Check(streamingItem2.fee.LT(nonStreamingItem.fee), Equals, true,
+		Commentf("persisted streaming fee %s should be less than non-streaming fee %s", streamingItem2.fee, nonStreamingItem.fee))
+	// Persisted streaming (effective 20) should have higher fee than new streaming (effective 10)
+	c.Check(streamingItem2.fee.GT(streamingItem.fee), Equals, true,
+		Commentf("persisted streaming fee %s should be greater than new streaming fee %s", streamingItem2.fee, streamingItem.fee))
+
+	// --- Case 3: Quantity=1 streaming has same fee as regular swap ---
+	streamingMsg3 := NewMsgSwap(common.Tx{
+		ID:    common.TxID("5EE9A7CCC55A3EBAFA0E542388CA1B909B1E3CE96929ED34427B96B7CCE9F8E8"),
+		Coins: common.Coins{common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One))},
+	}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
+		"", "", nil,
+		MarketOrder,
+		1, 1, // Quantity=1 — effective = 100/1 = 100
+		GetRandomBech32Addr())
+
+	streamingItem3 := scoreSingle(streamingMsg3)
+
+	// Same effective amount -> same liquidity fee (slip differs due to streaming min BP fee, that's expected)
+	c.Check(streamingItem3.fee.Equal(nonStreamingItem.fee), Equals, true,
+		Commentf("Quantity=1 streaming fee %s should equal non-streaming fee %s", streamingItem3.fee, nonStreamingItem.fee))
+}
+
 func (s SwapQueueVCURSuite) TestStreamingSwapSelection(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()

@@ -175,7 +175,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "20008251054820",
+              "amount": "20009999448866",
               "denom": "cacao"
             }
           ]
@@ -202,7 +202,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500008868945180",
+              "amount": "3500007120551134",
               "denom": "cacao"
             }
           ]
@@ -391,8 +391,7 @@
       "mimirs": [],
       "msg_swaps": [],
       "network": {
-        "LPIncomeSplit": "9997",
-        "NodeIncomeSplit": "3",
+        "LPIncomeSplit": "10000",
         "bond_reward_rune": "0",
         "total_bond_units": "15"
       },
@@ -416,7 +415,7 @@
           "ip_address": "1.1.1.1",
           "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "pub_key_set": {
-            "ed25519": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
+            "ed25519": "tmayapub1zcjduepq8dzmtkxtzjuxs0zka7qnd6glmm0kzmhhhddffyrp992uneyht8zs3vzue8",
             "secp256k1": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
           },
           "reward": "0",
@@ -428,13 +427,13 @@
       "observed_tx_out_voters": null,
       "outbound_fee_spent_cacao": [
         {
-          "amount": "5247796163",
+          "amount": "5248897558",
           "asset": "BTC.BTC"
         }
       ],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "6996741343",
+          "amount": "1005249448692",
           "asset": "BTC.BTC"
         }
       ],
@@ -442,8 +441,8 @@
         {
           "LP_units": "10000000000000",
           "asset": "BTC.BTC",
-          "balance_asset": "100017487",
-          "balance_cacao": "9998251054820",
+          "balance_asset": "100000000",
+          "balance_cacao": "9999999448866",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "10000000000",
@@ -483,7 +482,7 @@
           ],
           "coins": [
             {
-              "amount": "100017487",
+              "amount": "100000000",
               "asset": "BTC.BTC",
               "decimals": "8"
             },

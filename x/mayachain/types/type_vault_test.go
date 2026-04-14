@@ -158,6 +158,21 @@ func (s *VaultSuite) TestVaultSort(c *C) {
 	c.Check(result1, Equals, false)
 }
 
+func (s *VaultSuite) TestHasAddressReturnsDerivationError(c *C) {
+	vault := NewVault(
+		1024,
+		VaultStatus_ActiveVault,
+		VaultType_AsgardVault,
+		GetRandomPubKey(),
+		common.Chains{common.ADAChain}.Strings(),
+		[]ChainContract{},
+	)
+
+	_, err := Vaults{vault}.HasAddress(common.ADAChain, GetRandomETHAddress())
+	c.Assert(err, NotNil)
+	c.Assert(err.Error(), Matches, "fail to get address from .* for chain\\(ADA\\): .*")
+}
+
 func (s *VaultSuite) TestDeductVaultPendingOutbounds(c *C) {
 	vault := NewVault(12, VaultStatus_ActiveVault, VaultType_AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 

@@ -16,7 +16,9 @@ import (
 	"github.com/binance-chain/tss-lib/ecdsa/signing"
 	"github.com/binance-chain/tss-lib/test"
 	"github.com/binance-chain/tss-lib/tss"
-	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcec/v2"
+	btcecdsaec "github.com/btcsuite/btcd/btcec/v2/ecdsa"
+	"github.com/decred/dcrd/dcrec/secp256k1/v4"
 	"github.com/ipfs/go-log"
 	"github.com/olekukonko/tablewriter"
 	"github.com/pkg/errors"
@@ -184,8 +186,22 @@ outer:
 				); !ok {
 					panic("ECDSA signature verification did not pass")
 				}
-				btcecSig := &btcec.Signature{R: r, S: s}
-				if ok = btcecSig.Verify(msg.Bytes(), (*btcec.PublicKey)(&pk)); !ok {
+				// Convert big.Int R,S to ModNScalar for ecdsa.NewSignature
+				var rScalar, sScalar secp256k1.ModNScalar
+				rScalar.SetByteSlice(r.Bytes())
+				sScalar.SetByteSlice(s.Bytes())
+				btcecSig := btcecdsaec.NewSignature(&rScalar, &sScalar)
+
+				// Serialize ecdsa public key and parse as btcec.PublicKey
+				pkBytes := make([]byte, 65)
+				pkBytes[0] = 0x04 // uncompressed format
+				pk.X.FillBytes(pkBytes[1:33])
+				pk.Y.FillBytes(pkBytes[33:65])
+				btcecPubKey, err := btcec.ParsePubKey(pkBytes)
+				if err != nil {
+					panic(fmt.Sprintf("failed to parse public key: %v", err))
+				}
+				if ok = btcecSig.Verify(msg.Bytes(), btcecPubKey); !ok {
 					panic("ECDSA signature verification 2 did not pass")
 				}
 				break outer

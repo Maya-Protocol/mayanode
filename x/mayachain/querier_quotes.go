@@ -577,7 +577,12 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 		if !toAsset.IsSyntheticAsset() {
 			chain = toAsset.Chain
 		}
-		destination, err = types.GetRandomPubkeyForChain(chain).GetAddress(chain)
+		var randomPubKey common.PubKey
+		randomPubKey, err = common.NewRandomPubKeyForChain(chain)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("failed to generate pubkey: %w", err))
+		}
+		destination, err = randomPubKey.GetAddress(chain)
 		if err != nil {
 			return quoteErrorResponse(fmt.Errorf("failed to generate address: %w", err))
 		}
@@ -637,8 +642,6 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 			TxType: TxSwap,
 			Asset:  toAsset,
 		},
-		// Force cast Destination and RefundAddress to common.Address to keep TEX addresses unchanged
-		// NewAddress would normalize to transparent and break swap-quote memos
 		Destination:           destination,
 		SlipLimit:             limit,
 		Affiliates:            affiliates,
@@ -656,7 +659,10 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 	if fromAsset.IsSyntheticAsset() || fromAsset.IsTradeAsset() {
 		fromChain = common.BASEChain
 	}
-	fromPubkey := types.GetRandomPubKey()
+	fromPubkey, err := common.NewRandomPubKeyForChain(fromChain)
+	if err != nil {
+		return quoteErrorResponse(fmt.Errorf("failed to generate pubkey: %w", err))
+	}
 	var fromAddress common.Address
 	fromAddress, err = fromPubkey.GetAddress(fromChain)
 	if err != nil {

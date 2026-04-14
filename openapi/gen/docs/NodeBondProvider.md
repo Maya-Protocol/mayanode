@@ -6,14 +6,15 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **BondAddress** | **string** |  | 
 **Bonded** | **bool** |  | 
+**Bond** | **string** | Total amount of bond provided by the provider in cacao | 
 **Reward** | **string** |  | 
-**Pools** | **map[string]string** | Pools the Bond Provider is bonded from to that Node Address | 
+**Pools** | **map[string]string** | Pools and the respective units bonded by the provider to this node | 
 
 ## Methods
 
 ### NewNodeBondProvider
 
-`func NewNodeBondProvider(bondAddress string, bonded bool, reward string, pools map[string]string, ) *NodeBondProvider`
+`func NewNodeBondProvider(bondAddress string, bonded bool, bond string, reward string, pools map[string]string, ) *NodeBondProvider`
 
 NewNodeBondProvider instantiates a new NodeBondProvider object
 This constructor will assign default values to properties that have it defined,
@@ -66,6 +67,26 @@ and a boolean to check if the value has been set.
 `func (o *NodeBondProvider) SetBonded(v bool)`
 
 SetBonded sets Bonded field to given value.
+
+
+### GetBond
+
+`func (o *NodeBondProvider) GetBond() string`
+
+GetBond returns the Bond field if non-nil, zero value otherwise.
+
+### GetBondOk
+
+`func (o *NodeBondProvider) GetBondOk() (*string, bool)`
+
+GetBondOk returns a tuple with the Bond field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetBond
+
+`func (o *NodeBondProvider) SetBond(v string)`
+
+SetBond sets Bond field to given value.
 
 
 ### GetReward

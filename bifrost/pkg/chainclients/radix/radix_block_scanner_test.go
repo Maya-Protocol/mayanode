@@ -263,11 +263,11 @@ func (m *mockPubKeyValidator) IsValidPoolAddress(addr string, chain common.Chain
 	}
 	return false, common.EmptyChainPoolInfo
 }
-func (m *mockPubKeyValidator) HasPubKey(common.PubKey) bool                      { return false }
-func (m *mockPubKeyValidator) AddPubKey(common.PubKey, bool, common.SigningAlgo) {}
-func (m *mockPubKeyValidator) AddNodePubKey(common.PubKey, common.SigningAlgo)   {}
-func (m *mockPubKeyValidator) RemovePubKey(common.PubKey)                        {}
-func (m *mockPubKeyValidator) GetSignPubKeys() common.PubKeys                    { return nil }
+func (m *mockPubKeyValidator) HasPubKey(common.PubKey) bool                    { return false }
+func (m *mockPubKeyValidator) AddPubKey(common.PubKey, common.PubKey, bool)    {}
+func (m *mockPubKeyValidator) AddNodePubKey(common.PubKey, common.SigningAlgo) {}
+func (m *mockPubKeyValidator) RemovePubKey(common.PubKey)                      {}
+func (m *mockPubKeyValidator) GetSignPubKeys() common.PubKeys                  { return nil }
 func (m *mockPubKeyValidator) GetNodePubKey(common.SigningAlgo) common.PubKey {
 	var pk common.PubKey
 	return pk

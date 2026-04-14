@@ -113,11 +113,11 @@ func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, 
 		privateKeyBytes = zecAcc.PrivateKey
 	} else {
 		// extract Maya HD derived private key
-		privateKey, errKey := keys.GetPrivateKey()
-		if errKey != nil {
-			return nil, fmt.Errorf("fail to get private key: %w", errKey)
+		mayaPrivKey, mayaErr := keys.GetPrivateKey()
+		if mayaErr != nil {
+			return nil, fmt.Errorf("fail to get private key: %w", mayaErr)
 		}
-		privateKeyBytes = privateKey.Bytes()
+		privateKeyBytes = mayaPrivKey.Bytes()
 	}
 
 	// Ignore the second return value - the public key
@@ -584,7 +584,7 @@ func (c *Client) getZecUtxosToSpend(amount cosmos.Uint) ([]zecrpc.Utxo, error) {
 	return selectedUtxos, nil
 }
 
-func (c *Client) getGasSats() uint64 {
+func (c *Client) GetGasSats() uint64 {
 	switch c.chain {
 	case common.DASHChain:
 		return 15_000
@@ -598,7 +598,7 @@ func (c *Client) getGasSats() uint64 {
 }
 
 func (c *Client) getPaymentAmount(tx SimTx) float64 {
-	feeSats := c.getGasSats()
+	feeSats := c.GetGasSats()
 	if tx.FeeSats > 0 {
 		feeSats = tx.FeeSats
 	}
@@ -666,7 +666,7 @@ func (c *Client) buildTx(tx SimTx, sourceScript []byte) (
 	redeemTx.AddTxOut(redeemTxOut)
 
 	// add output to pay the balance back ourselves
-	feeSats := int64(c.getGasSats())
+	feeSats := int64(c.GetGasSats())
 	if tx.FeeSats > 0 {
 		feeSats = int64(tx.FeeSats)
 	}

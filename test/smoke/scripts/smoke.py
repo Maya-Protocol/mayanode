@@ -16,6 +16,7 @@ from chains.thorchain import Thorchain, MockThorchain
 from chains.ethereum import Ethereum, MockEthereum
 from chains.arbitrum import Arbitrum, MockArbitrum
 from chains.radix import Radix, MockRadix
+from chains.cardano import Cardano, MockCardano
 from chains.mayachain import Mayachain, MockMayachain
 from mayachain.mayachain import MayachainState, MayachainClient, INIT_BTC_CACAO_BALANCE, INIT_BTC_ASSET_BALANCE, INIT_BTC_LP_UNITS
 from scripts.health import Health
@@ -72,6 +73,11 @@ def main():
         "--radix",
         default="http://localhost:3333/core",
         help="Localnet radix server",
+    )
+    parser.add_argument(
+        "--cardano",
+        default="http://localhost:3631",
+        help="Localnet cardano server",
     )
     parser.add_argument(
         "--mayachain", default="http://localhost:1317", help="Mayachain API url"
@@ -139,6 +145,7 @@ def main():
         args.ethereum,
         args.arbitrum,
         args.radix,
+        args.cardano,
         args.mayachain,
         health,
         txns,
@@ -148,6 +155,7 @@ def main():
         args.bitcoin_reorg,
         args.ethereum_reorg,
         args.arbitrum_reorg,
+        args.cardano_reorg,
         args.bootstrap_only,
     )
     try:
@@ -170,6 +178,7 @@ class Smoker:
         eth,
         arb,
         xrd,
+        ada,
         maya,
         health,
         txns,
@@ -179,6 +188,7 @@ class Smoker:
         bitcoin_reorg=False,
         ethereum_reorg=False,
         arbitrum_reorg=False,
+        cardano_reorg=False,
         bootstrap_only=False,
     ):
         self.binance = Binance()
@@ -188,6 +198,7 @@ class Smoker:
         self.thor = Thorchain()
         self.ethereum = Ethereum()
         self.radix = Radix()
+        self.cardano = Cardano()
         self.arbitrum = Arbitrum()
         self.mayachain = Mayachain()
         self.mayachain_state = MayachainState()
@@ -244,6 +255,10 @@ class Smoker:
         self.mock_radix = MockRadix(xrd, self.mayachain_client.get_router_address("XRD"))
         self.mock_radix.set_vault_address_by_pubkey(raw_pubkey)
 
+        # setup cardano
+        self.mock_cardano = MockCardano(ada)
+        self.mock_cardano.set_vault_address_by_pubkey(raw_pubkey)
+
         # setup binance
         self.mock_binance = MockBinance(bnb)
         self.mock_binance.set_vault_address_by_pubkey(raw_pubkey)
@@ -262,6 +277,7 @@ class Smoker:
         self.bitcoin_reorg = bitcoin_reorg
         self.ethereum_reorg = ethereum_reorg
         self.arbitrum_reorg = arbitrum_reorg
+        self.cardano_reorg = cardano_reorg
         self.bootstrap_only = bootstrap_only
         self.mayachain_client.events = []
         self.exit = 0
@@ -472,6 +488,8 @@ class Smoker:
             return self.mock_kuji.transfer(txn)
         if txn.chain == Radix.chain:
             return self.mock_radix.transfer(txn)
+        if txn.chain == Cardano.chain:
+            return self.mock_cardano.transfer(txn)
         if txn.chain == MockMayachain.chain:
             return self.mock_mayachain.transfer(txn)
 
@@ -499,6 +517,8 @@ class Smoker:
             return self.mayachain.transfer(txn)
         if txn.chain == Radix.chain:
             return self.radix.transfer(txn)
+        if txn.chain == Cardano.chain:
+            return self.cardano.transfer(txn)
 
     def set_network_fees(self):
         """
@@ -510,6 +530,7 @@ class Smoker:
         thor = self.mock_thor.block_stats
         kuji = self.mock_kuji.block_stats
         arb = self.mock_arbitrum.block_stats
+        ada = self.mock_cardano.block_stats
         fees = {
             "BNB": self.mock_binance.singleton_gas,
             "ETH": self.mock_ethereum.gas_price * self.mock_ethereum.default_gas,
@@ -518,7 +539,8 @@ class Smoker:
             "DASH": dash["tx_size"] * self.mock_dash.estimated_dash_gas_rate,
             "KUJI": kuji["tx_size"] * kuji["tx_rate"],
             "THOR": thor["tx_size"] * thor["tx_rate"],
-            "XRD": self.mock_radix.estimated_txn_fee
+            "XRD": self.mock_radix.estimated_txn_fee,
+            "ADA": (ada["tx_size"] * ada["tx_rate"]) + ada["tx_fixed"],
         }
         self.mayachain_state.set_network_fees(fees)
         self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])
@@ -526,6 +548,7 @@ class Smoker:
         self.mayachain_state.set_kuji_tx_rate(kuji["tx_rate"])
         self.mayachain_state.set_thor_tx_rate(thor["tx_rate"])
         self.mayachain_state.set_arb_tx_rate(arb["tx_rate"])
+        self.mayachain_state.set_ada_tx_rate(ada["tx_rate"])
 
     def sim_trigger_tx(self, txn):
         # process transaction in mayachain
@@ -722,6 +745,19 @@ class Smoker:
                     self.mock_arbitrum.set_block(current_height)
                     logging.info("Reorg triggered")
 
+            if self.cardano_reorg:
+                # get block hash from cardano we are going to invalidate later
+                if i == 14 or i == 24:
+                    current_height = self.mock_cardano.get_block_height()
+                    block_hash = self.mock_cardano.get_block_hash(current_height)
+                    logging.info(f"Block to invalidate {current_height} {block_hash}")
+
+                # now we processed some ada txs and we invalidate an older block
+                # to make those txs not valid anymore and test mayanode reaction
+                if i == 18 or i == 28:
+                    self.mock_cardano.set_block(current_height)
+                    logging.info("Reorg triggered")
+
             logging.info(f"{i:2} {txn}")
 
             self.broadcast_chain(txn)
@@ -749,6 +785,7 @@ class Smoker:
             self.check_chain(self.dash, self.mock_dash, self.bitcoin_reorg)
             self.check_ethereum()
             self.check_chain(self.radix, self.mock_radix, False)
+            self.check_chain(self.cardano, self.mock_cardano, self.cardano_reorg)
             self.check_arbitrum()
 
             if CACAO.get_chain() == "MAYA":

@@ -55,6 +55,8 @@ func (h CacaoPoolWithdrawHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos
 func (h CacaoPoolWithdrawHandler) validate(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")): // cacao-pool-bonding
+		return h.validateV129(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")): // cacaopool-fix-test
 		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
@@ -64,7 +66,7 @@ func (h CacaoPoolWithdrawHandler) validate(ctx cosmos.Context, msg MsgCacaoPoolW
 	}
 }
 
-func (h CacaoPoolWithdrawHandler) validateV124(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
+func (h CacaoPoolWithdrawHandler) validateV129(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -76,6 +78,25 @@ func (h CacaoPoolWithdrawHandler) validateV124(ctx cosmos.Context, msg MsgCacaoP
 	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateBasisPoints.GT(maxBps) {
 		return fmt.Errorf("invalid affiliate basis points, max: %s, request: %s", maxBps, msg.AffiliateBasisPoints)
 	}
+
+	// Check for bonded units - prevent withdrawing units that are bonded to nodes
+	cacaoProvider, err := h.mgr.Keeper().GetCACAOProvider(ctx, msg.Signer)
+	if err != nil {
+		return fmt.Errorf("fail to get cacao provider: %w", err)
+	}
+
+	// Calculate units being withdrawn
+	withdrawUnits := common.GetSafeShare(msg.BasisPoints, maxBps, cacaoProvider.Units)
+
+	// Prevent withdrawal if it exceeds remaining (non-bonded) units
+	remainingUnits := cacaoProvider.GetRemainingUnits()
+	if withdrawUnits.GT(remainingUnits) {
+		// Calculate maximum basis points available for withdrawal
+		availableBps := common.GetSafeShare(remainingUnits, cacaoProvider.Units, maxBps)
+		return fmt.Errorf("cannot withdraw bonded units, requested %s basis points but only %s basis points available (%s of %s units unbonded)",
+			msg.BasisPoints, availableBps, remainingUnits, cacaoProvider.Units)
+	}
+
 	return nil
 }
 

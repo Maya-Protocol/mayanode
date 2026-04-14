@@ -105,7 +105,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_fox }}
       coins:
-        - amount: "998720000"
+        - amount: "999040000"
           asset: "ETH.ETH"
           decimals: 8
       gas:
@@ -165,7 +165,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_pig }}
       coins:
-        - amount: "997441024"
+        - amount: "997760512"
           asset: "ETH.ETH"
           decimals: 8
       gas:
@@ -225,7 +225,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_fox }}
       coins:
-        - amount: "998721024"
+        - amount: "999040000"
           asset: "ETH.ETH"
           decimals: 8
       gas:
@@ -285,7 +285,7 @@ txs:
       from_address: {{ addr_eth_dog }}
       to_address: {{ addr_eth_pig }}
       coins:
-        - amount: "998721536"
+        - amount: "999040000"
           asset: "ETH.ETH"
           decimals: 8
       gas:

@@ -10,7 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcec/v2"
+	"github.com/btcsuite/btcd/btcec/v2/ecdsa"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 
 	. "gopkg.in/check.v1"
@@ -74,9 +75,8 @@ var testPtx zec.PartialTx = zec.PartialTx{
 func signSighashWithPrivKey(c *C, hash []byte) []byte {
 	privBytes, err := hex.DecodeString("359cbcfd5d68301339cc2a5cf198b3cb1d60c98378f96dd38f81dbd52aaf276c")
 	c.Assert(err, IsNil)
-	pkey, _ := btcec.PrivKeyFromBytes(btcec.S256(), privBytes)
-	sig, err := pkey.Sign(hash)
-	c.Assert(err, IsNil)
+	pkey, _ := btcec.PrivKeyFromBytes(privBytes)
+	sig := ecdsa.Sign(pkey, hash)
 	return sig.Serialize()
 }
 

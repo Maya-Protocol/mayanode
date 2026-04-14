@@ -4,7 +4,7 @@ info:
     email: devs@mayachain.org
   description: Mayanode REST API.
   title: Mayanode API
-  version: 1.128.2
+  version: 1.129.0
 servers:
 - url: /
 paths:
@@ -1935,6 +1935,11 @@ components:
         cacao_address: MAYA.CACAO
         units: "1234"
         value: "123456"
+        bonded_nodes:
+        - node_address: maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
+          units: "1000000000"
+        - node_address: maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
+          units: "1000000000"
         pnl: "123456"
       properties:
         cacao_address:
@@ -1963,6 +1968,10 @@ components:
           example: 82745
           format: int64
           type: integer
+        bonded_nodes:
+          items:
+            $ref: '#/components/schemas/LPBondedNode'
+          type: array
       required:
       - cacao_address
       - deposit_amount
@@ -2935,12 +2944,14 @@ components:
             pools:
               BTC.BTC: "1000000000"
               ETH.ETH: "1000000000"
+            bond: "1000000000"
           - reward: reward
             bond_address: bond_address
             bonded: true
             pools:
               BTC.BTC: "1000000000"
               ETH.ETH: "1000000000"
+            bond: "1000000000"
         status: Active
       properties:
         node_address:
@@ -3060,22 +3071,30 @@ components:
         pools:
           BTC.BTC: "1000000000"
           ETH.ETH: "1000000000"
+        bond: "1000000000"
       properties:
         bond_address:
           type: string
         bonded:
+          deprecated: true
           type: boolean
+        bond:
+          description: Total amount of bond provided by the provider in cacao
+          example: "1000000000"
+          type: string
         reward:
           type: string
         pools:
           additionalProperties:
             type: string
-          description: Pools the Bond Provider is bonded from to that Node Address
+          description: Pools and the respective units bonded by the provider to this
+            node
           example:
             BTC.BTC: "1000000000"
             ETH.ETH: "1000000000"
           type: object
       required:
+      - bond
       - bond_address
       - bonded
       - pools
@@ -3262,11 +3281,15 @@ components:
           value: "21999180112172346"
           pnl: "21999180112172346"
         providers:
+          member_deposit: "123456"
           pending_units: "123456"
           pending_cacao: "123456"
+          pool_value: "123456"
           current_deposit: "123456"
           units: "123456"
+          total_units: "123456"
           value: "123456"
+          real_pnl: "123456"
           pnl: "123456"
       properties:
         pol:
@@ -5075,12 +5098,14 @@ components:
           pools:
             BTC.BTC: "1000000000"
             ETH.ETH: "1000000000"
+          bond: "1000000000"
         - reward: reward
           bond_address: bond_address
           bonded: true
           pools:
             BTC.BTC: "1000000000"
             ETH.ETH: "1000000000"
+          bond: "1000000000"
       properties:
         node_address:
           type: string
@@ -5151,11 +5176,15 @@ components:
       type: object
     CACAOPoolResponse_providers:
       example:
+        member_deposit: "123456"
         pending_units: "123456"
         pending_cacao: "123456"
+        pool_value: "123456"
         current_deposit: "123456"
         units: "123456"
+        total_units: "123456"
         value: "123456"
+        real_pnl: "123456"
         pnl: "123456"
       properties:
         units:
@@ -5183,13 +5212,35 @@ components:
           description: the current CACAO deposited by providers
           example: "123456"
           type: string
+        total_units:
+          description: total units in the CACAOPool (PoolUnits + ReserveUnits)
+          example: "123456"
+          type: string
+        pool_value:
+          description: total CACAO held by the CACAOPool module
+          example: "123456"
+          type: string
+        member_deposit:
+          description: aggregate net deposits by providers (sum of deposit_amount
+            - withdraw_amount per member)
+          example: "123456"
+          type: string
+        real_pnl:
+          description: aggregate PnL computed from individual members (sum of value
+            - deposit_amount + withdraw_amount per member)
+          example: "123456"
+          type: string
       required:
       - cacao_deposited
       - cacao_withdrawn
       - current_deposit
+      - member_deposit
       - pending_cacao
       - pending_units
       - pnl
+      - pool_value
+      - real_pnl
+      - total_units
       - units
       - value
       type: object

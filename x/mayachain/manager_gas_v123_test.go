@@ -28,7 +28,7 @@ func (GasManagerTestSuiteV123) TestGetFeeV123(c *C) {
 
 	// when chain is thorchain it should calc based on fixed 0.02 rune
 	fee = gasMgr.GetFeeDeprecated(ctx, common.THORChain, common.RUNEAsset)
-	c.Assert(fee.Uint64(), Equals, uint64(4_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(4_000_000)))
+	c.Assert(fee.Uint64(), Equals, uint64(6_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(6_000_000)))
 	c.Assert(k.SetPool(ctx, Pool{
 		BalanceCacao: cosmos.NewUint(10000 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
@@ -36,7 +36,7 @@ func (GasManagerTestSuiteV123) TestGetFeeV123(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	fee = gasMgr.GetFeeDeprecated(ctx, common.THORChain, common.BaseAsset())
-	c.Assert(fee.Uint64(), Equals, uint64(400_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(400_000_000)))
+	c.Assert(fee.Uint64(), Equals, uint64(600_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(600_000_000)))
 	// bnb
 	networkFee := NewNetworkFee(common.BNBChain, 1, bnbSingleTxFee.Uint64())
 	c.Assert(k.SaveNetworkFee(ctx, common.BNBChain, networkFee), IsNil)
@@ -49,7 +49,7 @@ func (GasManagerTestSuiteV123) TestGetFeeV123(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	fee = gasMgr.GetFeeDeprecated(ctx, common.BNBChain, common.BaseAsset())
-	c.Assert(fee.Uint64(), Equals, bnbSingleTxFee.Uint64()*2, Commentf("%d vs %d", fee.Uint64(), bnbSingleTxFee.Uint64()*2))
+	c.Assert(fee.Uint64(), Equals, bnbSingleTxFee.Uint64()*3, Commentf("%d vs %d", fee.Uint64(), bnbSingleTxFee.Uint64()*3))
 
 	// BTC chain
 	networkFee = NewNetworkFee(common.BTCChain, 70, 50)
@@ -63,7 +63,7 @@ func (GasManagerTestSuiteV123) TestGetFeeV123(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	fee = gasMgr.GetFeeDeprecated(ctx, common.BTCChain, common.BaseAsset())
-	c.Assert(fee.Uint64(), Equals, uint64(70*50*2))
+	c.Assert(fee.Uint64(), Equals, uint64(70*50*3), Commentf("%d vs %d", fee.Uint64(), uint64(70*50*3)))
 
 	// Synth asset (BTC/BTC)
 	sBTC, err := common.NewAsset("BTC/BTC")
@@ -97,7 +97,7 @@ func (GasManagerTestSuiteV123) TestGetFeeV123(c *C) {
 	networkFee = NewNetworkFee(common.BTCChain, 1000, 50000)
 	c.Assert(k.SaveNetworkFee(ctx, common.BTCChain, networkFee), IsNil)
 	fee = gasMgr.GetFeeDeprecated(ctx, common.BTCChain, common.BTCAsset)
-	c.Assert(fee.Uint64(), Equals, uint64(100000000))
+	c.Assert(fee.Uint64(), Equals, uint64(150000000), Commentf("%d vs %d", fee.Uint64(), uint64(150000000)))
 }
 
 func (GasManagerTestSuiteV123) TestOutboundFeeMultiplier(c *C) {

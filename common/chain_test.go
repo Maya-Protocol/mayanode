@@ -65,6 +65,11 @@ func (s ChainSuite) TestChain(c *C) {
 	c.Assert(ZECChain.AddressPrefix(MainNet), Equals, "t")
 	c.Assert(ZECChain.AddressPrefix(StageNet), Equals, "t")
 
+	c.Assert(ADAChain.AddressPrefix(MockNet), Equals, "addr_test1")
+	c.Assert(ADAChain.AddressPrefix(TestNet), Equals, "addr_test1")
+	c.Assert(ADAChain.AddressPrefix(MainNet), Equals, "addr1")
+	c.Assert(ADAChain.AddressPrefix(StageNet), Equals, "addr1")
+
 	// Test GetGasUnits
 	gasUnits, gasRateUnitsPerOne := BTCChain.GetGasUnits()
 	c.Assert(gasUnits, Equals, "satsperbyte")

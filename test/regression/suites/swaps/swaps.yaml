@@ -70,7 +70,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "95829"
+      - amount: "99329"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -120,7 +120,7 @@ endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
   - .|length == 1
   - .[0].in_hash == "{{ observe_txid 3 }}"
-  - .[0].coin.amount == "${OUT_AMOUNT=36956489}"
+  - .[0].coin.amount == "${OUT_AMOUNT=37278731}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}

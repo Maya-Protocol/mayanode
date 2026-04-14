@@ -848,6 +848,10 @@ func (vm *ValidatorMgrVCUR) ragnarokBondReward(ctx cosmos.Context, mgr Manager) 
 }
 
 func (vm *ValidatorMgrVCUR) ragnarokPools(ctx cosmos.Context, nth int64, mgr Manager) error {
+	// NOTE: This function only iterates LiquidityProvider records (LP pools).
+	// CACAOProvider records (CACAO pool) are intentionally excluded from ragnarok.
+	// CACAO pool funds are unbonded from nodes via refundBond during ragnarok, but
+	// providers must withdraw manually via MsgCacaoPoolWithdraw. See NM-007.
 	nas, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
 		return fmt.Errorf("fail to get active nodes: %w", err)
@@ -1037,7 +1041,8 @@ func (vm *ValidatorMgrVCUR) RequestYggReturn(ctx cosmos.Context, node NodeAccoun
 			ctx.Logger().Info("there is not fund for chain, no need for yggdrasil return", "chain", chain)
 			continue
 		}
-		toAddr, err := vault.PubKey.GetAddress(chain)
+		// Use GetAddress which properly handles ed25519 chains (like ADA)
+		toAddr, err := vault.GetAddress(chain)
 		if err != nil {
 			return err
 		}

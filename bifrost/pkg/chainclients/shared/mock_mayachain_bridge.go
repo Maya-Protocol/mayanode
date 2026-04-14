@@ -73,3 +73,6 @@ func (m *MockMayaChainBridge) GetMimir(key string) (int64, error) {
 		return -1, fmt.Errorf("invalid key type: %s", keyType)
 	}
 }
+
+// SetAddressLookup is a no-op for the mock
+func (m *MockMayaChainBridge) SetAddressLookup(lookup mayaclient.AddressLookupFunc) {}

@@ -183,7 +183,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "20955734491618",
+              "amount": "20959516288440",
               "denom": "cacao"
             }
           ]
@@ -210,7 +210,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500020412867154",
+              "amount": "3500016585102270",
               "denom": "cacao"
             }
           ]
@@ -255,7 +255,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "12409502028",
+              "amount": "12455470090",
               "denom": "cacao"
             }
           ]
@@ -397,9 +397,9 @@
       "mimirs": [],
       "msg_swaps": [],
       "network": {
-        "LPIncomeSplit": "8123",
-        "NodeIncomeSplit": "1877",
-        "bond_reward_rune": "12409502028",
+        "LPIncomeSplit": "8116",
+        "NodeIncomeSplit": "1884",
+        "bond_reward_rune": "12455470090",
         "total_bond_units": "2"
       },
       "network_fees": [
@@ -422,7 +422,7 @@
           "ip_address": "1.1.1.1",
           "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "pub_key_set": {
-            "ed25519": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
+            "ed25519": "tmayapub1zcjduepq8dzmtkxtzjuxs0zka7qnd6glmm0kzmhhhddffyrp992uneyht8zs3vzue8",
             "secp256k1": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
           },
           "reward": "0",
@@ -438,7 +438,7 @@
               "aggregator_target_asset": "0x6f67873ebc41ed88B08A9265Bd16480f819e4348",
               "chain": "ETH",
               "coin": {
-                "amount": "81364628",
+                "amount": "81684628",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
@@ -510,7 +510,7 @@
       "outbound_fee_spent_cacao": [],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "15327082354",
+          "amount": "1011499317470",
           "asset": "ETH.ETH"
         }
       ],
@@ -529,8 +529,8 @@
         {
           "LP_units": "10000000000000",
           "asset": "ETH.ETH",
-          "balance_asset": "918635372",
-          "balance_cacao": "10955734491618",
+          "balance_asset": "918315372",
+          "balance_cacao": "10959516288440",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -568,7 +568,7 @@
               "chain": "ETH",
               "clout_spent": "0",
               "coin": {
-                "amount": "81364628",
+                "amount": "81684628",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",

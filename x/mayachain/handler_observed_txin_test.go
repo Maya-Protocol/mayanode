@@ -2212,11 +2212,11 @@ func (s *MultipleAffiliatesSuite) TestAllAffiliateFeeSwaps(c *C) {
 	memo := fmt.Sprintf("=:ETH.ETH:%s:0/1:cat/%s/pig/ant:/40/50/", destEth, bee_) // pig has no defbps
 	s.tryMultiSwap(c, swapAmt, "cacao", memo, expextedRes)
 
-	swapAmtOne := cosmos.NewUint(1 * common.One) // swap 1 btc
+	swapAmtOne := cosmos.NewUint(common.One / 10) // swap 0.1 btc
 	memo = fmt.Sprintf("=:ETH.ETH:%s::cat/%s/pig/ant:/40/50/", destEth, bee_)
 	s.tryMultiSwap(c, swapAmtOne, "btc.btc", memo, expextedRes)
 
-	swapAmtOne = cosmos.NewUint(1 * common.One) // swap 1 btc
+	swapAmtOne = cosmos.NewUint(common.One / 10) // swap 0.1 btc
 	memo = fmt.Sprintf("=:ETH.ETH:%s:0/1:cat/%s/pig/ant:/40/50/", destEth, bee_)
 	s.tryMultiSwap(c, swapAmtOne, "btc.btc", memo, expextedRes)
 

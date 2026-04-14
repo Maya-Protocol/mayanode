@@ -47,6 +47,8 @@ func (smgr *StoreMgr) Iterator(ctx cosmos.Context) error {
 	} else {
 		ctx.Logger().Debug("No store migration needed", "store_version", storeVer, "minor_version", version.Minor)
 	}
+
+	smgr.iteratePatch(ctx, version)
 	return nil
 }
 
@@ -107,6 +109,8 @@ func (smgr *StoreMgr) migrate(ctx cosmos.Context, i uint64) error {
 		migrateStoreV126(ctx, smgr.mgr)
 	case 127:
 		migrateStoreV127(ctx, smgr.mgr)
+	case 129:
+		migrateStoreV129(ctx, smgr.mgr)
 	}
 
 	smgr.mgr.Keeper().SetStoreVersion(ctx, int64(i))

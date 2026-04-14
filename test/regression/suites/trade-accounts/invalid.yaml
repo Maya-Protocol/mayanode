@@ -82,7 +82,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "9986000"
+        - amount: "9989500"
           asset: "BTC.BTC"
           decimals: 8
       gas:
@@ -100,6 +100,11 @@ type: check
 endpoint: http://localhost:1317/mayachain/trade/accounts/BTC~BTC
 asserts:
 - .|length == 0
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 0
 ---
 ########################################################################################
 # deposit with wrong chain address
@@ -136,7 +141,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "9986000"
+        - amount: "9989500"
           asset: "BTC.BTC"
           decimals: 8
       gas:
@@ -154,6 +159,11 @@ type: check
 endpoint: http://localhost:1317/mayachain/trade/accounts/BTC~BTC
 asserts:
 - .|length == 0
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 0
 ---
 ########################################################################################
 # deposit from two different accounts, withdraw one, sanity check others
@@ -223,11 +233,11 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "99986000"
+        - amount: "99989500"
           asset: "BTC.BTC"
           decimals: 8
       gas:
-        - amount: "10500"
+        - amount: "10000"
           asset: "BTC.BTC"
       memo: "OUT:{{ native_txid -1 }}"
     block_height: 9
@@ -323,7 +333,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "9986001"
+      - amount: "9989500"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -392,7 +402,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "9986001"
+      - amount: "9989500"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -550,7 +560,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "9986001"
+      - amount: "9989500"
         asset: "BTC.BTC"
         decimals: 8
     gas:

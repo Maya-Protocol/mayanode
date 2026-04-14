@@ -14,10 +14,6 @@ crate-type = [
 # UniFFI dependencies for Go bindings (optional)
 uniffi = { version = "0.25.3", features = ["build"], optional = true }
 
-# NAPI dependencies for Node.js bindings (optional)
-napi = { version = "2.16.0", features = ["napi8"], optional = true }
-napi-derive = { version = "2.16.0", optional = true }
-
 tracing = "0.1.41"
 tracing-attributes = "0.1.28"
 tracing-subscriber = { version = "0.3.19", features = [
@@ -90,7 +86,6 @@ unexpected_cfgs = { level = "warn", check-cfg = [
 [features]
 default = []
 uniffi = ["dep:uniffi"]
-napi = ["dep:napi", "dep:napi-derive"]
 # Shielded functionality (Sapling/Orchard send/decrypt/witness)
 shielded = []
 # E2E integration helpers (HTTP client, regtest integration)

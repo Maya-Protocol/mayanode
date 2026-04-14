@@ -8,6 +8,7 @@ import (
 	. "gitlab.com/mayachain/mayanode/test/simulation/actors/common"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
+	"gitlab.com/mayachain/mayanode/test/simulation/pkg/utxo"
 )
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -80,17 +81,7 @@ func (a *ConsolidateActor) acquireUser(config *OpConfig) OpResult {
 	a.Log().Info().Msg("acquireUser start")
 	defer a.Log().Info().Msg("acquireUser end")
 
-	// determine the asset amount
-	pool, err := mayanode.GetPool(a.asset)
-	if err != nil {
-		a.Log().Error().Err(err).Msg("failed to get pool")
-		return OpResult{
-			Continue: false,
-		}
-	}
-
-	// donate amount is 1% of the pool asset depth
-	a.donateAmount = cosmos.NewUintFromString(pool.BalanceAsset).QuoUint64(100)
+	txCount := uint64(a.consolidateCount)
 
 	for _, user := range config.UserAccounts {
 		a.SetLogger(a.Log().With().Str("user", user.Name()).Logger())
@@ -107,8 +98,22 @@ func (a *ConsolidateActor) acquireUser(config *OpConfig) OpResult {
 			user.Release()
 			continue
 		}
-		if l1Acct.Coins.GetCoin(a.asset).Amount.LTE(a.donateAmount) {
-			a.Log().Error().Msg("user has insufficient L1 balance")
+		utxoClient, ok := user.ChainClients[a.asset.Chain].(*utxo.Client)
+		if !ok {
+			a.Log().Error().Msg("failed to cast chain client to utxo client")
+			user.Release()
+			continue
+		}
+		feePerTx := utxoClient.GetGasSats()
+		available := l1Acct.Coins.GetCoin(a.asset).Amount
+		donateAmount := available.MulUint64(2).QuoUint64(100) // 2% wallet amount per donation
+		requiredAmount := donateAmount.MulUint64(txCount).AddUint64(feePerTx * txCount)
+		if donateAmount.IsZero() || available.LT(requiredAmount) {
+			a.Log().Error().
+				Stringer("available", available).
+				Stringer("required", requiredAmount).
+				Int64("consolidateCount", a.consolidateCount).
+				Msg("user has insufficient L1 balance for consolidate donations plus fees")
 			user.Release()
 			continue
 		}
@@ -124,6 +129,7 @@ func (a *ConsolidateActor) acquireUser(config *OpConfig) OpResult {
 		// set acquired account and amounts in state context
 		a.Log().Info().Stringer("l1Address", l1Address).Msg("acquired user")
 		a.account = user
+		a.donateAmount = donateAmount
 
 		break
 	}

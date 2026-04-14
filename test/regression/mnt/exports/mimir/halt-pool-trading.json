@@ -186,7 +186,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "310399765859",
+              "amount": "310464424374",
               "denom": "cacao"
             }
           ]
@@ -213,7 +213,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500012558101575",
+              "amount": "3500012493443060",
               "denom": "cacao"
             }
           ]
@@ -488,7 +488,7 @@
           "ip_address": "1.1.1.1",
           "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "pub_key_set": {
-            "ed25519": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
+            "ed25519": "tmayapub1zcjduepq8dzmtkxtzjuxs0zka7qnd6glmm0kzmhhhddffyrp992uneyht8zs3vzue8",
             "secp256k1": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
           },
           "reward": "0",
@@ -500,7 +500,7 @@
       "observed_tx_out_voters": null,
       "outbound_fee_spent_cacao": [
         {
-          "amount": "97939224",
+          "amount": "98002537",
           "asset": "ETH.ETH"
         },
         {
@@ -510,11 +510,11 @@
       ],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "130767254",
+          "amount": "1000098107135",
           "asset": "ETH.ETH"
         },
         {
-          "amount": "127851354",
+          "amount": "1000095916271",
           "asset": "ETH.USDC-0X9999999999999999999999999999999999999999"
         }
       ],
@@ -533,8 +533,8 @@
         {
           "LP_units": "100049902191",
           "asset": "ETH.ETH",
-          "balance_asset": "989585230",
-          "balance_cacao": "101153387856",
+          "balance_asset": "989265230",
+          "balance_cacao": "101186111288",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -544,8 +544,8 @@
         {
           "LP_units": "100049950049",
           "asset": "ETH.USDC-0X9999999999999999999999999999999999999999",
-          "balance_asset": "91848951300",
-          "balance_cacao": "109146378003",
+          "balance_asset": "91822286800",
+          "balance_cacao": "109178313086",
           "decimals": "6",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -597,12 +597,12 @@
               "decimals": "8"
             },
             {
-              "amount": "989585230",
+              "amount": "989265230",
               "asset": "ETH.ETH",
               "decimals": "8"
             },
             {
-              "amount": "91848951300",
+              "amount": "91822286800",
               "asset": "ETH.USDC-0X9999999999999999999999999999999999999999",
               "decimals": "6"
             }

@@ -37,15 +37,6 @@ Notes
 cargo install uniffi-bindgen-go --git https://github.com/NordSecurity/uniffi-bindgen-go --tag v0.2.0+v0.25.0
 ```
 
-### For Node.js Bindings
-
-1. Install [Node.js](https://nodejs.org/) (v18 or later recommended)
-2. Optionally install [cargo-napi](https://github.com/napi-rs/napi-rs) for advanced builds:
-
-```bash
-npm install -g @napi-rs/cli
-```
-
 ## Building
 
 The library supports multiple build targets and can be built using either Make or the build script.
@@ -58,9 +49,6 @@ make all
 
 # Build only Go bindings
 make go
-
-# Build only Node.js bindings
-make node
 
 # Clean build artifacts
 make clean
@@ -80,9 +68,6 @@ make help
 
 # Build only Go bindings
 ./build.sh --target go
-
-# Build only Node.js bindings
-./build.sh --target node
 
 # Build all and delete target directory
 ./build.sh --target all --delete-target
@@ -135,10 +120,6 @@ This library provides bindings for multiple languages:
 
 The primary integration with Bifrost uses Go bindings generated via UniFFI.
 
-### TypeScript/Node.js Bindings
-
-TypeScript bindings are available via NAPI-RS for Node.js applications.
-
 #### Installation
 
 ```bash
@@ -166,12 +147,12 @@ validateZecAddress("tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU", Network.Test);
 
 ## End-to-End Testing
 
-The TypeScript bindings include comprehensive E2E tests that run against a real Zcash regtest network.
+The js lib include comprehensive E2E tests that run against a real Zcash regtest network.
 
 ### Quick Start E2E Testing
 
 ```bash
-cd ts/
+cd js/
 
 # Install dependencies
 npm install

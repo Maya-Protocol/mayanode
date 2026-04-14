@@ -316,15 +316,18 @@ func (m *Vault) LenPendingTxBlockHeights(currentBlockHeight, maxBlocks int64) in
 // GetAddress return the address of the vault, depends on the chain's signing algorithm
 // if the chain is using secp256k1 , it will return the secp256k1 address
 // if the chain is using eddsa , it will return the eddsa address
-// avoid calling Vault.PubKey.GetAddress directly , as it will only return the secp256k1 address
+// For ed25519 chains, prefer PubKeyEddsa if available, otherwise fall back to deriving
+// from PubKey (which handles secp256k1->ed25519 derivation for chains like ADA)
 func (m *Vault) GetAddress(chain common.Chain) (common.Address, error) {
 	if chain.GetSigningAlgo() == common.SigningAlgoSecp256k1 {
 		return m.PubKey.GetAddress(chain)
 	}
-	if m.PubKeyEddsa.IsEmpty() {
-		return common.NoAddress, fmt.Errorf("vault has no eddsa public key")
+	// For ed25519 chains, prefer PubKeyEddsa if available
+	if !m.PubKeyEddsa.IsEmpty() {
+		return m.PubKeyEddsa.GetAddress(chain)
 	}
-	return m.PubKeyEddsa.GetAddress(chain)
+	// Fall back to deriving from PubKey (handles secp256k1->ed25519 derivation)
+	return m.PubKey.GetAddress(chain)
 }
 
 // SortBy order coins by the given asset
@@ -379,16 +382,19 @@ func (vs Vaults) SelectByMaxCoin(asset common.Asset) (vault Vault) {
 // HasAddress will go through the vaults to determinate whether any of the
 // vault match the given address on the given chain
 func (vs Vaults) HasAddress(chain common.Chain, address common.Address) (bool, error) {
+	var derivationErr error
 	for _, item := range vs {
-		addr, err := item.PubKey.GetAddress(chain)
+		addr, err := item.GetAddress(chain)
 		if err != nil {
-			return false, fmt.Errorf("fail to get address from (%s) for chain(%s)", item.PubKey, chain)
+			derivationErr = fmt.Errorf("fail to get address from (%s) for chain(%s): %w", item.PubKey, chain, err)
+			continue // try next vault rather than aborting
 		}
 		if addr.Equals(address) {
 			return true, nil
 		}
 	}
-	return false, nil
+	// Only surface the error if no match was found
+	return false, derivationErr
 }
 
 // MarshalJSON marshal vault status to string

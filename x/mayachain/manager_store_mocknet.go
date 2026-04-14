@@ -69,3 +69,5 @@ func migrateStoreV127(ctx cosmos.Context, mgr *Mgrs) {
 		ctx.Logger().Info("Fail to migrate Legacy 1e8 Transaction Fee Rates: %w", err)
 	}
 }
+
+func migrateStoreV129(_ cosmos.Context, _ *Mgrs) {}

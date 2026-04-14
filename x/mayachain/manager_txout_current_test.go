@@ -63,11 +63,11 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	}
 	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
 
-	outboundFeeWithheldCacao, err := w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
+	initialOutboundFeeWithheldCacao, err := w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	outboundFeeSpentCacao, err := w.keeper.GetOutboundFeeSpentCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Check(outboundFeeWithheldCacao.String(), Equals, "0")
+	c.Check(initialOutboundFeeWithheldCacao.String(), Equals, "689655172414")
 	c.Check(outboundFeeSpentCacao.String(), Equals, "0")
 
 	acc1 := GetRandomValidatorNode(NodeActive)
@@ -133,13 +133,14 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(msgs, HasLen, 1)
 	c.Assert(msgs[0].VaultPubKey.String(), Equals, acc2.PubKeySet.Secp256k1.String())
-	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(1999925000)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
+	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(1999962500)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
 	// Gas withheld should be updated
-	outboundFeeWithheldCacao, err = w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
+	outboundFeeWithheldCacao, err := w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	outboundFeeSpentCacao, err = w.keeper.GetOutboundFeeSpentCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Check(outboundFeeWithheldCacao.String(), Equals, "74999") // After slippage the 75000 BNB fee is 74999 in Cacao
+	// After slippage the 75000 BNB fee is 74999 in Cacao
+	c.Check(outboundFeeWithheldCacao.Sub(initialOutboundFeeWithheldCacao).String(), Equals, "37500")
 	c.Check(outboundFeeSpentCacao.String(), Equals, "0")
 
 	// Should get acc1. Acc3 hasn't signed and acc1 now has the highest amount
@@ -163,7 +164,7 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	c.Assert(err, IsNil)
 	outboundFeeSpentCacao, err = w.keeper.GetOutboundFeeSpentCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Check(outboundFeeWithheldCacao.String(), Equals, "149997")
+	c.Assert(outboundFeeWithheldCacao.Sub(initialOutboundFeeWithheldCacao).String(), Equals, "75000")
 	c.Check(outboundFeeSpentCacao.String(), Equals, "0")
 
 	item = TxOutItem{
@@ -321,7 +322,7 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem_OutboundHeightDoesNotGetOverride(c
 	c.Assert(err, IsNil)
 	c.Assert(msgs, HasLen, 1)
 	c.Assert(msgs[0].VaultPubKey.String(), Equals, vault.PubKey.String())
-	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(7999925000)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
+	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(7999962500)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
 
 	// make sure outbound_height has been set correctly
 	afterVoter, err := w.keeper.GetObservedTxInVoter(w.ctx, inTxID)
@@ -433,7 +434,7 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItemNotEnoughForFeeOrDust(c *C) {
 	// amount < fee
 	run(1)
 	// amount > fee but post-fee amount < dust (10_000)
-	run(10001)
+	run(10000)
 }
 
 func (s TxOutStoreVCURSuite) TestAddOutTxItemNotEnoughForFee(c *C) {
@@ -762,7 +763,7 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem_MultipleOutboundWillBeScheduledAtT
 	c.Assert(err, IsNil)
 	c.Assert(msgs, HasLen, 2)
 	c.Assert(msgs[0].VaultPubKey.String(), Equals, vault.PubKey.String())
-	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(7999925000)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
+	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(7999962500)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
 
 	// make sure outbound_height has been set correctly
 	afterVoter, err := w.keeper.GetObservedTxInVoter(w.ctx, inTxID)
@@ -812,7 +813,7 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItemInteractionWithPool(c *C) {
 	msgs, err := txOutStore.GetOutboundItems(w.ctx)
 	c.Assert(err, IsNil)
 	c.Assert(msgs, HasLen, 1)
-	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(1999925000)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
+	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(1999962500)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
 	pool, err = w.keeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	// Let:
@@ -823,8 +824,8 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItemInteractionWithPool(c *C) {
 	//   A_1 = A_0 + a = 50e8 + (20e8 - 1999925000) = 5000075000
 	//   R_1 = R_0 - R_0 * a / (A_0 + a)  // slip formula
 	//       = 100e8 - 100e8 * (20e8 - 1999925000) / (50e8 + (20e8 - 1999925000)) = 9999850002
-	c.Assert(pool.BalanceAsset.Equal(cosmos.NewUint(5000075000)), Equals, true, Commentf("%d", pool.BalanceAsset.Uint64()))
-	c.Assert(pool.BalanceCacao.Equal(cosmos.NewUint(9999850002)), Equals, true, Commentf("%d", pool.BalanceCacao.Uint64()))
+	c.Assert(pool.BalanceAsset.Equal(cosmos.NewUint(5000037500)), Equals, true, Commentf("%d", pool.BalanceAsset.Uint64()))
+	c.Assert(pool.BalanceCacao.Equal(cosmos.NewUint(9999925001)), Equals, true, Commentf("%d", pool.BalanceCacao.Uint64()))
 }
 
 func (s TxOutStoreVCURSuite) TestAddOutTxItemSendingFromRetiredVault(c *C) {

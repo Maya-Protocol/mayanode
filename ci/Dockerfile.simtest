@@ -1,6 +1,6 @@
 
 # Base image for running thornode.
-FROM registry.gitlab.com/mayachain/mayanode:builder-v8@sha256:9d39b645cda9368857c8ca0845396b5dd5f01a548ab3df9f396f34cb9687d36e
+FROM registry.gitlab.com/mayachain/mayanode:builder-v9@sha256:7ce6f582a545c1606899543fa66c15424c093b0a1f314fe4def0684cda2fef32
 
 ENV GOBIN=/go/bin
 ENV GOPATH=/go
@@ -16,6 +16,7 @@ WORKDIR /app
 # Copy static libraries for build (sim variant for ZEC)
 COPY ./lib/libradix_engine_toolkit_uniffi.a /usr/lib/
 COPY ./lib/sim/libzec.a /usr/lib/libzec.a
+
 # Note the use of musl-gcc here. See the comments above.
 COPY go.mod go.sum ./
 COPY chain/xrd/radix-engine-toolkit-go ./chain/xrd/radix-engine-toolkit-go

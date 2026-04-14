@@ -24,13 +24,13 @@ asserts:
   - .[0].gas_rate == "10"
   - .[0].gas_rate_units == "satsperbyte"
   - .[0].outbound_tx_size == "1000"
-  - .[0].outbound_fee == "14000"
+  - .[0].outbound_fee == "10500"
   ###
   - .[2].chain == "ETH"
   - .[2].gas_rate == "120"
   - .[2].gas_rate_units == "gwei"
   - .[2].outbound_tx_size == "80000"
-  - .[2].outbound_fee == "1280000"
+  - .[2].outbound_fee == "960000"
 ---
 ########################################################################################
 # prepare affiliate mayanames
@@ -139,7 +139,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=286474505}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=286794505}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}

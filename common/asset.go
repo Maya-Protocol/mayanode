@@ -79,6 +79,9 @@ var (
 	// ZECAsset ZEC
 	ZECAsset = Asset{Chain: ZECChain, Symbol: "ZEC", Ticker: "ZEC", Synth: false}
 
+	// ADAAsset ADA
+	ADAAsset = Asset{Chain: ADAChain, Symbol: "ADA", Ticker: "ADA", Synth: false}
+
 	// BaseNative CACAO on mayachain
 	BaseNative  = Asset{Chain: BASEChain, Symbol: "CACAO", Ticker: "CACAO", Synth: false}
 	MayaNative  = Asset{Chain: BASEChain, Symbol: "MAYA", Ticker: "MAYA", Synth: false}
@@ -190,6 +193,8 @@ func NewAssetV122(input string) (Asset, error) {
 
 func NewAssetWithShortCodes(version semver.Version, input string) (Asset, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")):
+		return NewAssetWithShortCodesV129(version, input)
 	case version.GTE(semver.MustParse("1.125.0")):
 		return NewAssetWithShortCodesV125(version, input)
 	case version.GTE(semver.MustParse("1.123.0")):
@@ -235,6 +240,60 @@ func NewAssetWithShortCodesV125(version semver.Version, input string) (Asset, er
 	shorts[RUNEAsset.TwoLetterShortCode(version)] = RUNEAsset.String()
 	shorts[XRDAsset.TwoLetterShortCode(version)] = XRDAsset.String()
 	shorts[ZECAsset.TwoLetterShortCode(version)] = ZECAsset.String()
+
+	// Two letter non-gas assets
+	// ARB
+	shorts[AUSDTAsset.TwoLetterShortCode(version)] = AUSDTAsset.String()
+	shorts[AUSDCAsset.TwoLetterShortCode(version)] = AUSDCAsset.String()
+	shorts[ADAIAsset.TwoLetterShortCode(version)] = ADAIAsset.String()
+	shorts[APEPEAsset.TwoLetterShortCode(version)] = APEPEAsset.String()
+	shorts[AWSTETHAsset.TwoLetterShortCode(version)] = AWSTETHAsset.String()
+	shorts[AWBTCAsset.TwoLetterShortCode(version)] = AWBTCAsset.String()
+	// ETH
+	shorts[USDTAsset.TwoLetterShortCode(version)] = USDTAsset.String()
+	shorts[USDCAsset.TwoLetterShortCode(version)] = USDCAsset.String()
+	shorts[PEPEAsset.TwoLetterShortCode(version)] = PEPEAsset.String()
+	shorts[WSTETHAsset.TwoLetterShortCode(version)] = WSTETHAsset.String()
+	// KUJI
+	shorts[USKAsset.TwoLetterShortCode(version)] = USKAsset.String()
+
+	long, ok := shorts[input]
+	if ok {
+		input = long
+	}
+
+	return NewAsset(input)
+}
+
+func NewAssetWithShortCodesV129(version semver.Version, input string) (Asset, error) {
+	if input == "" {
+		return NewAsset(input)
+	}
+
+	shorts := make(map[string]string)
+
+	// One letter
+	shorts[AETHAsset.ShortCode()] = AETHAsset.String()
+	shorts[BaseAsset().ShortCode()] = BaseAsset().String()
+	shorts[BTCAsset.ShortCode()] = BTCAsset.String()
+	shorts[DASHAsset.ShortCode()] = DASHAsset.String()
+	shorts[ETHAsset.ShortCode()] = ETHAsset.String()
+	shorts[KUJIAsset.ShortCode()] = KUJIAsset.String()
+	shorts[RUNEAsset.ShortCode()] = RUNEAsset.String()
+	shorts[XRDAsset.ShortCode()] = XRDAsset.String()
+	shorts[ZECAsset.ShortCode()] = ZECAsset.String()
+
+	// Two letter
+	shorts[AETHAsset.TwoLetterShortCode(version)] = AETHAsset.String()
+	shorts[BaseAsset().TwoLetterShortCode(version)] = BaseAsset().String()
+	shorts[BTCAsset.TwoLetterShortCode(version)] = BTCAsset.String()
+	shorts[DASHAsset.TwoLetterShortCode(version)] = DASHAsset.String()
+	shorts[ETHAsset.TwoLetterShortCode(version)] = ETHAsset.String()
+	shorts[KUJIAsset.TwoLetterShortCode(version)] = KUJIAsset.String()
+	shorts[RUNEAsset.TwoLetterShortCode(version)] = RUNEAsset.String()
+	shorts[XRDAsset.TwoLetterShortCode(version)] = XRDAsset.String()
+	shorts[ZECAsset.TwoLetterShortCode(version)] = ZECAsset.String()
+	shorts[ADAAsset.TwoLetterShortCode(version)] = ADAAsset.String()
 
 	// Two letter non-gas assets
 	// ARB
@@ -647,6 +706,8 @@ func (a Asset) ShortCode() string {
 // TwoLetterShortCode returns the two letter short code for the asset.
 func (a Asset) TwoLetterShortCode(version semver.Version) string {
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")):
+		return a.TwoLetterShortCodeV129()
 	case version.GTE(semver.MustParse("1.120.0")):
 		return a.TwoLetterShortCodeV120()
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -656,7 +717,57 @@ func (a Asset) TwoLetterShortCode(version semver.Version) string {
 	}
 }
 
-// TwoLetterShortCodeV118 returns the two letter short code for the asset on version 118.
+// TwoLetterShortCodeV129 returns the two letter short code for the asset on version 118.
+func (a Asset) TwoLetterShortCodeV129() string {
+	switch a.String() {
+	case "ARB.ETH":
+		return "ae"
+	case "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9":
+		return "at"
+	case "ARB.USDC-0XAF88D065E77C8CC2239327C5EDB3A432268E5831":
+		return "ac"
+	case "ARB.DAI-0XDA10009CBD5D07DD0CECC66161FC93D7C9000DA1":
+		return "ad"
+	case "ARB.PEPE-0X25D887CE7A35172C62FEBFD67A1856F20FAEBB00":
+		return "ap"
+	case "ARB.WSTETH-0X5979D7B546E38E414F7E9822514BE443A4800529":
+		return "aw"
+	case "ARB.WBTC-0X2F2A2543B76A4166549F7AAB2E75BEF0AEFC5B0F":
+		return "ab"
+	case "BTC.BTC":
+		return "bb"
+	case "DASH.DASH":
+		return "dd"
+	case "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7":
+		return "et"
+	case "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48":
+		return "ec"
+	case "ETH.PEPE-0X6982508145454CE325DDBE47A25D4EC3D2311933":
+		return "ep"
+	case "ETH.WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0":
+		return "ew"
+	case "KUJI.USK":
+		return "ku"
+	case "MAYA.CACAO":
+		return "mc"
+	case "THOR.RUNE":
+		return "tr"
+	case "XRD.XRD":
+		return "xx"
+	case "ETH.ETH":
+		return "ee"
+	case "KUJI.KUJI":
+		return "kk"
+	case "ADA.ADA":
+		return "aa"
+	case "ZEC.ZEC":
+		return "zz"
+	default:
+		return ""
+	}
+}
+
+// TwoLetterShortCodeV120 returns the two letter short code for the asset on version 118.
 func (a Asset) TwoLetterShortCodeV120() string {
 	switch a.String() {
 	case "ARB.ETH":

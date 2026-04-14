@@ -69,13 +69,16 @@ func (a *SolvencyCheckActor) checkSolvency(config *OpConfig) OpResult {
 			Continue: false,
 		}
 	}
-	// pubkeyEddsa, err := common.NewPubKey(*vaults[0].PubKeyEddsa)
-	// if err != nil {
-	// 	a.Log().Error().Err(err).Msg("failed to parse vault eddsa pubkey")
-	// 	return OpResult{
-	// 		Continue: false,
-	// 	}
-	// }
+	var pubkeyEddsa common.PubKey
+	if vaults[0].PubKeyEddsa != nil && *vaults[0].PubKeyEddsa != "" {
+		pubkeyEddsa, err = common.NewPubKey(*vaults[0].PubKeyEddsa)
+		if err != nil {
+			a.Log().Error().Err(err).Msg("failed to parse vault eddsa pubkey")
+			return OpResult{
+				Continue: false,
+			}
+		}
+	}
 
 	// find a user to lookup L1 balances
 	var user *Account
@@ -115,23 +118,29 @@ func (a *SolvencyCheckActor) checkSolvency(config *OpConfig) OpResult {
 		switch {
 		case asset.IsGasAsset() && !asset.Chain.Equals(common.XRDChain):
 			switch asset.Chain.GetSigningAlgo() {
-			// case common.SigningAlgoEd25519:
-			// 	vaultAddr, err := pubkeyEddsa.GetAddress(asset.Chain)
-			// 	if err != nil {
-			// 		a.Log().Error().Err(err).Msg("failed to get vault address for eddsa pubkey")
-			// 		return OpResult{
-			// 			Continue: false,
-			// 		}
-			// 	}
-			// 	vaultAddrs[assetStr] = vaultAddr
-			// 	l1Acct, err := user.ChainClients[asset.Chain].GetAccount(&pubkeyEddsa)
-			// 	if err != nil {
-			// 		a.Log().Error().Err(err).Msg("failed to get L1 account for eddsa pubkey")
-			// 		return OpResult{
-			// 			Continue: false,
-			// 		}
-			// 	}
-			// 	l1CoinAmounts[assetStr] = l1Acct.Coins.GetCoin(asset).Amount
+			case common.SigningAlgoEd25519:
+				if pubkeyEddsa.IsEmpty() {
+					a.Log().Error().Msg("vault has no eddsa pubkey for ed25519 chain")
+					return OpResult{
+						Continue: false,
+					}
+				}
+				vaultAddr, err := pubkeyEddsa.GetAddress(asset.Chain)
+				if err != nil {
+					a.Log().Error().Err(err).Msg("failed to get vault address for eddsa pubkey")
+					return OpResult{
+						Continue: false,
+					}
+				}
+				vaultAddrs[assetStr] = vaultAddr
+				l1Acct, err := user.ChainClients[asset.Chain].GetAccount(&pubkeyEddsa)
+				if err != nil {
+					a.Log().Error().Err(err).Msg("failed to get L1 account for eddsa pubkey")
+					return OpResult{
+						Continue: false,
+					}
+				}
+				l1CoinAmounts[assetStr] = l1Acct.Coins.GetCoin(asset).Amount
 			case common.SigningAlgoSecp256k1:
 				vaultAddr, err := pubkey.GetAddress(asset.Chain)
 				if err != nil {
@@ -169,7 +178,14 @@ func (a *SolvencyCheckActor) checkSolvency(config *OpConfig) OpResult {
 				}
 			}
 			vaultAddrs[assetStr] = vaultAddr
-			balance, err := user.ChainClients[asset.Chain].(*evm.Client).GetVaultAllowance(*routerAddr, vaultAddr, asset)
+			evmClient, ok := user.ChainClients[asset.Chain].(*evm.Client)
+			if !ok {
+				a.Log().Error().Msg("failed to cast chain client to evm.Client")
+				return OpResult{
+					Continue: false,
+				}
+			}
+			balance, err := evmClient.GetVaultAllowance(*routerAddr, vaultAddr, asset)
 			if err != nil {
 				a.Log().Error().Err(err).Msg("failed to get vault allowance")
 				return OpResult{
@@ -222,7 +238,7 @@ func (a *SolvencyCheckActor) checkSolvency(config *OpConfig) OpResult {
 				Str("asset", asset).
 				Str("vault_address", vaultAddrs[asset].String()).
 				Str("vault_pubkey", pubkey.String()).
-				// Str("vault_pubkey_eddsa", pubkeyEddsa.String()).
+				Str("vault_pubkey_eddsa", pubkeyEddsa.String()).
 				Str("vault_amount", vaultAmount.String()).
 				Str("l1_amount", l1Amount.String()).
 				Msg("vault and L1 amounts do not match")

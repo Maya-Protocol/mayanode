@@ -463,10 +463,11 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 						continue
 					}
 
-					// update the actions in the voter with the new vault pubkey
+					// update the actions in the voter with the new vault key pair
 					for i, action := range voter.Actions {
 						if action.Equals(tx) {
 							voter.Actions[i].VaultPubKey = vault.PubKey
+							voter.Actions[i].VaultPubKeyEddsa = vault.PubKeyEddsa
 						}
 					}
 					s.keeper.SetObservedTxInVoter(ctx, voter)
@@ -474,6 +475,7 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				}
 				// Save the tx to as a new tx, select Asgard to send it this time.
 				tx.VaultPubKey = vault.PubKey
+				tx.VaultPubKeyEddsa = vault.PubKeyEddsa
 
 				// update max gas
 				if !maxGasCoin.IsEmpty() {
@@ -772,23 +774,35 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 		return totalSlashed, slashedAmountsPerPool, ErrInternal(err, "fail to get node bond providers")
 	}
 
+	// Snapshot CACAO pool state once before the loop to avoid stale TotalUnits()
+	// after per-iteration mutations inflate reported slash values for later providers.
+	cacaoPool, errCacaoPool := s.keeper.GetCACAOPool(ctx)
+	cacaoPoolBalance := s.keeper.GetRuneBalanceOfModule(ctx, CACAOPoolName)
+	cacaoPoolTotalUnitsSnapshot := cosmos.ZeroUint()
+	if errCacaoPool == nil {
+		cacaoPoolTotalUnitsSnapshot = cacaoPool.TotalUnits()
+	}
+
 	// It will be at least the length of providers
 	liquidityPools := GetLiquidityPools(s.keeper.GetVersion())
 	for _, b := range bp.Providers {
-		lps, err := s.keeper.GetLiquidityProviderByAssets(ctx, liquidityPools, common.Address(b.BondAddress.String()))
+		var lps LiquidityProviders
+		lps, err = s.keeper.GetLiquidityProviderByAssets(ctx, liquidityPools, common.Address(b.BondAddress.String()))
 		if err != nil {
 			ctx.Logger().Error("fail to get lps for bond provider", "error", err)
 			continue
 		}
 		// Slash corresponding lpunits proportionally to LP.
 		for _, lp := range lps {
-			pool, err := s.keeper.GetPool(ctx, lp.Asset)
+			var pool types.Pool
+			pool, err = s.keeper.GetPool(ctx, lp.Asset)
 			if err != nil {
 				ctx.Logger().Error("fail to get pool", "error", err)
 				continue
 			}
 			if pool.IsAvailable() {
-				polLP, err := s.keeper.GetLiquidityProvider(ctx, pool.Asset, polAddress)
+				var polLP LiquidityProvider
+				polLP, err = s.keeper.GetLiquidityProvider(ctx, pool.Asset, polAddress)
 				if err != nil {
 					ctx.Logger().Error("fail to get pool liquidity provider", "error", err)
 					continue
@@ -802,7 +816,8 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 
 				// Remove the slash percentage from the LP units
 				slashLPUnits := common.GetSafeShare(slash, naBond, bondedUnits)
-				slashedAmount := common.GetSafeShare(slash, naBond, naBond)
+				slashedAmount := common.GetSafeShare(slashLPUnits, pool.LPUnits, pool.BalanceCacao)
+				slashedAmount = slashedAmount.Add(pool.AssetValueInRune(common.GetSafeShare(slashLPUnits, pool.LPUnits, pool.BalanceAsset)))
 				slashedAmountsPerPool = append(slashedAmountsPerPool, types.PoolAmt{
 					Asset:  pool.Asset,
 					Amount: slashedAmount.BigInt().Int64(),
@@ -817,12 +832,128 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 
 				slashLiquidityEvt := types.NewEventSlashLiquidity(na.NodeAddress, pool.Asset, lp.CacaoAddress, slashLPUnits)
 
-				if err := s.eventMgr.EmitEvent(ctx, slashLiquidityEvt); err != nil {
+				err = s.eventMgr.EmitEvent(ctx, slashLiquidityEvt)
+				if err != nil {
 					ctx.Logger().Error("fail to emit slash liquidity event", "error", err)
 				}
 
 				s.keeper.SetLiquidityProviders(ctx, LiquidityProviders{lp, polLP})
 			}
+		}
+
+		// Slash CACAO pool bonded units proportionally.
+		// Skip when bondWeight <= 0: if CACAO pool has zero bonding power it should
+		// bear zero slash liability. Otherwise naBond excludes CACAO value yet the
+		// formula would still destroy real CACAO pool units (NM-009).
+		// NOTE: When bondWeight=0 all slash liability shifts to LP bonders.
+		// Governance should avoid setting bondWeight=0 while CACAO pool bonds
+		// contribute meaningful capital to nodes.
+		bondWeight := s.keeper.GetConfigInt64(ctx, constants.CACAOPoolBondWeight)
+		if bondWeight <= 0 {
+			continue
+		}
+		if bondWeight > 10000 {
+			bondWeight = 10000
+		}
+
+		var cp CACAOProvider
+		cp, err = s.keeper.GetCACAOProvider(ctx, b.BondAddress)
+		if err != nil {
+			ctx.Logger().Error("fail to get cacao provider for bond provider", "error", err)
+			continue
+		}
+		if cp.IsEmpty() {
+			continue
+		}
+		cpBondedUnits := cp.GetUnitsBondedToNode(na.NodeAddress)
+		if cpBondedUnits.IsZero() {
+			continue
+		}
+
+		// Slash CACAO pool units proportionally to the slash/naBond ratio,
+		// scaled by bondWeight so the slash is proportional to the provider's
+		// weighted contribution to naBond (not their raw units).
+		slashCPUnits := common.GetSafeShare(slash, naBond, cpBondedUnits)
+		slashCPUnits = slashCPUnits.MulUint64(uint64(bondWeight)).QuoUint64(10000)
+		if slashCPUnits.IsZero() {
+			continue
+		}
+
+		// Calculate the CACAO value of the slashed units for reporting.
+		// bondWeight is already applied to the unit count above, so use
+		// the raw value here to avoid double-weighting.
+		if errCacaoPool != nil {
+			ctx.Logger().Error("fail to get cacao pool for slash", "error", errCacaoPool)
+			continue
+		}
+		slashedValue := common.GetSafeShare(slashCPUnits, cacaoPoolTotalUnitsSnapshot, cacaoPoolBalance)
+		slashedAmountsPerPool = append(slashedAmountsPerPool, types.PoolAmt{
+			Asset:  common.BaseNative,
+			Amount: slashedValue.BigInt().Int64(),
+		})
+		totalSlashed = totalSlashed.Add(slashedValue)
+
+		// Remove slashed units from the provider and transfer them to the
+		// reserve (protocol-owned) portion of the CACAO pool — analogous to
+		// the LP→POL transfer for regular liquidity pools.
+		cp.Unbond(na.NodeAddress, slashCPUnits)
+		cp.Units = common.SafeSub(cp.Units, slashCPUnits)
+		s.keeper.SetCACAOProvider(ctx, cp)
+
+		// Move slashed units from PoolUnits to ReserveUnits so the protocol
+		// captures the value. TotalUnits() is unchanged, preserving per-unit
+		// pricing for remaining participants.
+		cacaoPool.PoolUnits = common.SafeSub(cacaoPool.PoolUnits, slashCPUnits)
+		cacaoPool.ReserveUnits = cacaoPool.ReserveUnits.Add(slashCPUnits)
+
+		slashLiquidityEvt := types.NewEventSlashLiquidity(na.NodeAddress, common.BaseNative, common.Address(b.BondAddress.String()), slashCPUnits)
+		err = s.eventMgr.EmitEvent(ctx, slashLiquidityEvt)
+		if err != nil {
+			ctx.Logger().Error("fail to emit cacao pool slash liquidity event", "error", err)
+		}
+	}
+
+	// Persist CACAO pool state before cleanup so CalcLPLiquidityBond reads
+	// fresh PoolUnits (reduced by slash) rather than the pre-slash snapshot.
+	if errCacaoPool == nil {
+		s.keeper.SetCACAOPool(ctx, cacaoPool)
+	}
+
+	// Clean up fully-slashed bond providers whose bond is now zero.
+	// After slash, provider-side state (LP.BondedNodes / CP.BondedNodes) is updated,
+	// but BondProviders.Bonded is not — leaving ghost entries that block Remove() and
+	// count against MaxBondProviders. Fix: Unbond + Remove any provider with zero remaining bond.
+	// NOTE: Collect addresses first, then remove — mutating bp.Providers during range skips elements.
+	var toRemove []cosmos.AccAddress
+	for _, b := range bp.Providers {
+		if !b.HasBonded() {
+			continue
+		}
+		var remainingBond cosmos.Uint
+		remainingBond, err = s.keeper.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), na.NodeAddress)
+		if err != nil {
+			ctx.Logger().Error("fail to calc remaining bond for slash cleanup", "error", err)
+			continue
+		}
+		if remainingBond.IsZero() {
+			// CalcLPLiquidityBond applies bondWeight to CACAO pool bonds.
+			// When bondWeight=0, CACAO-only providers show zero bond but still
+			// have real units bonded — don't clean them up.
+			cp, cpErr := s.keeper.GetCACAOProvider(ctx, b.BondAddress)
+			if cpErr == nil && !cp.IsEmpty() && !cp.GetUnitsBondedToNode(na.NodeAddress).IsZero() {
+				continue
+			}
+			toRemove = append(toRemove, b.BondAddress)
+		}
+	}
+	for _, addr := range toRemove {
+		bp.Unbond(addr)
+		bp.Remove(addr)
+	}
+	if len(toRemove) > 0 {
+		err = s.keeper.SetBondProviders(ctx, bp)
+		if err != nil {
+			ctx.Logger().Error("fail to save bond providers after slash cleanup", "error", err)
 		}
 	}
 
@@ -853,20 +984,17 @@ func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, vault Vault
 		// focus on the matching pubkey
 		signers := make(map[string]bool, 0)
 		for _, tx1 := range voter.Txs {
-			if tx1.ObservedPubKey.Equals(tx.VaultPubKey) {
-				if !tx1.ObservedPubKey.Equals(tx.VaultPubKey) {
-					if len(tx1.Tx.Coins) != 1 || !tx1.Tx.Coins[0].Asset.Equals(tx.Coin.Asset) {
-						continue
-					}
+			if !tx1.ObservedPubKey.Equals(tx.VaultPubKey) && !tx1.ObservedPubKey.Equals(tx.VaultPubKeyEddsa) ||
+				len(tx1.Tx.Coins) != 1 ||
+				!tx1.Tx.Coins[0].Asset.Equals(tx.Coin.Asset) {
+				continue
+			}
+			for _, tx := range voter.Txs {
+				if !tx.Tx.ID.Equals(hash) {
+					continue
 				}
-				for _, tx := range voter.Txs {
-					if !tx.Tx.ID.Equals(hash) {
-						continue
-					}
-
-					for _, signer := range tx.Signers {
-						signers[signer] = true
-					}
+				for _, signer := range tx.Signers {
+					signers[signer] = true
 				}
 			}
 		}

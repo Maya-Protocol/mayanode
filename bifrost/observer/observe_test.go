@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
@@ -30,6 +31,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -196,7 +198,6 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 				]
 			}`))
 			c.Assert(err, IsNil)
-
 		} else if strings.HasPrefix(req.RequestURI, "/") {
 			_, err = rw.Write([]byte(`{ "jsonrpc": "2.0", "id": 0, "result": { "height": "1", "hash": "E7FDA9DE4D0AD37D823813CB5BC0D6E69AB0D41BB666B65B965D12D24A3AE83C", "logs": [{"success": "true", "log": ""}] } }`))
 			c.Assert(err, IsNil)
@@ -490,8 +491,8 @@ func (s *ObserverSuite) TestFilterObservationsPointerAliasing(c *C) {
 	c.Assert(err, IsNil)
 
 	// Add our test vaults to the pubkey manager
-	mockPkMgr.AddPubKey(retiringVaultPubKey, true, common.SigningAlgoSecp256k1)
-	mockPkMgr.AddPubKey(activeVaultPubKey, true, common.SigningAlgoSecp256k1)
+	mockPkMgr.AddPubKey(retiringVaultPubKey, common.EmptyPubKey, true)
+	mockPkMgr.AddPubKey(activeVaultPubKey, common.EmptyPubKey, true)
 
 	// Create a cache for signed tx outs
 	cache, cacheErr := lru.New(100)
@@ -537,4 +538,107 @@ func (s *ObserverSuite) TestFilterObservationsPointerAliasing(c *C) {
 		Commentf("First observation should have retiring vault pubkey"))
 	c.Assert(secondPubKey.Equals(activeVaultPubKey), Equals, true,
 		Commentf("Second observation should have active vault pubkey"))
+}
+
+type observerTestBridge struct {
+	mayaclient.MayachainBridge
+}
+
+func (b observerTestBridge) GetMayachainVersion() (semver.Version, error) {
+	return types2.GetCurrentVersion(), nil
+}
+
+func (s *ObserverSuite) newObserverForGetThorchainTxInsTests(c *C) *Observer {
+	bridge := observerTestBridge{MayachainBridge: s.bridge}
+
+	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(bridge, s.m)
+	c.Assert(err, IsNil)
+
+	obs, err := NewObserver(pubkeyMgr, nil, bridge, s.m, "", metrics.NewTssKeysignMetricMgr())
+	c.Assert(err, IsNil)
+	c.Assert(obs, NotNil)
+
+	return obs
+}
+
+func (s *ObserverSuite) TestGetThorchainTxIns_EmptyMemoBTCIncluded(c *C) {
+	obs := s.newObserverForGetThorchainTxInsTests(c)
+	vaultPubKey := types2.GetRandomPubKey()
+
+	txIn := types.TxIn{
+		Chain: common.BTCChain,
+		TxArray: []*types.TxInItem{
+			{
+				BlockHeight:         100,
+				Tx:                  types2.GetRandomTxHash().String(),
+				Memo:                "",
+				Sender:              types2.GetRandomBTCAddress().String(),
+				To:                  types2.GetRandomBTCAddress().String(),
+				Coins:               common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(1_000_000))},
+				Gas:                 common.Gas{common.NewCoin(common.BTCAsset, cosmos.NewUint(1_000))},
+				ObservedVaultPubKey: vaultPubKey,
+			},
+		},
+	}
+
+	txs, err := obs.getThorchainTxIns(txIn)
+	c.Assert(err, IsNil)
+	c.Assert(len(txs), Equals, 1)
+	c.Assert(txs[0].Tx.Memo, Equals, "")
+}
+
+func (s *ObserverSuite) TestGetThorchainTxIns_EmptyMemoZECTransparentIncluded(c *C) {
+	obs := s.newObserverForGetThorchainTxInsTests(c)
+	vaultPubKey := types2.GetRandomPubKey()
+
+	txIn := types.TxIn{
+		Chain: common.ZECChain,
+		TxArray: []*types.TxInItem{
+			{
+				BlockHeight:         200,
+				Tx:                  types2.GetRandomTxHash().String(),
+				Memo:                "",
+				Sender:              types2.GetRandomZECAddress().String(),
+				To:                  types2.GetRandomZECAddress().String(),
+				Coins:               common.Coins{common.NewCoin(common.ZECAsset, cosmos.NewUint(1_000_000))},
+				Gas:                 common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(1_000))},
+				ObservedVaultPubKey: vaultPubKey,
+			},
+		},
+	}
+
+	txs, err := obs.getThorchainTxIns(txIn)
+	c.Assert(err, IsNil)
+	c.Assert(len(txs), Equals, 1)
+	c.Assert(txs[0].Tx.Memo, Equals, "")
+}
+
+func (s *ObserverSuite) TestGetThorchainTxIns_EmptyMemoZECShieldedMarkerSkipped(c *C) {
+	obs := s.newObserverForGetThorchainTxInsTests(c)
+	vaultPubKey := types2.GetRandomPubKey()
+
+	zecMarker := zec.RegtestNetParams.ShieldedSourceMarkerAddress
+	if common.CurrentChainNetwork.SoftEquals(common.MainNet) {
+		zecMarker = zec.MainNetParams.ShieldedSourceMarkerAddress
+	}
+
+	txIn := types.TxIn{
+		Chain: common.ZECChain,
+		TxArray: []*types.TxInItem{
+			{
+				BlockHeight:         300,
+				Tx:                  types2.GetRandomTxHash().String(),
+				Memo:                "",
+				Sender:              zecMarker,
+				To:                  types2.GetRandomZECAddress().String(),
+				Coins:               common.Coins{common.NewCoin(common.ZECAsset, cosmos.NewUint(1_000_000))},
+				Gas:                 common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(1_000))},
+				ObservedVaultPubKey: vaultPubKey,
+			},
+		},
+	}
+
+	txs, err := obs.getThorchainTxIns(txIn)
+	c.Assert(err, IsNil)
+	c.Assert(len(txs), Equals, 0)
 }

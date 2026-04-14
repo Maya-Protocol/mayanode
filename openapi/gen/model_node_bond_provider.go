@@ -17,9 +17,12 @@ import (
 // NodeBondProvider struct for NodeBondProvider
 type NodeBondProvider struct {
 	BondAddress string `json:"bond_address"`
+	// Deprecated
 	Bonded bool `json:"bonded"`
+	// Total amount of bond provided by the provider in cacao
+	Bond string `json:"bond"`
 	Reward string `json:"reward"`
-	// Pools the Bond Provider is bonded from to that Node Address
+	// Pools and the respective units bonded by the provider to this node
 	Pools map[string]string `json:"pools"`
 }
 
@@ -27,10 +30,11 @@ type NodeBondProvider struct {
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewNodeBondProvider(bondAddress string, bonded bool, reward string, pools map[string]string) *NodeBondProvider {
+func NewNodeBondProvider(bondAddress string, bonded bool, bond string, reward string, pools map[string]string) *NodeBondProvider {
 	this := NodeBondProvider{}
 	this.BondAddress = bondAddress
 	this.Bonded = bonded
+	this.Bond = bond
 	this.Reward = reward
 	this.Pools = pools
 	return &this
@@ -69,6 +73,7 @@ func (o *NodeBondProvider) SetBondAddress(v string) {
 }
 
 // GetBonded returns the Bonded field value
+// Deprecated
 func (o *NodeBondProvider) GetBonded() bool {
 	if o == nil {
 		var ret bool
@@ -80,6 +85,7 @@ func (o *NodeBondProvider) GetBonded() bool {
 
 // GetBondedOk returns a tuple with the Bonded field value
 // and a boolean to check if the value has been set.
+// Deprecated
 func (o *NodeBondProvider) GetBondedOk() (*bool, bool) {
 	if o == nil {
 		return nil, false
@@ -88,8 +94,33 @@ func (o *NodeBondProvider) GetBondedOk() (*bool, bool) {
 }
 
 // SetBonded sets field value
+// Deprecated
 func (o *NodeBondProvider) SetBonded(v bool) {
 	o.Bonded = v
+}
+
+// GetBond returns the Bond field value
+func (o *NodeBondProvider) GetBond() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.Bond
+}
+
+// GetBondOk returns a tuple with the Bond field value
+// and a boolean to check if the value has been set.
+func (o *NodeBondProvider) GetBondOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.Bond, true
+}
+
+// SetBond sets field value
+func (o *NodeBondProvider) SetBond(v string) {
+	o.Bond = v
 }
 
 // GetReward returns the Reward field value
@@ -147,6 +178,9 @@ func (o NodeBondProvider) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if true {
 		toSerialize["bonded"] = o.Bonded
+	}
+	if true {
+		toSerialize["bond"] = o.Bond
 	}
 	if true {
 		toSerialize["reward"] = o.Reward

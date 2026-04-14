@@ -71,6 +71,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			MaxNodeToChurnOutForLowVersion:      1,                   // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                        10,                  // The percentage for the Maya Fund when the gas is distribute
 			MayaAutoBuyerPerc:                   1,                   // The percentage for the Maya Auto Buyer when the gas is distribute
+			MayaFundAsgardAutoBuyerPerc:         50,                  // Percentage of Asgard's MayaFund share that goes to MayaAutoBuyer (remainder goes to Asgard)
 			MinCacaoForMayaFundDist:             100_00000000,        // The minimum amount of tokens needed to distribute on MayaFund
 			WithdrawLimitTier1:                  50,                  // Withdraw limit value for tier 1 (0.5%)
 			WithdrawLimitTier2:                  150,                 // Withdraw limit value for tier 2 (1.5%)
@@ -121,6 +122,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			CACAOPoolEnabled:                    0,                   // enable/disable CACAO Pool
 			CACAOPoolRewardsEnabled:             1,                   // enable/disable CACAO Pool rewards
 			CACAOPoolDepositMaturityBlocks:      14400,               // blocks from last deposit to allow withdraw - one day
+			CACAOPoolBondWeight:                 5000,                // weight in basis points for CACAO pool units counting towards node bond (5000 = 50%)
 			NativeAssetGasEnabled:               0,                   // enable/disable gas fee payment in native assets
 			NativeAssetGasAddedBps:              0,                   // Additional premium basis points added to the base network fee when paying with a native asset instead of CACAO; eg. 0 = no premium (gas = 0.2 CACAO in asset), 5000 = 50% premium (0.3 CACAO)
 			ChurnMigrateRounds:                  5,                   // Number of rounds to migrate vaults during churn
@@ -134,6 +136,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			ZECMaxTrialDecryptionsPerBlock:      100,                 // maximum number of shielded memo trial decryptions per block (0 = unlimited)
 			CheckTVLCapForPendingLiquidity:      1,                   // Enable/disable TVL cap check
 			MayaAutoBuyerSwapHalt:               1,                   // Enable/disable Maya Auto Buyer swap halt
+			HaltRebond:                          1,                   // Enable/disable halt rebond
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

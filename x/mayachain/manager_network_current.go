@@ -1561,19 +1561,9 @@ func (vm *NetworkMgrVCUR) DistributeMayaFund(ctx cosmos.Context, mgr Manager) {
 
 		mayaCoins := common.NewCoins(common.NewCoin(mayaFundCacaoCoin.Asset, mayaAmt))
 
-		// If the address is a module account, redirect to MayaAutoBuyer (skip MayaFund itself)
+		// If the address is a module account, apply special routing
 		if IsModuleAccAddress(mgr.Keeper(), accAddress) {
-			// Skip MayaFund to avoid sending from MayaFund to itself
-			if accAddress.Equals(mgr.Keeper().GetModuleAccAddress(MayaFund)) {
-				return false
-			}
-			if err := mgr.Keeper().SendFromModuleToModule(ctx, MayaFund, MayaAutoBuyerName, mayaCoins); err != nil {
-				ctx.Logger().Error("fail to send CACAO from MayaFund to MayaAutoBuyer", "module_address", address.String(),
-					"amount", mayaAmt.String(), "error", err)
-			} else {
-				ctx.Logger().Info("MayaFund distribution redirected to MayaAutoBuyer", "module_address", address.String(),
-					"cacao_amount", mayaAmt.String(), "maya_balance", part.String())
-			}
+			vm.distributeMayaFundToModuleAccount(ctx, mgr, accAddress, address, mayaFundCacaoCoin.Asset, mayaAmt, mayaCoins)
 			return false
 		}
 
@@ -1592,6 +1582,61 @@ func (vm *NetworkMgrVCUR) DistributeMayaFund(ctx cosmos.Context, mgr Manager) {
 		}
 		return false // Continue to next balance
 	})
+}
+
+// distributeMayaFundToModuleAccount routes a module account's MayaFund CACAO share.
+// MayaFund itself is skipped. Asgard is split between MayaAutoBuyer and Asgard per
+// MayaFundAsgardAutoBuyerPerc (mimir-controlled, default 50%). All other module accounts
+// are redirected entirely to MayaAutoBuyer.
+func (vm *NetworkMgrVCUR) distributeMayaFundToModuleAccount(
+	ctx cosmos.Context,
+	mgr Manager,
+	accAddress cosmos.AccAddress,
+	address common.Address,
+	cacaoAsset common.Asset,
+	mayaAmt cosmos.Uint,
+	mayaCoins common.Coins,
+) {
+	// Skip MayaFund to avoid sending from MayaFund to itself
+	if accAddress.Equals(mgr.Keeper().GetModuleAccAddress(MayaFund)) {
+		return
+	}
+
+	// For Asgard: split between MayaAutoBuyer and Asgard per MayaFundAsgardAutoBuyerPerc
+	if accAddress.Equals(mgr.Keeper().GetModuleAccAddress(AsgardName)) {
+		autoBuyerPerc := mgr.Keeper().GetConfigInt64(ctx, constants.MayaFundAsgardAutoBuyerPerc)
+		if autoBuyerPerc < 0 {
+			autoBuyerPerc = 0
+		} else if autoBuyerPerc > 100 {
+			autoBuyerPerc = 100
+		}
+		autoBuyerAmt := mayaAmt.MulUint64(uint64(autoBuyerPerc)).QuoUint64(100)
+		asgardAmt := mayaAmt.Sub(autoBuyerAmt)
+		if !autoBuyerAmt.IsZero() {
+			autoBuyerCoins := common.NewCoins(common.NewCoin(cacaoAsset, autoBuyerAmt))
+			if err := mgr.Keeper().SendFromModuleToModule(ctx, MayaFund, MayaAutoBuyerName, autoBuyerCoins); err != nil {
+				ctx.Logger().Error("fail to send CACAO from MayaFund to MayaAutoBuyer (asgard split)", "amount", autoBuyerAmt.String(), "error", err)
+			}
+		}
+		if !asgardAmt.IsZero() {
+			asgardCoins := common.NewCoins(common.NewCoin(cacaoAsset, asgardAmt))
+			if err := mgr.Keeper().SendFromModuleToModule(ctx, MayaFund, AsgardName, asgardCoins); err != nil {
+				ctx.Logger().Error("fail to send CACAO from MayaFund to Asgard", "amount", asgardAmt.String(), "error", err)
+			}
+		}
+		ctx.Logger().Info("MayaFund distribution split for Asgard", "auto_buyer_amount", autoBuyerAmt.String(),
+			"asgard_amount", asgardAmt.String(), "auto_buyer_perc", autoBuyerPerc)
+		return
+	}
+
+	// All other module accounts: redirect entirely to MayaAutoBuyer
+	if err := mgr.Keeper().SendFromModuleToModule(ctx, MayaFund, MayaAutoBuyerName, mayaCoins); err != nil {
+		ctx.Logger().Error("fail to send CACAO from MayaFund to MayaAutoBuyer", "module_address", address.String(),
+			"amount", mayaAmt.String(), "error", err)
+	} else {
+		ctx.Logger().Info("MayaFund distribution redirected to MayaAutoBuyer", "module_address", address.String(),
+			"cacao_amount", mayaAmt.String())
+	}
 }
 
 // DynamicInflation mints some percentage of the inflation and distributes it to the pools and system income

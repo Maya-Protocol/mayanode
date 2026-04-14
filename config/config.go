@@ -288,6 +288,18 @@ func Init() {
 		"bifrost.chains.XRD.block_scanner.start_block_height",
 		"XRD_START_BLOCK_HEIGHT",
 	))
+	assert(viper.BindEnv(
+		"bifrost.chains.ADA.rpc_host",
+		"ADA_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.ADA.block_scanner.rpc_host",
+		"ADA_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.ADA.block_scanner.start_block_height",
+		"ADA_START_BLOCK_HEIGHT",
+	))
 	assert(viper.BindEnv("bifrost.chains.KUJI.disabled", "KUJI_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.BNB.disabled", "BNB_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.THOR.disabled", "THOR_DISABLED"))
@@ -296,6 +308,7 @@ func Init() {
 	assert(viper.BindEnv("bifrost.chains.AVAX.disabled", "AVAX_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.ARB.disabled", "ARB_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.XRD.disabled", "XRD_DISABLED"))
+	assert(viper.BindEnv("bifrost.chains.ADA.disabled", "ADA_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.ETH.block_scanner.suggested_fee_version", "ETH_SUGGESTED_FEE_VERSION"))
 	assert(viper.BindEnv("bifrost.chains.AVAX.block_scanner.gas_cache_size", "AVAX_GAS_CACHE_SIZE"))
 

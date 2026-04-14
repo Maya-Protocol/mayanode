@@ -8,6 +8,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/cardano"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 
@@ -42,6 +43,8 @@ func LoadChains(thorKeys *mayaclient.Keys,
 
 	loadChain := func(chain config.BifrostChainConfiguration) (ChainClient, error) {
 		switch chain.ChainID {
+		case common.ADAChain:
+			return cardano.NewClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.ARBChain, common.AVAXChain:
 			return evm.NewEVMClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator, poolMgr)
 		case common.BNBChain:

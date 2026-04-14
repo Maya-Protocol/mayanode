@@ -10,12 +10,16 @@ Name | Type | Description | Notes
 **Value** | **string** | the value of the provider share of the CACAOPool (includes pending CACAO) | 
 **Pnl** | **string** | the profit and loss of the provider share of the CACAOPool | 
 **CurrentDeposit** | **string** | the current CACAO deposited by providers | 
+**TotalUnits** | **string** | total units in the CACAOPool (PoolUnits + ReserveUnits) | 
+**PoolValue** | **string** | total CACAO held by the CACAOPool module | 
+**MemberDeposit** | **string** | aggregate net deposits by providers (sum of deposit_amount - withdraw_amount per member) | 
+**RealPnl** | **string** | aggregate PnL computed from individual members (sum of value - deposit_amount + withdraw_amount per member) | 
 
 ## Methods
 
 ### NewCACAOPoolResponseProviders
 
-`func NewCACAOPoolResponseProviders(units string, pendingUnits string, pendingCacao string, value string, pnl string, currentDeposit string, ) *CACAOPoolResponseProviders`
+`func NewCACAOPoolResponseProviders(units string, pendingUnits string, pendingCacao string, value string, pnl string, currentDeposit string, totalUnits string, poolValue string, memberDeposit string, realPnl string, ) *CACAOPoolResponseProviders`
 
 NewCACAOPoolResponseProviders instantiates a new CACAOPoolResponseProviders object
 This constructor will assign default values to properties that have it defined,
@@ -148,6 +152,86 @@ and a boolean to check if the value has been set.
 `func (o *CACAOPoolResponseProviders) SetCurrentDeposit(v string)`
 
 SetCurrentDeposit sets CurrentDeposit field to given value.
+
+
+### GetTotalUnits
+
+`func (o *CACAOPoolResponseProviders) GetTotalUnits() string`
+
+GetTotalUnits returns the TotalUnits field if non-nil, zero value otherwise.
+
+### GetTotalUnitsOk
+
+`func (o *CACAOPoolResponseProviders) GetTotalUnitsOk() (*string, bool)`
+
+GetTotalUnitsOk returns a tuple with the TotalUnits field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetTotalUnits
+
+`func (o *CACAOPoolResponseProviders) SetTotalUnits(v string)`
+
+SetTotalUnits sets TotalUnits field to given value.
+
+
+### GetPoolValue
+
+`func (o *CACAOPoolResponseProviders) GetPoolValue() string`
+
+GetPoolValue returns the PoolValue field if non-nil, zero value otherwise.
+
+### GetPoolValueOk
+
+`func (o *CACAOPoolResponseProviders) GetPoolValueOk() (*string, bool)`
+
+GetPoolValueOk returns a tuple with the PoolValue field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetPoolValue
+
+`func (o *CACAOPoolResponseProviders) SetPoolValue(v string)`
+
+SetPoolValue sets PoolValue field to given value.
+
+
+### GetMemberDeposit
+
+`func (o *CACAOPoolResponseProviders) GetMemberDeposit() string`
+
+GetMemberDeposit returns the MemberDeposit field if non-nil, zero value otherwise.
+
+### GetMemberDepositOk
+
+`func (o *CACAOPoolResponseProviders) GetMemberDepositOk() (*string, bool)`
+
+GetMemberDepositOk returns a tuple with the MemberDeposit field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMemberDeposit
+
+`func (o *CACAOPoolResponseProviders) SetMemberDeposit(v string)`
+
+SetMemberDeposit sets MemberDeposit field to given value.
+
+
+### GetRealPnl
+
+`func (o *CACAOPoolResponseProviders) GetRealPnl() string`
+
+GetRealPnl returns the RealPnl field if non-nil, zero value otherwise.
+
+### GetRealPnlOk
+
+`func (o *CACAOPoolResponseProviders) GetRealPnlOk() (*string, bool)`
+
+GetRealPnlOk returns a tuple with the RealPnl field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetRealPnl
+
+`func (o *CACAOPoolResponseProviders) SetRealPnl(v string)`
+
+SetRealPnl sets RealPnl field to given value.
 
 
 

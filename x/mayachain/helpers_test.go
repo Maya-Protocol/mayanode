@@ -846,7 +846,9 @@ func (s *HelperSuite) TestIsTradingHalt_deprecated(c *C) {
 	}, "swap:BNB.BNB:"+GetRandomBNBAddress().String())
 	memo, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), tx.Memo)
 	c.Assert(err, IsNil)
-	m, err := getMsgSwapFromMemo(memo.(SwapMemo), NewObservedTx(tx, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
+	swapMemo, ok := memo.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	m, err := getMsgSwapFromMemo(swapMemo, NewObservedTx(tx, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
 
 	txAddLiquidity := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
@@ -854,8 +856,10 @@ func (s *HelperSuite) TestIsTradingHalt_deprecated(c *C) {
 	}, "add:BTC.BTC:"+GetRandomBaseAddress().String())
 	memoAddExternal, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), txAddLiquidity.Memo)
 	c.Assert(err, IsNil)
+	addExtMemo, ok := memoAddExternal.(AddLiquidityMemo)
+	c.Assert(ok, Equals, true)
 	mAddExternal, err := getMsgAddLiquidityFromMemo(ctx,
-		memoAddExternal.(AddLiquidityMemo),
+		addExtMemo,
 		NewObservedTx(txAddLiquidity, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()),
 		GetRandomBech32Addr(), 0)
 
@@ -865,8 +869,10 @@ func (s *HelperSuite) TestIsTradingHalt_deprecated(c *C) {
 	}, "add:BTC.BTC:"+GetRandomBTCAddress().String())
 	memoAddRUNE, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), txAddRUNE.Memo)
 	c.Assert(err, IsNil)
+	addRuneMemo, ok := memoAddRUNE.(AddLiquidityMemo)
+	c.Assert(ok, Equals, true)
 	mAddRUNE, err := getMsgAddLiquidityFromMemo(ctx,
-		memoAddRUNE.(AddLiquidityMemo),
+		addRuneMemo,
 		NewObservedTx(txAddRUNE, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()),
 		GetRandomBech32Addr(), 0)
 	c.Assert(err, IsNil)
@@ -888,7 +894,9 @@ func (s *HelperSuite) TestIsTradingHalt_deprecated(c *C) {
 	}, "swap:BNB.BNB:testtest")
 	memoWithThorname, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), txWithThorname.Memo)
 	c.Assert(err, IsNil)
-	mWithThorname, err := getMsgSwapFromMemo(memoWithThorname.(SwapMemo), NewObservedTx(txWithThorname, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
+	swapMemoThorname, ok := memoWithThorname.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	mWithThorname, err := getMsgSwapFromMemo(swapMemoThorname, NewObservedTx(txWithThorname, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
 
 	txSynth := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(),
@@ -897,7 +905,9 @@ func (s *HelperSuite) TestIsTradingHalt_deprecated(c *C) {
 		"swap:ETH.ETH:"+GetRandomBaseAddress().String())
 	memoRedeemSynth, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), txSynth.Memo)
 	c.Assert(err, IsNil)
-	mRedeemSynth, err := getMsgSwapFromMemo(memoRedeemSynth.(SwapMemo), NewObservedTx(txSynth, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
+	swapMemoSynth, ok := memoRedeemSynth.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	mRedeemSynth, err := getMsgSwapFromMemo(swapMemoSynth, NewObservedTx(txSynth, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
 
 	c.Assert(isTradingHalt_deprecated(ctx, m, mgr), Equals, false)

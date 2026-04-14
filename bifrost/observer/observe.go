@@ -90,6 +90,10 @@ func NewObserver(pubkeyMgr *pubkeymanager.PubKeyManager,
 		return nil, fmt.Errorf("failed to create signed tx out cache: %w", err)
 	}
 
+	// Wire up the address lookup callback so the bridge can correctly derive
+	// pool addresses for ed25519 chains like ADA
+	mayachainBridge.SetAddressLookup(pubkeyMgr.GetPoolAddressForPubKey)
+
 	return &Observer{
 		logger:              logger,
 		chains:              chains,
@@ -594,11 +598,16 @@ func (o *Observer) getThorchainTxIns(txIn types.TxIn) (stypes.ObservedTxs, error
 				}
 				if item.Sender == zecMarker {
 					o.logger.Error().Msgf("tx (%s) is zec shielded tx with empty memo, cannot refund", item.Tx)
-				} else {
-					o.logger.Info().Msgf("tx (%s) memo is empty", item.Tx)
+					continue
 				}
 			}
-			continue
+
+			// Empty-memo inbounds are forwarded so that MAYAChain can refund the sender.
+			// Chain clients are responsible for filtering vault-internal transactions
+			// (consolidation, migration) before they reach the observer, so any
+			// empty-memo item here is a user inbound that needs a refund.
+			// The only exception is the ZEC shielded marker address (handled above).
+			o.logger.Info().Msgf("tx (%s) memo is empty, allowing for refund path", item.Tx)
 		}
 
 		if len(item.To) == 0 {
@@ -633,7 +642,7 @@ func (o *Observer) getThorchainTxIns(txIn types.TxIn) (stypes.ObservedTxs, error
 		}
 
 		o.logger.Debug().Msgf("pool pubkey %s", item.ObservedVaultPubKey)
-		chainAddr, err := item.ObservedVaultPubKey.GetAddress(txIn.Chain)
+		chainAddr, err := o.pubkeyMgr.GetPoolAddressForPubKey(item.ObservedVaultPubKey, txIn.Chain)
 		o.logger.Debug().Msgf("%s address %s", txIn.Chain.String(), chainAddr)
 		if err != nil {
 			o.errCounter.WithLabelValues("fail to parse observed pool address", item.ObservedVaultPubKey.String()).Inc()

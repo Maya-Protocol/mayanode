@@ -36,7 +36,7 @@ asserts:
       vault_pub_key: "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
       coin: {
         asset: "ETH.ETH",
-        amount: "81364628"
+        amount: "81684628"
       },
       memo: "OUT:347A731D7D756B7C7408258529EDF1C66134678634DAB1CFD9E9353A79B74FC8",
       max_gas: [
@@ -66,7 +66,7 @@ asserts:
         vault_pub_key: "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
         coin: {
           asset: "ETH.ETH",
-          amount: "81364628"
+          amount: "81684628"
         },
         memo: "OUT:347A731D7D756B7C7408258529EDF1C66134678634DAB1CFD9E9353A79B74FC8",
         max_gas: [
@@ -83,4 +83,4 @@ asserts:
         "aggregator_target_limit": "0",
         "clout_spent": "0"
       }
-  - .signature == "oMG6267TOsPs9dgRTys8lHxXA6dzBrPvSIgVrCWrRFo+t6TabhrylGMNh6kMCbzDnpDxAAERtVIfq845M78iFA=="
+  - .signature == "gjVrD2MZ1XcDQepUvpFbc1htI05maPwljSieuIu8fy5LCMOeeSvLlkZq9Dl3tVNsMPo/rffuO4zle7MdtU75pA=="

@@ -515,7 +515,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	// update the signer cache
 	m, err := mem.ParseMemo(common.LatestVersion, txIn.Memo)
 	if err != nil {
-		c.logger.Err(err).Msgf("fail to parse transparent memo: %s", txIn.Memo)
+		c.logger.Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
 		return
 	}
 	if !m.IsOutbound() {

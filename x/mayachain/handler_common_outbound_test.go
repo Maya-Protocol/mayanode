@@ -100,6 +100,65 @@ func (s *HandlerCommonOutboundSuite) TestSplitCloutBothCloutsZero(c *check.C) {
 	c.Assert(split2.IsZero(), check.Equals, true)
 }
 
+func (s *HandlerCommonOutboundSuite) TestHandleMatchesVaultPubKeyEddsa(c *C) {
+	ctx, keeper := setupKeeperForTest(c)
+	handler := NewCommonOutboundTxHandler(NewDummyMgrWithKeeper(keeper))
+
+	inTxID := GetRandomTxHash()
+	outTxID := GetRandomTxHash()
+	fromAddr := GetRandomBNBAddress()
+	toAddr := GetRandomBNBAddress()
+
+	vaultPubKey := GetRandomPubKey()
+	observedPubKey := GetRandomPubKey()
+	for observedPubKey.Equals(vaultPubKey) {
+		observedPubKey = GetRandomPubKey()
+	}
+
+	coin := common.NewCoin(common.BNBAsset, cosmos.NewUint(1234567))
+	gas := common.Gas{common.NewCoin(common.BNBAsset, cosmos.ZeroUint())}
+	memo := "OUT:test-vault-pubkey-eddsa"
+	tx := common.NewTx(outTxID, fromAddr, toAddr, common.Coins{coin}, gas, memo)
+	observed := NewObservedTx(tx, ctx.BlockHeight(), observedPubKey, ctx.BlockHeight())
+
+	action := TxOutItem{
+		Chain:            common.BNBChain,
+		ToAddress:        toAddr,
+		VaultPubKey:      vaultPubKey,
+		VaultPubKeyEddsa: observedPubKey,
+		Coin:             coin,
+		Memo:             memo,
+		MaxGas:           gas,
+		InHash:           inTxID,
+	}
+
+	voter := ObservedTxVoter{
+		TxID:            inTxID,
+		Tx:              observed,
+		Height:          ctx.BlockHeight(),
+		FinalisedHeight: ctx.BlockHeight(),
+		OutboundHeight:  ctx.BlockHeight(),
+		Txs:             ObservedTxs{observed},
+		Actions:         []TxOutItem{action},
+	}
+	keeper.SetObservedTxInVoter(ctx, voter)
+
+	txOut := &TxOut{
+		Height:  ctx.BlockHeight(),
+		TxArray: []TxOutItem{action},
+	}
+	c.Assert(keeper.SetTxOut(ctx, txOut), IsNil)
+
+	res, err := handler.handle(ctx, observed, inTxID)
+	c.Assert(err, IsNil)
+	c.Assert(res, NotNil)
+
+	stored, err := keeper.GetTxOut(ctx, txOut.Height)
+	c.Assert(err, IsNil)
+	c.Assert(stored.TxArray, HasLen, 1)
+	c.Assert(stored.TxArray[0].OutHash.Equals(outTxID), Equals, true)
+}
+
 func (s *HandlerCommonOutboundSuite) TestZecOutTxAddressesNormalization(c *C) {
 	c.Assert(zec.InitZec(), IsNil)
 
@@ -184,7 +243,7 @@ func (s *HandlerCommonOutboundSuite) TestZecOutTxAddressesNormalization(c *C) {
 		}
 		c.Assert(keeper.SetTxOut(ctx, txOut), IsNil)
 
-		res, err := handler.handleV127(ctx, observed, inTxID)
+		res, err := handler.handle(ctx, observed, inTxID)
 		c.Assert(err, IsNil)
 		c.Assert(res, NotNil)
 

@@ -88,6 +88,8 @@ func (p *parser) parse() (mem Memo, err error) {
 		return p.ParseBondMemo()
 	case TxUnbond:
 		return p.ParseUnbondMemo()
+	case TxRebond:
+		return p.ParseRebondMemo()
 	case TxYggdrasilFund:
 		return p.ParseYggdrasilFundMemo()
 	case TxYggdrasilReturn:

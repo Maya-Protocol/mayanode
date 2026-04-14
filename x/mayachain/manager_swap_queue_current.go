@@ -12,8 +12,6 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-const PreferredAssetSwapMemoPrefix = "MAYA-PREFERRED-ASSET"
-
 // SwapQueueVCUR is going to manage the swaps queue
 type SwapQueueVCUR struct {
 	k keeper.Keeper
@@ -375,14 +373,30 @@ func (vm *SwapQueueVCUR) scoreMsgs(ctx cosmos.Context, items swapItems, synthVir
 		if nonBaseAsset.IsSyntheticAsset() {
 			virtualDepthMult = synthVirtualDepthMult
 		}
-		vm.getLiquidityFeeAndSlip(ctx, pool, item.msg.Tx.Coins[0], &items[i], virtualDepthMult, mgr)
+		// For streaming swaps, score by next sub-swap size instead of full deposit
+		sourceCoin := item.msg.Tx.Coins[0]
+		if item.msg.IsStreaming() {
+			swp := item.msg.GetStreamingSwap()
+			if vm.k.StreamingSwapExists(ctx, item.msg.Tx.ID) {
+				var err error
+				swp, err = vm.k.GetStreamingSwap(ctx, item.msg.Tx.ID)
+				if err != nil {
+					ctx.Logger().Error("fail to fetch streaming swap for scoring", "error", err)
+				}
+			}
+			remaining := swp.Quantity - swp.Count
+			if remaining > 0 {
+				sourceCoin = common.NewCoin(sourceCoin.Asset, sourceCoin.Amount.QuoUint64(remaining))
+			}
+		}
+		vm.getLiquidityFeeAndSlip(ctx, pool, sourceCoin, &items[i], virtualDepthMult, mgr)
 
 		if sourceAsset.IsBase() || targetAsset.IsBase() {
 			// single swap , stop here
 			continue
 		}
 		// double swap , thus need to convert source coin to RUNE and calculate fee and slip again
-		runeCoin := common.NewCoin(common.BaseAsset(), pool.AssetValueInRune(item.msg.Tx.Coins[0].Amount))
+		runeCoin := common.NewCoin(common.BaseAsset(), pool.AssetValueInRune(sourceCoin.Amount))
 		nonBaseAsset = targetAsset
 		pool = pools[nonBaseAsset]
 		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceCacao.IsZero() || pool.BalanceAsset.IsZero() {

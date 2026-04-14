@@ -4,7 +4,7 @@
 
 #
 # Build
-FROM registry.gitlab.com/mayachain/mayanode:builder-v8@sha256:9d39b645cda9368857c8ca0845396b5dd5f01a548ab3df9f396f34cb9687d36e AS build
+FROM registry.gitlab.com/mayachain/mayanode:builder-v9@sha256:7ce6f582a545c1606899543fa66c15424c093b0a1f314fe4def0684cda2fef32 AS build
 
 # Static library linking - libraries compiled into binary
 ENV CGO_ENABLED=1

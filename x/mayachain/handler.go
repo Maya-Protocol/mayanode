@@ -121,6 +121,8 @@ func NewInternalHandler(mgr Manager) cosmos.Handler {
 func getInternalHandlerMapping(mgr Manager) map[string]MsgHandler {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")):
+		return getInternalHandlerMappingV129(mgr)
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return getInternalHandlerMappingV123(mgr)
 	case version.GTE(semver.MustParse("1.118.0")):
@@ -130,7 +132,7 @@ func getInternalHandlerMapping(mgr Manager) map[string]MsgHandler {
 	}
 }
 
-func getInternalHandlerMappingV123(mgr Manager) map[string]MsgHandler {
+func getInternalHandlerMappingV129(mgr Manager) map[string]MsgHandler {
 	// New arch handlers
 	m := make(map[string]MsgHandler)
 	m[MsgOutboundTx{}.Type()] = NewOutboundTxHandler(mgr)
@@ -139,6 +141,7 @@ func getInternalHandlerMappingV123(mgr Manager) map[string]MsgHandler {
 	m[MsgReserveContributor{}.Type()] = NewReserveContributorHandler(mgr)
 	m[MsgBond{}.Type()] = NewBondHandler(mgr)
 	m[MsgUnBond{}.Type()] = NewUnBondHandler(mgr)
+	m[MsgReBond{}.Type()] = NewReBondHandler(mgr)
 	m[MsgLeave{}.Type()] = NewLeaveHandler(mgr)
 	m[MsgDonate{}.Type()] = NewDonateHandler(mgr)
 	m[MsgWithdrawLiquidity{}.Type()] = NewWithdrawLiquidityHandler(mgr)
@@ -235,6 +238,10 @@ func getMsgUnbondFromMemo(memo UnbondMemo, tx ObservedTx, signer cosmos.AccAddre
 	return NewMsgUnBond(tx.Tx, memo.GetAccAddress(), tx.Tx.FromAddress, memo.BondProviderAddress, signer, memo.Asset, memo.Units), nil
 }
 
+func getMsgRebondFromMemo(memo RebondMemo, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
+	return NewMsgReBond(tx.Tx, memo.GetNodeAddress(), memo.GetNewProviderAddress(), signer, memo.Asset, memo.Units), nil
+}
+
 func getMsgManageMAYANameFromMemo(memo ManageMAYANameMemo, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
 	if len(tx.Tx.Coins) == 0 {
 		return nil, fmt.Errorf("transaction must have rune in it")
@@ -248,6 +255,8 @@ func getMsgForgiveSlashFromMemo(memo ForgiveSlashMemo, tx ObservedTx, signer cos
 
 func processOneTxIn(ctx cosmos.Context, version semver.Version, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")): // rebond
+		return processOneTxInV129(ctx, keeper, tx, signer)
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return processOneTxInV123(ctx, keeper, tx, signer)
 	case version.GTE(semver.MustParse("1.118.0")):
@@ -258,7 +267,7 @@ func processOneTxIn(ctx cosmos.Context, version semver.Version, keeper keeper.Ke
 	return nil, errBadVersion
 }
 
-func processOneTxInV123(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
+func processOneTxInV129(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
 	if len(tx.Tx.Coins) != 1 {
 		return nil, cosmos.ErrInvalidCoins("only send 1 coins per message")
 	}
@@ -295,6 +304,8 @@ func processOneTxInV123(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx,
 		newMsg, err = getMsgBondFromMemo(m, tx, signer)
 	case UnbondMemo:
 		newMsg, err = getMsgUnbondFromMemo(m, tx, signer)
+	case RebondMemo:
+		newMsg, err = getMsgRebondFromMemo(m, tx, signer)
 	case RagnarokMemo:
 		newMsg, err = getMsgRagnarokFromMemo(m, tx, signer)
 	case LeaveMemo:

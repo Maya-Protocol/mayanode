@@ -91,7 +91,7 @@ func NewSigner(cfg config.BifrostSignerConfiguration,
 		log.Info().Msg("Waiting for node account to be registered...")
 	}
 	for _, item := range na.GetSignerMembership() {
-		pubkeyMgr.AddPubKey(item, true, common.SigningAlgoSecp256k1)
+		pubkeyMgr.AddPubKey(item, common.EmptyPubKey, true)
 	}
 	if na.PubKeySet.Secp256k1.IsEmpty() {
 		return nil, fmt.Errorf("unable to find pubkey for this node account. exiting... ")
@@ -395,14 +395,12 @@ func (s *Signer) processKeygenBlock(keygenBlock ttypes.KeygenBlock) {
 		}
 
 		// monitor the new pubkey and any new members
+		// Add as grouped entry with both secp256k1 and ed25519 pubkeys
 		if !pubKey.Secp256k1.IsEmpty() {
-			s.pubkeyMgr.AddPubKey(pubKey.Secp256k1, true, common.SigningAlgoSecp256k1)
-		}
-		if !pubKey.Ed25519.IsEmpty() {
-			s.pubkeyMgr.AddPubKey(pubKey.Ed25519, true, common.SigningAlgoEd25519)
+			s.pubkeyMgr.AddPubKey(pubKey.Secp256k1, pubKey.Ed25519, true)
 		}
 		for _, pk := range keygenReq.GetMembers() {
-			s.pubkeyMgr.AddPubKey(pk, false, common.SigningAlgoSecp256k1)
+			s.pubkeyMgr.AddPubKey(pk, common.EmptyPubKey, false)
 		}
 	}
 }
@@ -730,7 +728,15 @@ func (s *Signer) handleYggReturn(height int64, tx types.TxOutItem) (types.TxOutI
 	// it is important to set the memo field to `yggdrasil-` , thus chain client can use it to decide leave some gas coin behind to pay the fees
 	tx.Memo = mayachain.NewYggdrasilReturn(height).String()
 	var acct common.Account
-	acct, err = chain.GetAccount(tx.VaultPubKey, nil)
+	// For ed25519 chains (e.g., ADA), use VaultPubKeyEddsa for address derivation.
+	pk := tx.VaultPubKey
+	if tx.Chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
+		if tx.VaultPubKeyEddsa.IsEmpty() {
+			return tx, fmt.Errorf("missing ed25519 vault pubkey for %s", tx.Chain.String())
+		}
+		pk = tx.VaultPubKeyEddsa
+	}
+	acct, err = chain.GetAccount(pk, nil)
 	if err != nil {
 		return tx, fmt.Errorf("fail to get chain account info: %w", err)
 	}

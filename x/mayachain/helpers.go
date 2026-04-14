@@ -354,6 +354,8 @@ func refundBond(
 ) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")):
+		return refundBondV129(ctx, tx, acc, asset, units, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.109.0")):
 		return refundBondV109(ctx, tx, acc, asset, units, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.108.0")):
@@ -369,7 +371,7 @@ func refundBond(
 	}
 }
 
-func refundBondV109(
+func refundBondV129(
 	ctx cosmos.Context,
 	tx common.Tx,
 	acc cosmos.AccAddress,
@@ -433,7 +435,11 @@ func refundBondV109(
 	}
 
 	if slashedAmount.LT(slashRune) {
-		ctx.Logger().Error("slashed amount is less than slash rune", "slashed amount", slashedAmount, "slash rune", slashRune)
+		// slashedAmount can legitimately be less than slashRune when:
+		// - CACAO pool bonders are present and CACAOPoolBondWeight < 10000
+		//   (their slashed value is counted at weighted rate)
+		// - Pool balance/unit ratios differ from the target slash proportion
+		ctx.Logger().Debug("slashed amount is less than slash rune", "slashed_amount", slashedAmount, "slash_rune", slashRune)
 	}
 
 	provider := bp.Get(acc)
@@ -449,34 +455,25 @@ func refundBondV109(
 		assets = liquidityPools
 	}
 
+	didUnbond := false
+
 	if !provider.IsEmpty() && !nodeBond.IsZero() {
-		var totalLPBonded cosmos.Uint
 		var lps types.LiquidityProviders
 		lps, err = mgr.Keeper().GetLiquidityProviderByAssets(ctx, assets, common.Address(acc.String()))
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider %s, %s", acc, asset))
 		}
-		totalWithdrawnBondInCacao := cosmos.ZeroUint()
+
 		for _, lp := range lps {
 			withdrawUnits := units
-			if withdrawUnits.IsZero() || withdrawUnits.GT(lp.Units) {
+			if withdrawUnits.IsZero() || withdrawUnits.GT(lp.GetUnitsBondedToNode(nodeAcc.NodeAddress)) {
 				withdrawUnits = lp.GetUnitsBondedToNode(nodeAcc.NodeAddress)
 			}
 
-			var withdrawnBondInCacao cosmos.Uint
-			withdrawnBondInCacao, err = calcLiquidityInCacao(ctx, mgr, lp.Asset, withdrawUnits)
-			if err != nil {
-				return fmt.Errorf("fail to calc liquidity in CACAO: %w", err)
-			}
-
-			totalWithdrawnBondInCacao = totalWithdrawnBondInCacao.Add(withdrawnBondInCacao)
-			// get total lp bonded value before unbonding lp
-			totalLPBonded, err = mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(acc.String()), nodeAcc.NodeAddress)
-			if err != nil {
-				return fmt.Errorf("fail to calc lp liquidity bond: %w", err)
-			}
-
 			lp.Unbond(nodeAcc.NodeAddress, withdrawUnits)
+			if !withdrawUnits.IsZero() {
+				didUnbond = true
+			}
 
 			mgr.Keeper().SetLiquidityProvider(ctx, lp)
 
@@ -491,18 +488,64 @@ func refundBondV109(
 			}
 		}
 
-		if !totalWithdrawnBondInCacao.IsZero() {
-			// If we are unbonding all of the units, remove the bond provider
-			if totalLPBonded.Equal(totalWithdrawnBondInCacao) {
-				bp.Unbond(provider.BondAddress)
-			}
-		}
-
 		// calculate rewards for bond provider and payout
 		if provider.HasRewards() {
 			err = payBondProviderReward(ctx, mgr, provider, bp)
 			if err != nil {
 				return fmt.Errorf("fail to pay bond provider reward: %w", err)
+			}
+		}
+	}
+
+	// Handle CACAO pool units unbonding.
+	// This is outside the nodeBond.IsZero() guard because CACAO pool bonds may have
+	// zero weighted value (when bondWeight=0) yet still have real units bonded.
+	if !provider.IsEmpty() && (asset.Equals(common.BaseNative) || asset.IsEmpty()) {
+		var cp CACAOProvider
+		cp, err = mgr.Keeper().GetCACAOProvider(ctx, acc)
+		if err != nil {
+			return fmt.Errorf("fail to get cacao provider: %w", err)
+		}
+
+		if !cp.IsEmpty() {
+			totalCACAOBonded := cp.GetUnitsBondedToNode(nodeAcc.NodeAddress)
+			if !totalCACAOBonded.IsZero() {
+				var withdrawUnits cosmos.Uint
+				if units.IsZero() {
+					withdrawUnits = totalCACAOBonded
+				} else {
+					withdrawUnits = cosmos.MinUint(units, totalCACAOBonded)
+				}
+
+				if !withdrawUnits.IsZero() {
+					cp.Unbond(nodeAcc.NodeAddress, withdrawUnits)
+					mgr.Keeper().SetCACAOProvider(ctx, cp)
+
+					didUnbond = true
+
+					// Emit unbond event
+					unbondEvent := NewEventBondV105(common.BaseNative, withdrawUnits, BondReturned, tx)
+					if err = mgr.EventMgr().EmitEvent(ctx, unbondEvent); err != nil {
+						ctx.Logger().Error("fail to emit cacao unbond event", "error", err)
+					}
+				}
+			}
+		}
+	}
+
+	if didUnbond {
+		var remainingBond cosmos.Uint
+		remainingBond, err = mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(acc.String()), nodeAcc.NodeAddress)
+		if err != nil {
+			ctx.Logger().Error("fail to calc remaining lp liquidity bond for provider cleanup", "error", err)
+		} else if remainingBond.IsZero() {
+			// CalcLPLiquidityBond applies bondWeight to CACAO pool bonds.
+			// When bondWeight=0, CACAO-only providers show zero bond but may still
+			// have real units bonded — don't unbond them from BondProviders.
+			cp, cpErr := mgr.Keeper().GetCACAOProvider(ctx, acc)
+			if cpErr != nil || cp.IsEmpty() || cp.GetUnitsBondedToNode(nodeAcc.NodeAddress).IsZero() {
+				bp.Unbond(provider.BondAddress)
+				bp.Remove(provider.BondAddress)
 			}
 		}
 	}

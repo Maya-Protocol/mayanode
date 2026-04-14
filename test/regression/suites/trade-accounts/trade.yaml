@@ -181,7 +181,7 @@ asserts:
 type: check
 endpoint: http://localhost:1317/mayachain/inbound_addresses
 asserts:
-  - .[]|select(.chain == "BTC").outbound_fee == "${OUT_FEE=14000}"
+  - .[]|select(.chain == "BTC").outbound_fee == "${OUT_FEE=10500}"
 ---
 type: tx-deposit
 signer: {{ addr_maya_fox }}
@@ -225,7 +225,7 @@ endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
   - length == 1
   - .[0].in_hash == "{{ native_txid -1 }}"
-  - .[0].coin.amount == "${OUT_AMOUNT=6465717}"
+  - .[0].coin.amount == "${OUT_AMOUNT=6469217}"
   - ${WITHDRAW_AMOUNT} - ${OUT_FEE} == ${OUT_AMOUNT}
 ---
 type: tx-observed-out
@@ -262,7 +262,7 @@ asserts:
 type: check
 endpoint: http://localhost:1317/mayachain/inbound_addresses
 asserts:
-  - .[]|select(.chain == "BTC").outbound_fee == "${OUT_FEE=13999}"
+  - .[]|select(.chain == "BTC").outbound_fee == "${OUT_FEE=10500}"
 ---
 type: tx-deposit
 signer: {{ addr_maya_fox }}
@@ -306,7 +306,7 @@ endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
   - .|length == 1
   - .[0]|.in_hash == "{{ native_txid -1 }}"
-  - ${NEW_REMAINING_UNITS} - ${OUT_FEE} == ${OUT_AMOUNT=2986001}
+  - ${NEW_REMAINING_UNITS} - ${OUT_FEE} == ${OUT_AMOUNT=2989500}
   - .[0].coin.amount == "${OUT_AMOUNT}"
 ---
 type: tx-observed-out

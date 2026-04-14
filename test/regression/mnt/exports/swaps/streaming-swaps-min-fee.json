@@ -186,7 +186,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "20007075136346",
+              "amount": "20011676505460",
               "denom": "cacao"
             }
           ]
@@ -213,7 +213,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500010129781020",
+              "amount": "3500005528411906",
               "denom": "cacao"
             }
           ]
@@ -491,21 +491,21 @@
       "observed_tx_out_voters": null,
       "outbound_fee_spent_cacao": [
         {
-          "amount": "110079500",
+          "amount": "110102600",
           "asset": "DASH.DASH"
         },
         {
-          "amount": "10475945190",
+          "amount": "10482951134",
           "asset": "ETH.ETH"
         }
       ],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "4405127935",
+          "amount": "1003304192580",
           "asset": "DASH.DASH"
         },
         {
-          "amount": "13987647671",
+          "amount": "1010494242956",
           "asset": "ETH.ETH"
         }
       ],
@@ -524,8 +524,8 @@
         {
           "LP_units": "10000000000000",
           "asset": "DASH.DASH",
-          "balance_asset": "953225886",
-          "balance_cacao": "10493283023719",
+          "balance_asset": "953125886",
+          "balance_cacao": "10494383982174",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -535,8 +535,8 @@
         {
           "LP_units": "10000000000000",
           "asset": "ETH.ETH",
-          "balance_asset": "956543062",
-          "balance_cacao": "10459173441754",
+          "balance_asset": "956223062",
+          "balance_cacao": "10462673852413",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -601,7 +601,7 @@
               "decimals": "8"
             },
             {
-              "amount": "956543062",
+              "amount": "956223062",
               "asset": "ETH.ETH",
               "decimals": "8"
             },
@@ -611,7 +611,7 @@
               "decimals": "8"
             },
             {
-              "amount": "953225886",
+              "amount": "953125886",
               "asset": "DASH.DASH",
               "decimals": "8"
             }

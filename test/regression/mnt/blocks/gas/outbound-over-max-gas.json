@@ -69,7 +69,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "FBF1957733A7C08831072116BD02022FA353BD593A240DF42C0E7A825A1652E7",
+      "app_hash": "2D2F50FD71ACB594FDE5798523AEEB9F1CC7D28AE360EA1C5B8F73FDEF8E900C",
       "last_results_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -94,23 +94,23 @@
         "type": "swap"
       },
       {
-        "coins": "7531200 ETH.USDX-0X9999999999999999999999999999999999999999",
-        "pool_deduct": "127988911",
+        "coins": "5648400 ETH.USDX-0X9999999999999999999999999999999999999999",
+        "pool_deduct": "95993603",
         "tx_id": "391FD0F90018AC476F090069EDF79C00C79B2732108571AF889A6FB1A2870F7C",
         "type": "fee"
       },
       {
-        "amount": "127988911cacao",
+        "amount": "95993603cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "127988911cacao",
+        "amount": "95993603cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "127988911cacao",
+        "amount": "95993603cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -121,7 +121,7 @@
       },
       {
         "chain": "ETH",
-        "coin_amount": "5851843800",
+        "coin_amount": "5853726600",
         "coin_asset": "ETH.USDX-0X9999999999999999999999999999999999999999",
         "coin_decimals": "0",
         "gas_rate": "120",
@@ -425,11 +425,11 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "5B3665D6493D244C8DBF420905D1871EF32DEC4C0E300B0F224289CC37F819A5",
+      "data_hash": "7A7A2FA6A008AA9E0FB2AD0306F86494584DBEAA501EDC8875756FC001EE207D",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "E649DCCB3DFE19E81A86AD0193EEA55C52156BB2CF06330F4D7C9BC58AC23532",
+      "app_hash": "F21B234C38338E955459C83E8D837D5E1DEC7B9D52A8822159E610341ACC3CFE",
       "last_results_hash": "E0EAF19C85CCD3A144820D1595FEAF410AB2E19C128DEF714306A64EE2D900CE",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -470,7 +470,7 @@
     ],
     "txs": [
       {
-        "hash": "D8B3B82B558C4743F13885237F9BCBE32B388763BF22D6FC97A412BC0494CDCB",
+        "hash": "B4811989FF27213ACE5993CD114150F14A0C266207E5E81786461832CC5D339A",
         "tx": {
           "auth_info": {
             "fee": {
@@ -517,7 +517,7 @@
                       "chain": "ETH",
                       "coins": [
                         {
-                          "amount": "5851843800",
+                          "amount": "5853726600",
                           "asset": "ETH.USDX-0X9999999999999999999999999999999999999999",
                           "decimals": "8"
                         }
@@ -542,15 +542,15 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "Bb5986Y8zXypXqnGScqqQ/YBFRtKrTS3ByyW6hcR+2U+ZxXvs8dfVvQ2LJRDaBt0mjBBdz6E0IjAt1N+HggxUg=="
+            "+/NbkdJRCXaLyAB7qO2zT7Yco7VftC3OPKQw/qBlcepSMCXyHML8vk/rKW/7z8MK+NXy3iLvb0T0rdHd7CRKQw=="
           ]
         },
         "result": {
           "code": 0,
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
-          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"391FD0F90018AC476F090069EDF79C00C79B2732108571AF889A6FB1A2870F7C\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"ETH\"},{\"key\":\"from\",\"value\":\"0xd58610f89265a2fb637ac40edf59141ff873b266\"},{\"key\":\"to\",\"value\":\"0x1b03d088612a00df0049634e9cc8684d622cada2\"},{\"key\":\"coin\",\"value\":\"5851843800 ETH.USDX-0X9999999999999999999999999999999999999999\"},{\"key\":\"memo\",\"value\":\"OUT:391FD0F90018AC476F090069EDF79C00C79B2732108571AF889A6FB1A2870F7C\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"391FD0F90018AC476F090069EDF79C00C79B2732108571AF889A6FB1A2870F7C\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"ETH\"},{\"key\":\"from\",\"value\":\"0xd58610f89265a2fb637ac40edf59141ff873b266\"},{\"key\":\"to\",\"value\":\"0x1b03d088612a00df0049634e9cc8684d622cada2\"},{\"key\":\"coin\",\"value\":\"5853726600 ETH.USDX-0X9999999999999999999999999999999999999999\"},{\"key\":\"memo\",\"value\":\"OUT:391FD0F90018AC476F090069EDF79C00C79B2732108571AF889A6FB1A2870F7C\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "284207",
+          "gas_used": "284198",
           "events": [
             {
               "fee": "",
@@ -562,7 +562,7 @@
               "type": "tx"
             },
             {
-              "signature": "Bb5986Y8zXypXqnGScqqQ/YBFRtKrTS3ByyW6hcR+2U+ZxXvs8dfVvQ2LJRDaBt0mjBBdz6E0IjAt1N+HggxUg==",
+              "signature": "+/NbkdJRCXaLyAB7qO2zT7Yco7VftC3OPKQw/qBlcepSMCXyHML8vk/rKW/7z8MK+NXy3iLvb0T0rdHd7CRKQw==",
               "type": "tx"
             },
             {
@@ -571,7 +571,7 @@
             },
             {
               "chain": "ETH",
-              "coin": "5851843800 ETH.USDX-0X9999999999999999999999999999999999999999",
+              "coin": "5853726600 ETH.USDX-0X9999999999999999999999999999999999999999",
               "from": "0xd58610f89265a2fb637ac40edf59141ff873b266",
               "id": "0000000000000000000000000000000000000000000000000000000000000001",
               "in_tx_id": "391FD0F90018AC476F090069EDF79C00C79B2732108571AF889A6FB1A2870F7C",
@@ -612,8 +612,8 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "4CCCE58BA3A9E0021DC9C601FE5A5A55FBE1263D3B359E9C7E3794F4E143A01A",
-      "last_results_hash": "3D81F910716472DB08D98D6D691927A47EBA890DA29797D9C9C511FEE3C3CB8E",
+      "app_hash": "6F273EBA48000C0DAF4453AB293A3D14E7F16F7A5E26D2E44478BE62BB34A277",
+      "last_results_hash": "CFEA38E4F065CB8D6A6A9E143D13BD85FA3353907F0648BF4D5D29DFF631C78D",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -622,11 +622,11 @@
       {
         "chain": "MAYA",
         "coin": "1500000000000 MAYA.CACAO",
-        "emit_asset": "23536666600 ETH.USDX-0X9999999999999999999999999999999999999999",
+        "emit_asset": "23536193900 ETH.USDX-0X9999999999999999999999999999999999999999",
         "from": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
         "id": "6DBAC39D0400A1FEB28C24AF56C052DB12B578E3020CA28E684D259727C9E918",
-        "liquidity_fee": "23350155123",
-        "liquidity_fee_in_cacao": "374994066089",
+        "liquidity_fee": "23349192095",
+        "liquidity_fee_in_cacao": "374994034469",
         "memo": "=:ETH.USDX-0X9999999999999999999999999999999999999999:0x1b03d088612a00df0049634e9cc8684d622cada2",
         "pool": "ETH.USDX-0X9999999999999999999999999999999999999999",
         "streaming_swap_count": "1",
@@ -637,23 +637,23 @@
         "type": "swap"
       },
       {
-        "coins": "3316600 ETH.USDX-0X9999999999999999999999999999999999999999",
-        "pool_deduct": "141465197",
+        "coins": "2491500 ETH.USDX-0X9999999999999999999999999999999999999999",
+        "pool_deduct": "106276138",
         "tx_id": "6DBAC39D0400A1FEB28C24AF56C052DB12B578E3020CA28E684D259727C9E918",
         "type": "fee"
       },
       {
-        "amount": "141465197cacao",
+        "amount": "106276138cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "141465197cacao",
+        "amount": "106276138cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "141465197cacao",
+        "amount": "106276138cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -664,7 +664,7 @@
       },
       {
         "chain": "ETH",
-        "coin_amount": "23533350000",
+        "coin_amount": "23533702400",
         "coin_asset": "ETH.USDX-0X9999999999999999999999999999999999999999",
         "coin_decimals": "0",
         "gas_rate": "120",
@@ -680,17 +680,17 @@
         "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
       },
       {
-        "amount": "374994066089cacao",
+        "amount": "374994034469cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "374994066089cacao",
+        "amount": "374994034469cacao",
         "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_received"
       },
       {
-        "amount": "374994066089cacao",
+        "amount": "374994034469cacao",
         "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -700,17 +700,17 @@
         "type": "message"
       },
       {
-        "amount": "299995252871cacao",
+        "amount": "299995227575cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "299995252871cacao",
+        "amount": "299995227575cacao",
         "receiver": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "type": "coin_received"
       },
       {
-        "amount": "299995252871cacao",
+        "amount": "299995227575cacao",
         "recipient": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -720,17 +720,17 @@
         "type": "message"
       },
       {
-        "amount": "37499406609cacao",
+        "amount": "37499403447cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "37499406609cacao",
+        "amount": "37499403447cacao",
         "receiver": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
         "type": "coin_received"
       },
       {
-        "amount": "37499406609cacao",
+        "amount": "37499403447cacao",
         "recipient": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -740,17 +740,17 @@
         "type": "message"
       },
       {
-        "amount": "18749703304cacao",
+        "amount": "18749701723cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "18749703304cacao",
+        "amount": "18749701723cacao",
         "receiver": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
         "type": "coin_received"
       },
       {
-        "amount": "18749703304cacao",
+        "amount": "18749701723cacao",
         "recipient": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -760,17 +760,17 @@
         "type": "message"
       },
       {
-        "amount": "3749940661cacao",
+        "amount": "3749940345cacao",
         "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "coin_spent"
       },
       {
-        "amount": "3749940661cacao",
+        "amount": "3749940345cacao",
         "receiver": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
         "type": "coin_received"
       },
       {
-        "amount": "3749940661cacao",
+        "amount": "3749940345cacao",
         "recipient": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
         "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
         "type": "transfer"
@@ -780,8 +780,8 @@
         "type": "message"
       },
       {
-        "ETH.USDX-0X9999999999999999999999999999999999999999": "-374994066089",
-        "bond_reward": "299995252871",
+        "ETH.USDX-0X9999999999999999999999999999999999999999": "-374994034469",
+        "bond_reward": "299995227575",
         "type": "rewards"
       }
     ],
@@ -968,11 +968,11 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "A7B548F34E552EA6AA4033E6870EBD526994C70931F7869E7590C34506E1E09E",
+      "data_hash": "B37B7652D163F1D82BBED881DC20A35821944DD8C43C0EE5BE1B33C0613952B6",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "DAF33344988CE6B4398A30BC6FBFD63D98A75C63ED2DD9478F9D16DB0B2355A4",
+      "app_hash": "1E148151E3BCAA2D543A47AB78C5574B89E9037DE19F15A3646C2532AB192A9B",
       "last_results_hash": "065024EA77FB85953E67838FEAED7D152799F6CFDB3FA78FD95FB73608601C70",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -1013,7 +1013,7 @@
     ],
     "txs": [
       {
-        "hash": "A37B30C56438EA90B9C591C19B68EA405A87D074AB76D3B527E51A391A46E70B",
+        "hash": "66133881272CDA5CACEDE3E3DD2F559076F037B667BE574510077B73FCBD8EF0",
         "tx": {
           "auth_info": {
             "fee": {
@@ -1074,7 +1074,7 @@
                         }
                       ],
                       "id": "0000000000000000000000000000000000000000000000000000000000000002",
-                      "memo": "OUT:D8B3B82B558C4743F13885237F9BCBE32B388763BF22D6FC97A412BC0494CDCB",
+                      "memo": "OUT:B4811989FF27213ACE5993CD114150F14A0C266207E5E81786461832CC5D339A",
                       "to_address": "0x1b03d088612a00df0049634e9cc8684d622cada2"
                     }
                   }
@@ -1085,15 +1085,15 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "5gcd/VUrqu8eVXYL366OzyU7u7QL6LAEm0udAxC+BuIzBFyrJGZhy5Y4VkNRWdPxyl/n/nthLrwpYrDRKVJO+A=="
+            "MPDLblYAq1KqmpLFZaAO4CxfBzumgRkBVJmEGimHkO1A5bWOzWnqEraXFgfpdAnZ2egIhWxRlmZiVUqElqDtGg=="
           ]
         },
         "result": {
           "code": 0,
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
-          "log": "[{\"events\":[{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"33573045375601cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"5526315889cacao\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"33573045375601cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"5526315889cacao\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"},{\"key\":\"sender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"}]},{\"type\":\"security\",\"attributes\":[{\"key\":\"msg\",\"value\":\"missing tx out in=D8B3B82B558C4743F13885237F9BCBE32B388763BF22D6FC97A412BC0494CDCB\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000002\"},{\"key\":\"chain\",\"value\":\"ETH\"},{\"key\":\"from\",\"value\":\"0xd58610f89265a2fb637ac40edf59141ff873b266\"},{\"key\":\"to\",\"value\":\"0x1b03d088612a00df0049634e9cc8684d622cada2\"},{\"key\":\"coin\",\"value\":\"899087100000 ETH.USDX-0X9999999999999999999999999999999999999999\"},{\"key\":\"memo\",\"value\":\"OUT:D8B3B82B558C4743F13885237F9BCBE32B388763BF22D6FC97A412BC0494CDCB\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"STOPFUNDYGGDRASIL\"},{\"key\":\"value\",\"value\":\"5\"},{\"key\":\"key\",\"value\":\"HALTETHCHAIN\"},{\"key\":\"value\",\"value\":\"5\"},{\"key\":\"key\",\"value\":\"STOPFUNDYGGDRASIL\"},{\"key\":\"value\",\"value\":\"5\"},{\"key\":\"key\",\"value\":\"HALTETHCHAIN\"},{\"key\":\"value\",\"value\":\"5\"}]},{\"type\":\"slash\",\"attributes\":[{\"key\":\"pool\",\"value\":\"ETH.USDX-0X9999999999999999999999999999999999999999\"},{\"key\":\"ETH.USDX-0X9999999999999999999999999999999999999999\",\"value\":\"-899087100000\"},{\"key\":\"MAYA.CACAO\",\"value\":\"33573045375601\"},{\"key\":\"pool\",\"value\":\"ETH.ETH\"},{\"key\":\"ETH.ETH\",\"value\":\"-50000001\"},{\"key\":\"MAYA.CACAO\",\"value\":\"5526315889\"}]},{\"type\":\"slash_liquidity\",\"attributes\":[{\"key\":\"bond_address\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"lp_address\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"asset\",\"value\":\"BTC.BTC\"},{\"key\":\"lp_units\",\"value\":\"990889564009\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"33573045375601cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"5526315889cacao\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"33574963950380cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"5526315889cacao\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"33574963950380cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"5526315889cacao\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"},{\"key\":\"sender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"}]},{\"type\":\"security\",\"attributes\":[{\"key\":\"msg\",\"value\":\"missing tx out in=B4811989FF27213ACE5993CD114150F14A0C266207E5E81786461832CC5D339A\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000002\"},{\"key\":\"chain\",\"value\":\"ETH\"},{\"key\":\"from\",\"value\":\"0xd58610f89265a2fb637ac40edf59141ff873b266\"},{\"key\":\"to\",\"value\":\"0x1b03d088612a00df0049634e9cc8684d622cada2\"},{\"key\":\"coin\",\"value\":\"899087100000 ETH.USDX-0X9999999999999999999999999999999999999999\"},{\"key\":\"memo\",\"value\":\"OUT:B4811989FF27213ACE5993CD114150F14A0C266207E5E81786461832CC5D339A\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"STOPFUNDYGGDRASIL\"},{\"key\":\"value\",\"value\":\"5\"},{\"key\":\"key\",\"value\":\"HALTETHCHAIN\"},{\"key\":\"value\",\"value\":\"5\"},{\"key\":\"key\",\"value\":\"STOPFUNDYGGDRASIL\"},{\"key\":\"value\",\"value\":\"5\"},{\"key\":\"key\",\"value\":\"HALTETHCHAIN\"},{\"key\":\"value\",\"value\":\"5\"}]},{\"type\":\"slash\",\"attributes\":[{\"key\":\"pool\",\"value\":\"ETH.USDX-0X9999999999999999999999999999999999999999\"},{\"key\":\"ETH.USDX-0X9999999999999999999999999999999999999999\",\"value\":\"-899087100000\"},{\"key\":\"MAYA.CACAO\",\"value\":\"33574963950380\"},{\"key\":\"pool\",\"value\":\"ETH.ETH\"},{\"key\":\"ETH.ETH\",\"value\":\"-50000001\"},{\"key\":\"MAYA.CACAO\",\"value\":\"5526315889\"}]},{\"type\":\"slash_liquidity\",\"attributes\":[{\"key\":\"bond_address\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"lp_address\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"asset\",\"value\":\"BTC.BTC\"},{\"key\":\"lp_units\",\"value\":\"990914770004\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"33574963950380cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"5526315889cacao\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "465043",
+          "gas_used": "507287",
           "events": [
             {
               "fee": "",
@@ -1105,7 +1105,7 @@
               "type": "tx"
             },
             {
-              "signature": "5gcd/VUrqu8eVXYL366OzyU7u7QL6LAEm0udAxC+BuIzBFyrJGZhy5Y4VkNRWdPxyl/n/nthLrwpYrDRKVJO+A==",
+              "signature": "MPDLblYAq1KqmpLFZaAO4CxfBzumgRkBVJmEGimHkO1A5bWOzWnqEraXFgfpdAnZ2egIhWxRlmZiVUqElqDtGg==",
               "type": "tx"
             },
             {
@@ -1117,8 +1117,8 @@
               "coin": "899087100000 ETH.USDX-0X9999999999999999999999999999999999999999",
               "from": "0xd58610f89265a2fb637ac40edf59141ff873b266",
               "id": "0000000000000000000000000000000000000000000000000000000000000002",
-              "memo": "OUT:D8B3B82B558C4743F13885237F9BCBE32B388763BF22D6FC97A412BC0494CDCB",
-              "msg": "missing tx out in=D8B3B82B558C4743F13885237F9BCBE32B388763BF22D6FC97A412BC0494CDCB",
+              "memo": "OUT:B4811989FF27213ACE5993CD114150F14A0C266207E5E81786461832CC5D339A",
+              "msg": "missing tx out in=B4811989FF27213ACE5993CD114150F14A0C266207E5E81786461832CC5D339A",
               "to": "0x1b03d088612a00df0049634e9cc8684d622cada2",
               "type": "security"
             },
@@ -1146,21 +1146,21 @@
               "asset": "BTC.BTC",
               "bond_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
               "lp_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
-              "lp_units": "990889564009",
+              "lp_units": "990914770004",
               "type": "slash_liquidity"
             },
             {
-              "amount": "33573045375601cacao",
+              "amount": "33574963950380cacao",
               "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
               "type": "coin_spent"
             },
             {
-              "amount": "33573045375601cacao",
+              "amount": "33574963950380cacao",
               "receiver": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
               "type": "coin_received"
             },
             {
-              "amount": "33573045375601cacao",
+              "amount": "33574963950380cacao",
               "recipient": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
               "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
               "type": "transfer"
@@ -1171,7 +1171,7 @@
             },
             {
               "ETH.USDX-0X9999999999999999999999999999999999999999": "-899087100000",
-              "MAYA.CACAO": "33573045375601",
+              "MAYA.CACAO": "33574963950380",
               "pool": "ETH.USDX-0X9999999999999999999999999999999999999999",
               "type": "slash"
             },

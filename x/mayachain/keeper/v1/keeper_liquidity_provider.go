@@ -7,6 +7,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper/types"
 )
 
@@ -122,6 +123,8 @@ func (k KVStore) GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.
 func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
 	version := k.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.129.0")):
+		return k.calcLPLiquidityBondV129(ctx, bondAddr, nodeAddr)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return k.calcLPLiquidityBondV105(ctx, bondAddr, nodeAddr)
 	default:
@@ -129,7 +132,8 @@ func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address
 	}
 }
 
-func (k KVStore) calcLPLiquidityBondV105(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
+func (k KVStore) calcLPLiquidityBondV129(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
+	// Calculate LP liquidity bond
 	liquidity := cosmos.ZeroUint()
 	lps, err := k.GetLiquidityProviderByAssets(ctx, GetLiquidityPools(k.GetVersion()), bondAddr)
 	if err != nil {
@@ -159,6 +163,49 @@ func (k KVStore) calcLPLiquidityBondV105(ctx cosmos.Context, bondAddr common.Add
 		liquidity = liquidity.Add(common.GetSafeShare(units, pool.LPUnits, pool.BalanceCacao))
 		liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(units, pool.LPUnits, pool.BalanceAsset)))
 	}
+
+	// Calculate CACAO pool bond (only if bondAddr is not empty)
+	if bondAddr.IsEmpty() {
+		return liquidity, nil
+	}
+
+	acc, err := bondAddr.AccAddress()
+	if err != nil {
+		return cosmos.ZeroUint(), err
+	}
+
+	cp, err := k.GetCACAOProvider(ctx, acc)
+	if err != nil {
+		return cosmos.ZeroUint(), err
+	}
+
+	if !cp.IsEmpty() {
+		// Get units bonded to this node
+		bondedUnits := cp.GetUnitsBondedToNode(nodeAddr)
+		if !bondedUnits.IsZero() {
+			// Get the CACAO pool
+			cacaoPool, err := k.GetCACAOPool(ctx)
+			if err != nil {
+				return cosmos.ZeroUint(), err
+			}
+
+			// Calculate the CACAO value of the bonded units
+			cacaoPoolBalance := k.GetRuneBalanceOfModule(ctx, CACAOPoolName)
+			cacaoValue := common.GetSafeShare(bondedUnits, cacaoPool.TotalUnits(), cacaoPoolBalance)
+
+			// Apply bond weight (basis points: 10000 = 100%)
+			bondWeight := k.GetConfigInt64(ctx, constants.CACAOPoolBondWeight)
+			if bondWeight < 0 {
+				bondWeight = 0
+			}
+			if bondWeight > 10000 {
+				bondWeight = 10000
+			}
+			adjustedValue := cacaoValue.MulUint64(uint64(bondWeight)).QuoUint64(10000)
+			liquidity = liquidity.Add(adjustedValue)
+		}
+	}
+
 	return liquidity, nil
 }
 
@@ -195,6 +242,38 @@ func (k KVStore) GetLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address,
 		liquidity = liquidity.Add(common.GetSafeShare(units, pool.LPUnits, pool.BalanceCacao))
 		liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(units, pool.LPUnits, pool.BalanceAsset)))
 	}
+
+	// Include CACAO pool bond value (consistent with CalcLPLiquidityBond)
+	if !bondAddr.IsEmpty() {
+		acc, err := bondAddr.AccAddress()
+		if err != nil {
+			return cosmos.ZeroUint(), nil, fmt.Errorf("fail to get bond address: %w", err)
+		}
+		cp, err := k.GetCACAOProvider(ctx, acc)
+		if err != nil {
+			return cosmos.ZeroUint(), nil, fmt.Errorf("fail to get cacao provider: %w", err)
+		}
+		if !cp.IsEmpty() {
+			bondedUnits := cp.GetUnitsBondedToNode(nodeAddr)
+			if !bondedUnits.IsZero() {
+				cacaoPool, err := k.GetCACAOPool(ctx)
+				if err != nil {
+					return cosmos.ZeroUint(), nil, fmt.Errorf("fail to get cacao pool: %w", err)
+				}
+				cacaoPoolBalance := k.GetRuneBalanceOfModule(ctx, CACAOPoolName)
+				cacaoValue := common.GetSafeShare(bondedUnits, cacaoPool.TotalUnits(), cacaoPoolBalance)
+				bondWeight := k.GetConfigInt64(ctx, constants.CACAOPoolBondWeight)
+				if bondWeight < 0 {
+					bondWeight = 0
+				}
+				if bondWeight > 10000 {
+					bondWeight = 10000
+				}
+				liquidity = liquidity.Add(cacaoValue.MulUint64(uint64(bondWeight)).QuoUint64(10000))
+			}
+		}
+	}
+
 	return liquidity, bondedLPs, nil
 }
 

@@ -104,6 +104,15 @@ func (s AssetSuite) TestAsset(c *C) {
 	asset, err = NewAssetWithShortCodes(semver.MustParse("0.0.0"), "BTC.BTC")
 	c.Assert(err, IsNil)
 	c.Check(asset.String(), Equals, "BTC.BTC")
+
+	asset, err = NewAssetWithShortCodes(semver.MustParse("1.999.0"), "aa")
+	c.Assert(err, IsNil)
+	c.Check(asset.String(), Equals, "ADA.ADA")
+
+	// "aa" should not resolve to ADA.ADA on older versions
+	asset, err = NewAssetWithShortCodes(semver.MustParse("1.125.0"), "aa")
+	c.Assert(err, IsNil)
+	c.Check(asset.Equals(ADAAsset), Equals, false)
 }
 
 func (s AssetSuite) TestAssetWithVersion(c *C) {

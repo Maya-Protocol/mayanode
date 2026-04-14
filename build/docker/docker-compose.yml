@@ -21,6 +21,7 @@ volumes:
   seqdata:
   config:
   tokenbridge-data:
+  cardano-data:
 
 ########################################################################################
 # Services
@@ -72,6 +73,7 @@ services:
       THOR_GRPC_HOST: ${THOR_GRPC_HOST:-thorchain:9090}
       THOR_GRPC_TLS: false
       KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
+      ADA_HOST: ${ADA_HOST:-http://cardano:3631}
     entrypoint: /bin/bash
     command:
       - --init-file
@@ -154,6 +156,7 @@ services:
       KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
       KUJI_GRPC_HOST: ${KUJI_GRPC_HOST:-kuji:9090}
       KUJI_GRPC_TLS: false
+      ADA_HOST: ${ADA_HOST:-http://cardano:3631}
       THOR_API: thorchain:1317
       THOR_HOST: ${THOR_HOST:-http://thorchain:26657}
       THOR_GRPC_HOST: ${THOR_GRPC_HOST:-thorchain:9090}
@@ -176,6 +179,8 @@ services:
       BIFROST_CHAINS_ARB_SOLVENCY_BLOCKS: 2
       # so we can read the asgard noop for btc pool
       BIFROST_CHAINS_BTC_BLOCK_SCANNER_START_BLOCK_HEIGHT: 1
+      # scan from genesis to avoid missing early inbound txs
+      ADA_START_BLOCK_HEIGHT: 1
       # Enable InstantSend
       BIFROST_CHAINS_DASH_INSTANT_SEND_ENABLED: "true"
       BIFROST_CHAINS_DASH_INSTANT_SEND_USD_THRESHOLD: 100 # IS threshold $100
@@ -427,6 +432,28 @@ services:
       - "9092:9090"
       - "31317:1317"
     entrypoint: /mocknet/kuji/init-kuji.sh
+
+  # ------------------------------ cardano ------------------------------
+
+  cardano:
+    container_name: cardano
+    user: "0:0"
+    profiles:
+      - mocknet
+      - mocknet-cluster
+    image: registry.gitlab.com/mayachain/cardano-go:1e03a42e@sha256:998c303ce1785e156788aa738b3f7f335d242f6bdabb766c497981d9a905f307
+    environment:
+      ADA_MASTER_ADDR: ${ADA_MASTER_ADDR:-addr_test1vze3395j26tfwymgtmk4e26gmam7vaq9vyejtj0lkpj70rc20g9xv}
+      RPC_HOST: "0.0.0.0"
+      RPC_PORT: "3631"
+    ports:
+      - "3631:3631"
+      - "3000:3000"
+      - "3001:3001"
+    volumes:
+      - "./mocknet/cardano:/mocknet/cardano"
+      - cardano-data:/data
+    entrypoint: /mocknet/cardano/start-cardano.sh
 
   # ------------------------------ thorchain ------------------------------
 
