@@ -195,7 +195,7 @@ func (pkm *PubKeyManager) AddPubKey(pk, eddsaPk common.PubKey, signer bool) {
 	pkm.rwMutex.Lock()
 	defer pkm.rwMutex.Unlock()
 
-	pkm.logger.Info().
+	pkm.logger.Debug().
 		Str("pk", pk.String()).
 		Str("eddsaPk", eddsaPk.String()).
 		Bool("signer", signer).
@@ -205,7 +205,7 @@ func (pkm *PubKeyManager) AddPubKey(pk, eddsaPk common.PubKey, signer bool) {
 	// Check if entry already exists (by main pubkey)
 	for i, pubkey := range pkm.pubkeys {
 		if pk.Equals(pubkey.PubKey) {
-			pkm.logger.Info().
+			pkm.logger.Debug().
 				Str("pk", pk.String()).
 				Str("existing_eddsa", pubkey.EddsaPubKey.String()).
 				Str("new_eddsa", eddsaPk.String()).
