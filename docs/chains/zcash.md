@@ -416,18 +416,25 @@ smoke tests script and to the test transactions.
 
 ## Docker & Deployment
 
-Zebra releases regularly, so node operators should
-keep their zebrad binaries current. For development/testing we pin
-a forked Zebra image for mocknet and regtest because OP_RETURN
-standardness is required by Maya flows ("zebra fork build with
-OP_RETURN standardness changes"). The docker-compose files in
-`build/docker`, `chain/zec/ts`, and `chain/zec/go` reference
-`registry.gitlab.com/mayachain/devops/node-launcher@sha256:90dfd443b5525510feb756b9240ab9b35bbc768d2694e52e7192b1c2c43f5814`;
-once the upstream PR is merged we will switch those
-development/testing environments back to the official `zfnd/zebra`
-image. Production deployments (mainnet/chaosnet and stagenet) use
-the node-launcher Helm chart in `mayachain/devops/node-launcher`
-(see `zebra-daemon/values.yaml`) for the image tag used there.
+Zebra releases regularly, so node operators should keep their zebrad
+binaries current. All environments — mocknet, the e2e harnesses in
+`chain/zec/{go,js}`, and production — run upstream `zfnd/zebra`
+directly (no Maya fork). Production images come from the node-launcher
+Helm chart (`mayachain/devops/node-launcher` → `zebra-daemon/values.yaml`);
+dev/test docker-compose files pin the tag inline.
+
+Since `chain/zec/src/network.rs` hardcodes regtest NU6.1 activation
+at height 4 and zcash-js hardcodes the NU6.1 branch id
+(`chain/zec/js/src/builder.ts`), the regtest configs must actually
+activate NU6.1 — not skip it. Zebra 4.x enforces ZIP-271 at the
+NU6.1 activation block: the coinbase must pay a declared
+`lockbox_disbursements` entry funded from the NU6 deferred pool. The
+configs in `build/docker/mocknet/zec/start-zebra.sh`,
+`chain/zec/js/regtest-setup.sh`, and `chain/zec/go/docker-regtest-setup.sh`
+therefore add a short NU6 funding stream with a `Deferred` recipient
+(block 3 only, 12/100 numerator) and a matching lockbox disbursement
+at block 4. See the comments in those files.
+
 Cookie auth is disabled in the regtest/mocknet setup so bifrost can
 authenticate via basic auth.
 

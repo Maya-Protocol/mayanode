@@ -23,6 +23,26 @@ NU5 = 2
 NU6 = 3
 "NU6.1" = 4
 
+# Zebra 4.x enforces ZIP-271: the NU6.1 activation block must contain a
+# coinbase output paying out of the NU6 deferred (lockbox) pool. We feed
+# the pool via a NU6 Deferred funding stream on block 3 (the NU6
+# activation block) and disburse the accumulated 75 000 000 zatoshi at
+# NU6.1 activation (block 4). Without this, zebrad rejects block 4 with
+# "missing lockbox disbursements for NU6.1 activation block".
+[[network.testnet_parameters.funding_streams]]
+[network.testnet_parameters.funding_streams.height_range]
+start = 3
+end = 4
+
+[[network.testnet_parameters.funding_streams.recipients]]
+receiver = "Deferred"
+numerator = 12
+addresses = []
+
+[[network.testnet_parameters.lockbox_disbursements]]
+address = "t26ovBdKAJLtrvBsE2QGF4nqBkEuptuPFZz"
+amount = 75000000
+
 [state]
 ephemeral = true
 cache_dir = "${ZEBRA_CACHE_DIR}"

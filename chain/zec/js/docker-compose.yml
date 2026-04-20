@@ -1,8 +1,6 @@
 services:
   zebra-regtest:
-    # image: zfnd/zebra:3.1.0
-    # Replace with zfnd/zebra:x.y.z once OP_RETURN standardness is upstream.
-    image: registry.gitlab.com/mayachain/devops/node-launcher@sha256:90dfd443b5525510feb756b9240ab9b35bbc768d2694e52e7192b1c2c43f5814 # fork with OP_RETURN standardness changes
+    image: zfnd/zebra:4.3.1
     container_name: zebra-regtest-e2e
     ports:
       - "18232:18232" # RPC port for regtest

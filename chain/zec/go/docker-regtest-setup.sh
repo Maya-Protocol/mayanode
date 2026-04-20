@@ -25,6 +25,22 @@ NU5 = 2
 NU6 = 3
 "NU6.1" = 4
 
+# See build/docker/mocknet/zec/start-zebra.sh for why these funding
+# streams + lockbox disbursements are required on zebra 4.x.
+[[network.testnet_parameters.funding_streams]]
+[network.testnet_parameters.funding_streams.height_range]
+start = 3
+end = 4
+
+[[network.testnet_parameters.funding_streams.recipients]]
+receiver = "Deferred"
+numerator = 12
+addresses = []
+
+[[network.testnet_parameters.lockbox_disbursements]]
+address = "t26ovBdKAJLtrvBsE2QGF4nqBkEuptuPFZz"
+amount = 75000000
+
 [state]
 ephemeral = true
 cache_dir = "${ZEBRA_CACHE_DIR}"
