@@ -122,7 +122,7 @@ func IsVaultSolvent(chain common.Chain, account common.Account, vault types.Vaul
 			Msg("insolvency detected")
 		return false
 	}
-	logger.Info().
+	logger.Debug().
 		Stringer("chain", chain).
 		Stringer("vault", vault.Coins).
 		Stringer("wallet", account.Coins).
