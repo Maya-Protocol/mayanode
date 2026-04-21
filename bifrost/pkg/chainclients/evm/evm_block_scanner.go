@@ -428,7 +428,7 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 		var txInItem *stypes.TxInItem
 		txInItem, err = e.receiptToTxInItem(txForReceipt, receipt, disableWhitelist)
 		if err != nil {
-			e.logger.Error().Err(err).Msg("failed to convert receipt to txInItem")
+			e.logger.Debug().Err(err).Msg("failed to convert receipt to txInItem")
 			continue
 		}
 
