@@ -184,6 +184,17 @@ endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_cat }}
 asserts:
   - .bond_providers.providers|length >= 2
   - '([.bond_providers.providers[]|select(.bond_address=="{{ addr_maya_fox }}")])[0].bond == "${EFFECTIVE_BOND_CAT=150000000000}"'
+  # The CACAO pool bond contributes to provider.bond, so it must also be
+  # surfaced in the per-pool breakdown under MAYA.CACAO with the bonded units.
+  - '([.bond_providers.providers[]|select(.bond_address=="{{ addr_maya_fox }}")])[0].pools["MAYA.CACAO"] == "${BOND_UNITS}"'
+---
+########################################################################################
+# Test 5b: Same check on pig's node — fox bonded BOND_UNITS_2 there.
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_pig }}
+asserts:
+  - '([.bond_providers.providers[]|select(.bond_address=="{{ addr_maya_fox }}")])[0].pools["MAYA.CACAO"] == "${BOND_UNITS_2}"'
 ---
 ########################################################################################
 # Test 6: Fox attempts to unbond CACAO pool units from cat's Active node (rejected)
@@ -309,6 +320,15 @@ asserts:
   - .bonded_nodes|length == 3
   - '[.bonded_nodes[]|select(.node_address=="{{ addr_maya_deer }}")]|.[0].units == "${BOND_DEER_UNITS}"'
 ---
+# Deer's node endpoint should now show MAYA.CACAO under fox's bond_provider entry.
+type: check
+endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_deer }}
+asserts:
+  - '([.bond_providers.providers[]|select(.bond_address=="{{ addr_maya_fox }}")])[0].pools["MAYA.CACAO"] == "${BOND_DEER_UNITS}"'
+  # Deer's own provider entry must NOT inherit fox's CACAO bond — pools map
+  # is per-bond-provider, not per-node.
+  - '([.bond_providers.providers[]|select(.bond_address=="{{ addr_maya_deer }}")])[0].pools|has("MAYA.CACAO")|not'
+---
 ########################################################################################
 # Test 10: Fox unbonds some CACAO pool units from deer (Standby - should succeed)
 ########################################################################################
@@ -331,6 +351,12 @@ asserts:
   # Cat and pig bonds unchanged
   - '[.bonded_nodes[]|select(.node_address=="{{ addr_maya_cat }}")]|.[0].units == "${BOND_UNITS}"'
   - '[.bonded_nodes[]|select(.node_address=="{{ addr_maya_pig }}")]|.[0].units == "${BOND_UNITS_2}"'
+---
+# Deer's node endpoint should reflect the reduced CACAO bond after partial unbond.
+type: check
+endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_deer }}
+asserts:
+  - '([.bond_providers.providers[]|select(.bond_address=="{{ addr_maya_fox }}")])[0].pools["MAYA.CACAO"] == "${REMAINING_DEER_UNITS}"'
 ---
 # Verify unbond event emitted
 type: check
@@ -359,3 +385,21 @@ asserts:
   - .bonded_nodes|length == 2
   - '[.bonded_nodes[]|select(.node_address=="{{ addr_maya_cat }}")]|.[0].units == "${BOND_UNITS}"'
   - '[.bonded_nodes[]|select(.node_address=="{{ addr_maya_pig }}")]|.[0].units == "${BOND_UNITS_2}"'
+---
+# After full unbond, deer's node endpoint must NOT carry a stale MAYA.CACAO entry
+# in fox's bond_provider pools map (the querier guards against zero units).
+type: check
+endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_deer }}
+asserts:
+  - '([.bond_providers.providers[]|select(.bond_address=="{{ addr_maya_fox }}")])[0].pools|has("MAYA.CACAO")|not'
+---
+# Cat and pig still show the CACAO entry — only deer's was removed.
+type: check
+endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_cat }}
+asserts:
+  - '([.bond_providers.providers[]|select(.bond_address=="{{ addr_maya_fox }}")])[0].pools["MAYA.CACAO"] == "${BOND_UNITS}"'
+---
+type: check
+endpoint: http://localhost:1317/mayachain/node/{{ addr_maya_pig }}
+asserts:
+  - '([.bond_providers.providers[]|select(.bond_address=="{{ addr_maya_fox }}")])[0].pools["MAYA.CACAO"] == "${BOND_UNITS_2}"'
