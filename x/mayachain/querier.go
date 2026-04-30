@@ -919,6 +919,16 @@ func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.N
 
 				providers[i].Pools[assetStr] = bondedUnits.String()
 			}
+
+			// CACAO pool bond is included in provider.Bond by GetLPLiquidityBond but
+			// is not part of the LiquidityProviders slice, so surface it explicitly.
+			cp, cpErr := mgr.Keeper().GetCACAOProvider(ctx, provider.BondAddress)
+			if cpErr == nil && !cp.IsEmpty() {
+				cpUnits := cp.GetUnitsBondedToNode(nodeAddress)
+				if !cpUnits.IsZero() {
+					providers[i].Pools[common.BaseNative.String()] = cpUnits.String()
+				}
+			}
 		}
 	}
 

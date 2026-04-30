@@ -780,6 +780,73 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	c.Assert(r3.Reward, Equals, cosmos.NewUint(common.One*500).String(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One).String(), r3.Reward))
 }
 
+// TestQueryNodeAccountCACAOPoolBond verifies that CACAO-pool bond is surfaced in
+// the node endpoint's bond_providers[].pools map under MAYA.CACAO. Without this,
+// provider.Bond would include the CACAO contribution while the per-pool map
+// would only show regular liquidity pools (see populateBondAndBondedPools).
+func (s *QuerierSuite) TestQueryNodeAccountCACAOPoolBond(c *C) {
+	na := GetRandomValidatorNode(NodeActive)
+	bp := NewBondProviders(na.NodeAddress)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+
+	// Regular LP bond on BTC pool (new bonding system, BondedNodes) so the node
+	// has a non-zero per-pool entry too.
+	SetupLiquidityBondForTestV105(c, s.ctx, s.k, common.BTCAsset, na.BondAddress, na, cosmos.NewUint(1000*common.One))
+	c.Assert(s.k.SetBondProviders(s.ctx, bp), IsNil)
+	c.Assert(s.k.SetNodeAccount(s.ctx, na), IsNil)
+
+	vault := GetRandomVault()
+	vault.Status = ActiveVault
+	vault.BlockHeight = 1
+	c.Assert(s.k.SetVault(s.ctx, vault), IsNil)
+
+	// Seed a CACAO pool with units, fund the module, and create a CACAOProvider
+	// with units bonded to the node.
+	const cpDeposit = uint64(500 * common.One)
+	const cpBondedUnits = uint64(300 * common.One)
+	cacaoPool := CACAOPool{
+		PoolUnits:      cosmos.NewUint(cpDeposit),
+		ReserveUnits:   cosmos.ZeroUint(),
+		CacaoDeposited: cosmos.NewUint(cpDeposit),
+		CacaoWithdrawn: cosmos.ZeroUint(),
+	}
+	s.k.SetCACAOPool(s.ctx, cacaoPool)
+	FundModule(c, s.ctx, s.k, CACAOPoolName, cpDeposit/common.One)
+
+	cp := types.NewCACAOProvider(acc)
+	cp.Units = cosmos.NewUint(cpDeposit)
+	cp.DepositAmount = cosmos.NewUint(cpDeposit)
+	cp.Bond(na.NodeAddress, cosmos.NewUint(cpBondedUnits))
+	s.k.SetCACAOProvider(s.ctx, cp)
+	s.k.SetMimir(s.ctx, constants.CACAOPoolEnabled.String(), 1)
+
+	result, err := s.querier(s.ctx, []string{
+		query.QueryNode.Key,
+		na.NodeAddress.String(),
+	}, abci.RequestQuery{})
+	c.Assert(err, IsNil)
+	c.Assert(result, NotNil)
+
+	var r openapi.Node
+	c.Assert(json.Unmarshal(result, &r), IsNil)
+
+	c.Assert(len(r.BondProviders.Providers), Equals, 1)
+	pools := r.BondProviders.Providers[0].Pools
+	c.Assert(pools, NotNil)
+
+	cacaoEntry, ok := pools[common.BaseNative.String()]
+	c.Assert(ok, Equals, true, Commentf("expected MAYA.CACAO entry in pools map: %v", pools))
+	c.Assert(cacaoEntry, Equals, cosmos.NewUint(cpBondedUnits).String())
+
+	// Sanity: the regular pool entry is still there.
+	btcEntry, ok := pools[common.BTCAsset.String()]
+	c.Assert(ok, Equals, true)
+	c.Assert(btcEntry, Equals, cosmos.NewUint(1000*common.One).String())
+}
+
 func (s *QuerierSuite) TestQueryPoolAddresses(c *C) {
 	na := GetRandomValidatorNode(NodeActive)
 	c.Assert(s.k.SetNodeAccount(s.ctx, na), IsNil)
