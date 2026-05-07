@@ -265,6 +265,14 @@ func (am AppModule) EndBlock(ctx sdk.Context, req abci.RequestEndBlock) []abci.V
 		}
 	}
 
+	// Scheduled migration runs LAST in EndBlock so that any outbounds the
+	// migration body queues land in the *next* block's TxOut bundle on the
+	// normal cadence rather than racing this block's TxOutStore.EndBlock.
+	// Mirrors thorchain's placement (module.go EndBlock final step).
+	if err := am.mgr.ScheduledMigrationManager().EndBlock(ctx, am.mgr); err != nil {
+		ctx.Logger().Error("fail to process scheduled migration", "error", err)
+	}
+
 	return validators
 }
 

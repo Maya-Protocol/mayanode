@@ -97,6 +97,7 @@
 `TNSFeePerBlock`: TNS cost per block to retain ownership of a name
 `ArtificialRagnarokBlockHeight`: Triggers a chain shutdown and ragnarok
 `NativeTransactionFee`: The cacao fee for a native transaction (gas cost in 1e10 notation)
+`ScheduledMigration`: Block height at which the registered scheduled migration body runs, exactly once. Set to `<= 0` (or unset, default `-1`) to disable. Decouples migrations that need to enqueue outbounds from upgrade boundaries — see [`scheduled-migration.md`](./scheduled-migration.md) for the full operator runbook before setting this key.
 
 ### Router Upgrading (DO NOT TOUCH!)
 

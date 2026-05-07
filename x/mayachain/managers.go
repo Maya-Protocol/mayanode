@@ -45,6 +45,14 @@ type Manager interface {
 	Slasher() Slasher
 	YggManager() YggManager
 	TradeAccountManager() TradeAccountManager
+	ScheduledMigrationManager() ScheduledMigrationManager
+}
+
+// ScheduledMigrationManager defines the contract for a manager that runs
+// build-tag-specific migration logic at the block height stored in the
+// `ScheduledMigration` operational Mimir key.
+type ScheduledMigrationManager interface {
+	EndBlock(ctx cosmos.Context, mgr Manager) error
 }
 
 // TradeAccountManager define all the methods required to manage trade accounts
@@ -175,20 +183,21 @@ type Swapper interface {
 
 // Mgrs is an implementation of Manager interface
 type Mgrs struct {
-	currentVersion semver.Version
-	constAccessor  constants.ConstantValues
-	gasMgr         GasManager
-	eventMgr       EventManager
-	txOutStore     TxOutStore
-	networkMgr     NetworkManager
-	validatorMgr   ValidatorManager
-	obMgr          ObserverManager
-	poolMgr        PoolManager
-	swapQ          SwapQueue
-	orderBook      OrderBook
-	slasher        Slasher
-	yggManager     YggManager
-	tradeManager   TradeAccountManager
+	currentVersion            semver.Version
+	constAccessor             constants.ConstantValues
+	gasMgr                    GasManager
+	eventMgr                  EventManager
+	txOutStore                TxOutStore
+	networkMgr                NetworkManager
+	validatorMgr              ValidatorManager
+	obMgr                     ObserverManager
+	poolMgr                   PoolManager
+	swapQ                     SwapQueue
+	orderBook                 OrderBook
+	slasher                   Slasher
+	yggManager                YggManager
+	tradeManager              TradeAccountManager
+	scheduledMigrationManager ScheduledMigrationManager
 
 	K                 keeper.Keeper
 	cdc               codec.BinaryCodec
@@ -313,6 +322,11 @@ func (mgr *Mgrs) BeginBlock(ctx cosmos.Context) error {
 			return fmt.Errorf("fail to create trade manager: %w", err)
 		}
 	}
+
+	mgr.scheduledMigrationManager, err = GetScheduledMigrationManager(v)
+	if err != nil {
+		return fmt.Errorf("fail to create scheduled migration manager: %w", err)
+	}
 	return nil
 }
 
@@ -354,6 +368,23 @@ func (mgr *Mgrs) YggManager() YggManager { return mgr.yggManager }
 
 // TradeAccountManager return an implementation of TradeAccountManager
 func (mgr *Mgrs) TradeAccountManager() TradeAccountManager { return mgr.tradeManager } // may be nil before v1.121
+
+// ScheduledMigrationManager return an implementation of ScheduledMigrationManager
+func (mgr *Mgrs) ScheduledMigrationManager() ScheduledMigrationManager {
+	return mgr.scheduledMigrationManager
+}
+
+// GetScheduledMigrationManager returns an implementation of ScheduledMigrationManager.
+//
+// Intentionally deviates from the versioned-manager factory pattern used by
+// every other Get*Manager in this file: the implementation is build-tag-driven
+// (see `manager_scheduled_migration_*.go`), so no version gating is needed — every
+// release ships exactly one wired impl. The `mgr Manager` argument is also
+// omitted: the dispatcher holds no state and receives the live `mgr` per
+// `EndBlock` call, so there is no need to capture `*Mgrs` here.
+func GetScheduledMigrationManager(_ semver.Version) (ScheduledMigrationManager, error) {
+	return newScheduledMigrationMgr(), nil
+}
 
 // GetKeeper return Keeper
 func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, ibcTransferkeeper ibctransferkeeper.Keeper, storeKey cosmos.StoreKey) (keeper.Keeper, error) {

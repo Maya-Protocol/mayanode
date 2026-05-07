@@ -56,6 +56,14 @@ const (
 	MimirKeyRegexV109 = `^[a-zA-Z0-9-_]+$`
 )
 
+// Operational Mimir keys.
+const (
+	// MimirKeyScheduledMigration is the operational Mimir key whose value is the
+	// block height at which the registered scheduled migration (if any) should
+	// be executed. Set to <= 0 (or unset) to disable.
+	MimirKeyScheduledMigration = "ScheduledMigration"
+)
+
 // Symbolic node mimir value
 const SymbolicNodeMimirValue = "ACCEPT_"
 
