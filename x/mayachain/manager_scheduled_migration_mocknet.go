@@ -15,10 +15,20 @@ const scheduledMigrationTestSentinelKey = "SCHEDULED-MIGRATION-SENTINEL"
 // scheduledMigrationTestSentinelValue is the value written under the sentinel key.
 const scheduledMigrationTestSentinelValue int64 = 123
 
-// processMigration sets a sentinel Mimir value so unit tests can assert the
-// dispatcher fired. On mocknet replays operators may swap this body to
-// exercise the real migration ahead of chaosnet rollout.
+// processMigration runs the mocknet/testnet body when the dispatcher fires:
+//
+//  1. Sets a sentinel Mimir so unit tests (`make test`, run under
+//     -tags=mocknet) can assert the dispatcher fired.
+//  2. Calls `removeKujiXrdDecommissionedState`, mirroring the production
+//     chaosnet body so mocknet replays exercise the real migration ahead
+//     of chaosnet rollout.
+//
+// With no KUJI/XRD residuals in the default mocknet state, the helper call
+// is a no-op for unit tests that only care about the sentinel.
 func (m *ScheduledMigrationMgr) processMigration(ctx cosmos.Context, mgr Manager) error {
 	mgr.Keeper().SetMimir(ctx, scheduledMigrationTestSentinelKey, scheduledMigrationTestSentinelValue)
+	if mgrs, ok := mgr.(*Mgrs); ok {
+		removeKujiXrdDecommissionedState(ctx, mgrs)
+	}
 	return nil
 }
