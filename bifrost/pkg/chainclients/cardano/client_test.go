@@ -484,3 +484,138 @@ func (s *CardanoSuite) TestFetchTxs_InboundAndOutbound(c *C) {
 	c.Assert(outbound.Coins.GetCoin(common.ADAAsset).Amount.Uint64(), Equals, uint64(300_000_000)) // 3 ADA: 3_000_000 lovelace × 100
 	c.Assert(outbound.Gas[0].Amount.Uint64(), Equals, uint64(15_000))                              // 150 lovelace × 100
 }
+
+func (s *CardanoSuite) TestFetchTxs_VaultToVaultMigrate(c *C) {
+	// Reproduces the stagenet incident where MIGRATE txs (retiring vault ->
+	// new vault) were silently dropped because every output was an asgard
+	// address. Both vaults must be observable so mayanode's handler_migrate
+	// can clear the retiring vault's accounting.
+	_, _, retiringAddr := newEd25519PubKey(c, "asgard-retiring")
+	_, _, newAddr := newEd25519PubKey(c, "asgard-new")
+
+	block := &cardanorpc.BlockResponse{
+		Height: 101,
+		Hash:   "block-hash-101",
+		Transactions: []cardanorpc.TxResponse{
+			// Single-output MIGRATE: only output is the new vault.
+			{
+				Hash: "tx-migrate-single",
+				Inputs: []cardanorpc.TxInput{
+					{Hash: "input-retiring-1", Index: 0},
+				},
+				Outputs: []cardanorpc.TxOutput{
+					{Address: newAddr, Amount: 5_450_448},
+				},
+				Memo: "MIGRATE:7285564",
+				Fee:  198_760,
+			},
+			// MIGRATE with change back to sender: first output is new vault,
+			// second is change back to retiring vault. Sender must skip its
+			// own change and pick the other asgard output.
+			{
+				Hash: "tx-migrate-with-change",
+				Inputs: []cardanorpc.TxInput{
+					{Hash: "input-retiring-2", Index: 0},
+				},
+				Outputs: []cardanorpc.TxOutput{
+					{Address: newAddr, Amount: 885_129},
+					{Address: retiringAddr, Amount: 4_649_208},
+				},
+				Memo: "MIGRATE:7285214",
+				Fee:  172_311,
+			},
+			// MIGRATE with change ordered first: ensures the sender's own
+			// address is skipped regardless of output ordering.
+			{
+				Hash: "tx-migrate-change-first",
+				Inputs: []cardanorpc.TxInput{
+					{Hash: "input-retiring-3", Index: 0},
+				},
+				Outputs: []cardanorpc.TxOutput{
+					{Address: retiringAddr, Amount: 4_000_000},
+					{Address: newAddr, Amount: 1_000_000},
+				},
+				Memo: "MIGRATE:7285600",
+				Fee:  180_000,
+			},
+		},
+	}
+
+	mockRPC := &mockCardanoRPC{
+		getBlockByHeightFn: func(height uint64) (*cardanorpc.BlockResponse, error) {
+			if height != 101 {
+				return nil, errors.New("unexpected height")
+			}
+			return block, nil
+		},
+		getTransactionFn: func(hash string) (*cardanorpc.GetTransactionOut, error) {
+			// Every input traces back to the retiring vault.
+			return &cardanorpc.GetTransactionOut{
+				Outputs: []cardanorpc.TxOutput{{Address: retiringAddr, Amount: 10_000_000}},
+			}, nil
+		},
+	}
+
+	fees := &cardanorpc.ProtocolOut{
+		MinFeeConstant:    1,
+		MinFeeCoefficient: 2,
+	}
+
+	db, err := leveldb.OpenFile(c.MkDir(), nil)
+	c.Assert(err, IsNil)
+	defer db.Close()
+
+	temporalStorage, err := utxo.NewTemporalStorage(db, 0)
+	c.Assert(err, IsNil)
+
+	client := &Client{
+		rpc:                   mockRPC,
+		network:               cardano.NetworkMainNet,
+		currentBlockHeight:    atomic.NewUint64(0),
+		fees:                  fees,
+		consolidateInProgress: atomic.NewBool(true),
+		logger:                zerolog.New(io.Discard),
+		temporalStorage:       temporalStorage,
+		cfg: config.BifrostChainConfiguration{
+			BlockScanner: config.BifrostBlockScannerConfiguration{
+				ObservationFlexibilityBlocks: 5,
+			},
+		},
+	}
+	client.asgardCache.Store(&utxo.AsgardCache{
+		Addresses: []common.Address{common.Address(retiringAddr), common.Address(newAddr)},
+		FetchedAt: time.Now(),
+	})
+
+	client.setNetworkFeeCache()
+	client.lastFeeRate.Store(client.networkFeeRate.Load())
+
+	out, err := client.FetchTxs(101, 200)
+	c.Assert(err, IsNil)
+	c.Assert(len(out.TxArray), Equals, 3)
+
+	byHash := make(map[string]*stypes.TxInItem, len(out.TxArray))
+	for _, item := range out.TxArray {
+		byHash[item.Tx] = item
+	}
+
+	single := byHash["tx-migrate-single"]
+	c.Assert(single, NotNil)
+	c.Assert(single.Sender, Equals, retiringAddr)
+	c.Assert(single.To, Equals, newAddr)
+	c.Assert(single.Memo, Equals, "MIGRATE:7285564")
+	c.Assert(single.Coins.GetCoin(common.ADAAsset).Amount.Uint64(), Equals, uint64(545_044_800)) // 5_450_448 × 100
+
+	withChange := byHash["tx-migrate-with-change"]
+	c.Assert(withChange, NotNil)
+	c.Assert(withChange.Sender, Equals, retiringAddr)
+	c.Assert(withChange.To, Equals, newAddr)
+	c.Assert(withChange.Memo, Equals, "MIGRATE:7285214")
+	c.Assert(withChange.Coins.GetCoin(common.ADAAsset).Amount.Uint64(), Equals, uint64(88_512_900)) // 885_129 × 100
+
+	changeFirst := byHash["tx-migrate-change-first"]
+	c.Assert(changeFirst, NotNil)
+	c.Assert(changeFirst.Sender, Equals, retiringAddr)
+	c.Assert(changeFirst.To, Equals, newAddr)
+	c.Assert(changeFirst.Coins.GetCoin(common.ADAAsset).Amount.Uint64(), Equals, uint64(100_000_000)) // 1_000_000 × 100
+}
