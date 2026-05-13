@@ -944,3 +944,198 @@ func adjustAssetFeeMultipliers(ctx sdk.Context, mgr *Mgrs) error {
 
 	return nil
 }
+
+// removeKujiXrdDecommissionedState clears MAYA's residual state for the KUJI
+// and XRD chains whose bifrost daemons have been decommissioned. Used by the
+// per-build scheduled-migration `processMigration` bodies so the chain/asset
+// list is defined once.
+//
+// State touched:
+//
+//   - KUJI.KUJI, KUJI.USK, XRD.XRD, XRD.XUSDC-RESOURCE_RDX1T4UPR78GUUAPV5EPT7D7PTEKK9MQHY605ZGMS33MCSZEN8L9FAC8VF
+//     balances on every Active and Retiring asgard are zeroed.
+//   - Every pending TxOut entry whose Chain is KUJI or XRD is dropped from the
+//     TxOut store; blocks that drain to empty are removed entirely.
+func removeKujiXrdDecommissionedState(ctx cosmos.Context, mgr *Mgrs) {
+	uskAsset, err := common.NewAsset("KUJI.USK")
+	if err != nil {
+		ctx.Logger().Error("scheduled migration kuji/xrd: fail to parse KUJI.USK asset", "error", err)
+		return
+	}
+	xusdcAsset, err := common.NewAsset("XRD.XUSDC-RESOURCE_RDX1T4UPR78GUUAPV5EPT7D7PTEKK9MQHY605ZGMS33MCSZEN8L9FAC8VF")
+	if err != nil {
+		ctx.Logger().Error("scheduled migration kuji/xrd: fail to parse XRD.XUSDC asset", "error", err)
+		return
+	}
+	chains := []common.Chain{common.KUJIChain, common.XRDChain}
+	assets := []common.Asset{common.KUJIAsset, uskAsset, common.XRDAsset, xusdcAsset}
+	removeDecommissionedChainState(ctx, mgr, chains, assets, "scheduled migration kuji/xrd")
+}
+
+// removeDecommissionedChainState writes off residual asset balances and prunes
+// any pending TxOut items for chains whose bifrost daemons have been
+// decommissioned. Used by scheduled / store migrations.
+//
+//   - Iterates Active and Retiring asgards; for each vault that still records
+//     a non-zero balance for any asset in `assets`, subtracts the full balance
+//     so vault.Coins matches reality (i.e. zero, since the chain can no longer
+//     be observed or signed).
+//   - Iterates the TxOut store; for each scheduled outbound whose chain matches
+//     any chain in `chains`, drops the entry. Blocks that become empty after
+//     filtering are cleared from the store entirely.
+//
+// The `label` argument is prefixed onto every log line so the caller's
+// migration identifier (e.g. "scheduled migration: kuji/xrd") is identifiable
+// in the journal.
+func removeDecommissionedChainState(
+	ctx cosmos.Context,
+	mgr *Mgrs,
+	chains []common.Chain,
+	assets []common.Asset,
+	label string,
+) {
+	// Per-entry success log lines are intentionally omitted: a chaosnet run can
+	// touch thousands of TxOut entries, and the exact mutations are
+	// deterministically recoverable from a state diff between the firing block
+	// and the previous block. We keep ERROR lines (which carry information not
+	// otherwise reachable through state) and emit a single INFO summary at the
+	// end so an on-call operator can confirm what the helper did at a glance.
+	var (
+		vaultsTouched      int
+		assetsZeroed       int
+		poolsRemoved       int
+		outboundsDropped   int
+		txOutBlocksRewrite int
+		txOutBlocksCleared int
+	)
+
+	// --- Vaults: zero residual balances for the targeted assets --------------
+	statuses := []VaultStatus{ActiveVault, RetiringVault}
+	for _, status := range statuses {
+		vaults, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, status)
+		if err != nil {
+			ctx.Logger().Error(label+": fail to get asgard vaults",
+				"status", status.String(), "error", err)
+			continue
+		}
+		for i := range vaults {
+			v := vaults[i]
+			changed := false
+			for _, asset := range assets {
+				coin := v.GetCoin(asset)
+				if coin.Amount.IsZero() {
+					continue
+				}
+				v.SubFunds(common.NewCoins(common.NewCoin(asset, coin.Amount)))
+				changed = true
+				assetsZeroed++
+			}
+			if !changed {
+				continue
+			}
+			vaultsTouched++
+			if err := mgr.Keeper().SetVault(ctx, v); err != nil {
+				ctx.Logger().Error(label+": fail to save vault",
+					"vault", v.PubKey.String(), "error", err)
+			}
+		}
+	}
+
+	// --- Pools: suspend, zero, and remove for the targeted assets ----------
+	//
+	// The chain is decommissioned, the pool can no longer be swapped against
+	// (LP units are 0 by the time we get here — ragnarok has long since drained
+	// them), and the residual balance_asset field would otherwise break the
+	// PoolsInvariant once vault.Coins has been zeroed above. Suspend first so
+	// any consumer reading state mid-block observes a defined status, persist
+	// the zeroed state for off-chain auditability, then remove the record.
+	for _, asset := range assets {
+		if !mgr.Keeper().PoolExist(ctx, asset) {
+			continue
+		}
+		pool, err := mgr.Keeper().GetPool(ctx, asset)
+		if err != nil {
+			ctx.Logger().Error(label+": fail to get pool",
+				"asset", asset.String(), "error", err)
+			continue
+		}
+		pool.Status = PoolSuspended
+		pool.LPUnits = cosmos.ZeroUint()
+		pool.SynthUnits = cosmos.ZeroUint()
+		pool.BalanceCacao = cosmos.ZeroUint()
+		pool.BalanceAsset = cosmos.ZeroUint()
+		pool.PendingInboundCacao = cosmos.ZeroUint()
+		pool.PendingInboundAsset = cosmos.ZeroUint()
+		if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
+			ctx.Logger().Error(label+": fail to save zeroed pool before removal",
+				"asset", asset.String(), "error", err)
+			continue
+		}
+		mgr.Keeper().RemovePool(ctx, asset)
+		poolsRemoved++
+	}
+
+	// --- TxOut store: drop pending outbounds for the targeted chains --------
+	type txOutPatch struct {
+		height   int64
+		filtered []TxOutItem
+	}
+	var patches []txOutPatch
+
+	iter := mgr.Keeper().GetTxOutIterator(ctx)
+	for ; iter.Valid(); iter.Next() {
+		var txOut TxOut
+		if err := mgr.Keeper().Cdc().Unmarshal(iter.Value(), &txOut); err != nil {
+			ctx.Logger().Error(label+": fail to unmarshal txout", "error", err)
+			continue
+		}
+		filtered := make([]TxOutItem, 0, len(txOut.TxArray))
+		dropped := 0
+		for _, item := range txOut.TxArray {
+			drop := false
+			for _, c := range chains {
+				if item.Chain.Equals(c) {
+					drop = true
+					break
+				}
+			}
+			if drop {
+				dropped++
+				continue
+			}
+			filtered = append(filtered, item)
+		}
+		if dropped > 0 {
+			outboundsDropped += dropped
+			patches = append(patches, txOutPatch{height: txOut.Height, filtered: filtered})
+		}
+	}
+	iter.Close()
+
+	for _, p := range patches {
+		if len(p.filtered) == 0 {
+			if err := mgr.Keeper().ClearTxOut(ctx, p.height); err != nil {
+				ctx.Logger().Error(label+": fail to clear empty txout",
+					"height", p.height, "error", err)
+				continue
+			}
+			txOutBlocksCleared++
+			continue
+		}
+		txOut := &TxOut{Height: p.height, TxArray: p.filtered}
+		if err := mgr.Keeper().SetTxOut(ctx, txOut); err != nil {
+			ctx.Logger().Error(label+": fail to save filtered txout",
+				"height", p.height, "error", err)
+			continue
+		}
+		txOutBlocksRewrite++
+	}
+
+	ctx.Logger().Info(label+": complete",
+		"vaults_touched", vaultsTouched,
+		"assets_zeroed", assetsZeroed,
+		"pools_removed", poolsRemoved,
+		"outbounds_dropped", outboundsDropped,
+		"txout_blocks_rewritten", txOutBlocksRewrite,
+		"txout_blocks_cleared", txOutBlocksCleared)
+}

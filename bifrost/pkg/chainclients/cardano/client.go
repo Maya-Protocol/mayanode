@@ -385,6 +385,19 @@ func (c *Client) FetchTxs(fetchHeight, chainHeight int64) (out stypes.TxIn, err 
 				}
 			}
 		}
+		// vault -> vault tx (MIGRATE, yggdrasil return, consolidate): no non-asgard
+		// output exists, so pick the first asgard output that is not change back to
+		// the sender. Skipping these silently was causing MIGRATEs to be lost,
+		// stranding accounting on the retiring vault and triggering false insolvency.
+		if targetOutput == nil && isSenderAsgard {
+			for i := range tx.Outputs {
+				if !strings.EqualFold(tx.Outputs[i].Address, senderAddress) {
+					c.logger.Info().Str("tx", tx.Hash).Str("to_address", tx.Outputs[i].Address).Msg("found vault-to-vault output")
+					targetOutput = &tx.Outputs[i]
+					break
+				}
+			}
+		}
 		if targetOutput == nil {
 			c.logger.Debug().Str("tx", tx.Hash).Bool("sender_is_asgard", isSenderAsgard).Msg("no matching output found, skipping")
 			continue

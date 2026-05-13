@@ -8,36 +8,38 @@ import (
 )
 
 type DummyMgr struct {
-	K             keeper.Keeper
-	constAccessor constants.ConstantValues
-	gasMgr        GasManager
-	eventMgr      EventManager
-	txOutStore    TxOutStore
-	networkMgr    NetworkManager
-	validatorMgr  ValidatorManager
-	obMgr         ObserverManager
-	poolMgr       PoolManager
-	swapQ         SwapQueue
-	orderBook     OrderBook
-	slasher       Slasher
-	yggManager    YggManager
-	tradeMgr      TradeAccountManager
+	K                         keeper.Keeper
+	constAccessor             constants.ConstantValues
+	gasMgr                    GasManager
+	eventMgr                  EventManager
+	txOutStore                TxOutStore
+	networkMgr                NetworkManager
+	validatorMgr              ValidatorManager
+	obMgr                     ObserverManager
+	poolMgr                   PoolManager
+	swapQ                     SwapQueue
+	orderBook                 OrderBook
+	slasher                   Slasher
+	yggManager                YggManager
+	tradeMgr                  TradeAccountManager
+	scheduledMigrationManager ScheduledMigrationManager
 }
 
 func NewDummyMgrWithKeeper(k keeper.Keeper) *DummyMgr {
 	return &DummyMgr{
-		K:             k,
-		constAccessor: constants.GetConstantValues(GetCurrentVersion()),
-		gasMgr:        NewDummyGasManager(),
-		eventMgr:      NewDummyEventMgr(),
-		txOutStore:    NewTxStoreDummy(),
-		networkMgr:    NewNetworkMgrDummy(),
-		validatorMgr:  NewValidatorDummyMgr(),
-		obMgr:         NewDummyObserverManager(),
-		poolMgr:       NewDummyPoolManager(),
-		slasher:       NewDummySlasher(),
-		yggManager:    NewDummyYggManger(),
-		tradeMgr:      NewDummyTradeAccountManager(),
+		K:                         k,
+		constAccessor:             constants.GetConstantValues(GetCurrentVersion()),
+		gasMgr:                    NewDummyGasManager(),
+		eventMgr:                  NewDummyEventMgr(),
+		txOutStore:                NewTxStoreDummy(),
+		networkMgr:                NewNetworkMgrDummy(),
+		validatorMgr:              NewValidatorDummyMgr(),
+		obMgr:                     NewDummyObserverManager(),
+		poolMgr:                   NewDummyPoolManager(),
+		slasher:                   NewDummySlasher(),
+		yggManager:                NewDummyYggManger(),
+		tradeMgr:                  NewDummyTradeAccountManager(),
+		scheduledMigrationManager: newScheduledMigrationMgr(),
 		// TODO add dummy swap queue
 		// TODO add dummy order book
 	}
@@ -45,18 +47,19 @@ func NewDummyMgrWithKeeper(k keeper.Keeper) *DummyMgr {
 
 func NewDummyMgr() *DummyMgr {
 	return &DummyMgr{
-		K:             keeper.KVStoreDummy{},
-		constAccessor: constants.GetConstantValues(GetCurrentVersion()),
-		gasMgr:        NewDummyGasManager(),
-		eventMgr:      NewDummyEventMgr(),
-		txOutStore:    NewTxStoreDummy(),
-		networkMgr:    NewNetworkMgrDummy(),
-		validatorMgr:  NewValidatorDummyMgr(),
-		obMgr:         NewDummyObserverManager(),
-		poolMgr:       NewDummyPoolManager(),
-		slasher:       NewDummySlasher(),
-		yggManager:    NewDummyYggManger(),
-		tradeMgr:      NewDummyTradeAccountManager(),
+		K:                         keeper.KVStoreDummy{},
+		constAccessor:             constants.GetConstantValues(GetCurrentVersion()),
+		gasMgr:                    NewDummyGasManager(),
+		eventMgr:                  NewDummyEventMgr(),
+		txOutStore:                NewTxStoreDummy(),
+		networkMgr:                NewNetworkMgrDummy(),
+		validatorMgr:              NewValidatorDummyMgr(),
+		obMgr:                     NewDummyObserverManager(),
+		poolMgr:                   NewDummyPoolManager(),
+		slasher:                   NewDummySlasher(),
+		yggManager:                NewDummyYggManger(),
+		tradeMgr:                  NewDummyTradeAccountManager(),
+		scheduledMigrationManager: newScheduledMigrationMgr(),
 		// TODO add dummy swap queue
 		// TODO add dummy order book
 	}
@@ -87,3 +90,6 @@ func (m DummyMgr) Slasher() Slasher                         { return m.slasher }
 func (m DummyMgr) YggManager() YggManager                   { return m.yggManager }
 func (m DummyMgr) OrderBookMgr() OrderBook                  { return m.orderBook }
 func (m DummyMgr) TradeAccountManager() TradeAccountManager { return m.tradeMgr }
+func (m DummyMgr) ScheduledMigrationManager() ScheduledMigrationManager {
+	return m.scheduledMigrationManager
+}
