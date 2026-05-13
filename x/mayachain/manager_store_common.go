@@ -994,6 +994,21 @@ func removeDecommissionedChainState(
 	assets []common.Asset,
 	label string,
 ) {
+	// Per-entry success log lines are intentionally omitted: a chaosnet run can
+	// touch thousands of TxOut entries, and the exact mutations are
+	// deterministically recoverable from a state diff between the firing block
+	// and the previous block. We keep ERROR lines (which carry information not
+	// otherwise reachable through state) and emit a single INFO summary at the
+	// end so an on-call operator can confirm what the helper did at a glance.
+	var (
+		vaultsTouched      int
+		assetsZeroed       int
+		poolsRemoved       int
+		outboundsDropped   int
+		txOutBlocksRewrite int
+		txOutBlocksCleared int
+	)
+
 	// --- Vaults: zero residual balances for the targeted assets --------------
 	statuses := []VaultStatus{ActiveVault, RetiringVault}
 	for _, status := range statuses {
@@ -1013,20 +1028,51 @@ func removeDecommissionedChainState(
 				}
 				v.SubFunds(common.NewCoins(common.NewCoin(asset, coin.Amount)))
 				changed = true
-				ctx.Logger().Info(label+": removed asset from vault",
-					"vault", v.PubKey.String(),
-					"status", status.String(),
-					"asset", asset.String(),
-					"amount", coin.Amount.String())
+				assetsZeroed++
 			}
 			if !changed {
 				continue
 			}
+			vaultsTouched++
 			if err := mgr.Keeper().SetVault(ctx, v); err != nil {
 				ctx.Logger().Error(label+": fail to save vault",
 					"vault", v.PubKey.String(), "error", err)
 			}
 		}
+	}
+
+	// --- Pools: suspend, zero, and remove for the targeted assets ----------
+	//
+	// The chain is decommissioned, the pool can no longer be swapped against
+	// (LP units are 0 by the time we get here — ragnarok has long since drained
+	// them), and the residual balance_asset field would otherwise break the
+	// PoolsInvariant once vault.Coins has been zeroed above. Suspend first so
+	// any consumer reading state mid-block observes a defined status, persist
+	// the zeroed state for off-chain auditability, then remove the record.
+	for _, asset := range assets {
+		if !mgr.Keeper().PoolExist(ctx, asset) {
+			continue
+		}
+		pool, err := mgr.Keeper().GetPool(ctx, asset)
+		if err != nil {
+			ctx.Logger().Error(label+": fail to get pool",
+				"asset", asset.String(), "error", err)
+			continue
+		}
+		pool.Status = PoolSuspended
+		pool.LPUnits = cosmos.ZeroUint()
+		pool.SynthUnits = cosmos.ZeroUint()
+		pool.BalanceCacao = cosmos.ZeroUint()
+		pool.BalanceAsset = cosmos.ZeroUint()
+		pool.PendingInboundCacao = cosmos.ZeroUint()
+		pool.PendingInboundAsset = cosmos.ZeroUint()
+		if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
+			ctx.Logger().Error(label+": fail to save zeroed pool before removal",
+				"asset", asset.String(), "error", err)
+			continue
+		}
+		mgr.Keeper().RemovePool(ctx, asset)
+		poolsRemoved++
 	}
 
 	// --- TxOut store: drop pending outbounds for the targeted chains --------
@@ -1054,19 +1100,13 @@ func removeDecommissionedChainState(
 				}
 			}
 			if drop {
-				ctx.Logger().Info(label+": dropping stale outbound",
-					"height", txOut.Height,
-					"chain", item.Chain.String(),
-					"asset", item.Coin.Asset.String(),
-					"amount", item.Coin.Amount.String(),
-					"memo", item.Memo,
-					"vault", item.VaultPubKey.String())
 				dropped++
 				continue
 			}
 			filtered = append(filtered, item)
 		}
 		if dropped > 0 {
+			outboundsDropped += dropped
 			patches = append(patches, txOutPatch{height: txOut.Height, filtered: filtered})
 		}
 	}
@@ -1077,13 +1117,25 @@ func removeDecommissionedChainState(
 			if err := mgr.Keeper().ClearTxOut(ctx, p.height); err != nil {
 				ctx.Logger().Error(label+": fail to clear empty txout",
 					"height", p.height, "error", err)
+				continue
 			}
+			txOutBlocksCleared++
 			continue
 		}
 		txOut := &TxOut{Height: p.height, TxArray: p.filtered}
 		if err := mgr.Keeper().SetTxOut(ctx, txOut); err != nil {
 			ctx.Logger().Error(label+": fail to save filtered txout",
 				"height", p.height, "error", err)
+			continue
 		}
+		txOutBlocksRewrite++
 	}
+
+	ctx.Logger().Info(label+": complete",
+		"vaults_touched", vaultsTouched,
+		"assets_zeroed", assetsZeroed,
+		"pools_removed", poolsRemoved,
+		"outbounds_dropped", outboundsDropped,
+		"txout_blocks_rewritten", txOutBlocksRewrite,
+		"txout_blocks_cleared", txOutBlocksCleared)
 }
