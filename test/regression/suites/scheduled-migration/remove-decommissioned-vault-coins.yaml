@@ -170,7 +170,7 @@ genesis:
           pub_key_set:
             secp256k1: {{ pubkey_dog }}
           bond: "100000000000000"
-          version: "1.129.0"
+          version: "1.129.3"
 ---
 type: create-blocks
 count: 1

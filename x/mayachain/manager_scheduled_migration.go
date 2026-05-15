@@ -83,3 +83,17 @@ func (m *ScheduledMigrationMgr) EndBlock(ctx cosmos.Context, mgr Manager) error 
 	ctx.Logger().Info("processing scheduled migration", "height", ctx.BlockHeight())
 	return m.processMigration(ctx, mgr)
 }
+
+// noOpScheduledMigrationMgr is the pre-activation impl returned by
+// `GetScheduledMigrationManager` for chain versions below the release in which
+// the dispatcher first became consensus-active. It keeps the
+// `ScheduledMigrationManager` invariant non-nil so call sites in module.go
+// don't need a guard, while ensuring older versions never invoke
+// `processMigration` even if the Mimir key is set.
+type noOpScheduledMigrationMgr struct{}
+
+func newNoOpScheduledMigrationMgr() *noOpScheduledMigrationMgr {
+	return &noOpScheduledMigrationMgr{}
+}
+
+func (*noOpScheduledMigrationMgr) EndBlock(_ cosmos.Context, _ Manager) error { return nil }

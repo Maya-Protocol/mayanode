@@ -376,14 +376,23 @@ func (mgr *Mgrs) ScheduledMigrationManager() ScheduledMigrationManager {
 
 // GetScheduledMigrationManager returns an implementation of ScheduledMigrationManager.
 //
-// Intentionally deviates from the versioned-manager factory pattern used by
-// every other Get*Manager in this file: the implementation is build-tag-driven
-// (see `manager_scheduled_migration_*.go`), so no version gating is needed — every
-// release ships exactly one wired impl. The `mgr Manager` argument is also
-// omitted: the dispatcher holds no state and receives the live `mgr` per
-// `EndBlock` call, so there is no need to capture `*Mgrs` here.
-func GetScheduledMigrationManager(_ semver.Version) (ScheduledMigrationManager, error) {
-	return newScheduledMigrationMgr(), nil
+// The implementation is build-tag-driven (see `manager_scheduled_migration_*.go`),
+// so within a given binary there is only ever one wired `processMigration` body.
+// The version gate is the *activation* gate: 1.129.3 is the first release in
+// which the dispatcher is consensus-active, so older binaries (and replays of
+// pre-activation history) get a no-op impl. Once `GetLowestActiveVersion`
+// reaches 1.129.3 — i.e. every active validator has rolled forward — every
+// node switches to the real dispatcher in lockstep via `BeginBlock`'s
+// manager re-creation.
+//
+// The `mgr Manager` argument is omitted: the dispatcher holds no state and
+// receives the live `mgr` per `EndBlock` call, so there is no need to capture
+// `*Mgrs` here.
+func GetScheduledMigrationManager(version semver.Version) (ScheduledMigrationManager, error) {
+	if version.GTE(semver.MustParse("1.129.3")) {
+		return newScheduledMigrationMgr(), nil
+	}
+	return newNoOpScheduledMigrationMgr(), nil
 }
 
 // GetKeeper return Keeper
