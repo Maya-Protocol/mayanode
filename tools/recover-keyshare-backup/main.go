@@ -261,20 +261,25 @@ func main() {
 	fmt.Printf("Decrypted keyshare written to %s\n", filename)
 
 	if len(keyshareEddsa) > 0 {
-		// decrypt eddsa keyshare
-		decryptedEddsa, err := tss.DecryptKeyshares(keyshareEddsa, mnemonicPhrase)
-		check(err, "Failed to decrypt keyshare")
+		// Check if PubKeyEddsa is available
+		if vaultResponse.PubKeyEddsa == nil {
+			log.Warn().Msg("EdDSA keyshare backup exists but vault has no PubKeyEddsa - skipping EdDSA recovery")
+		} else {
+			// decrypt eddsa keyshare
+			decryptedEddsa, err := tss.DecryptKeyshares(keyshareEddsa, mnemonicPhrase)
+			check(err, "Failed to decrypt keyshare")
 
-		cmpDecEddsa := lzma.NewReader(bytes.NewReader(decryptedEddsa))
+			cmpDecEddsa := lzma.NewReader(bytes.NewReader(decryptedEddsa))
 
-		filenameEddsa := fmt.Sprintf("localstate-%s.json", *vaultResponse.PubKeyEddsa)
-		fed, err := os.OpenFile(filenameEddsa, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-		check(err, "Failed to open file")
-		defer fed.Close()
-		_, err = io.Copy(fed, cmpDecEddsa)
-		check(err, "Failed to write to file")
+			filenameEddsa := fmt.Sprintf("localstate-%s.json", *vaultResponse.PubKeyEddsa)
+			fed, err := os.OpenFile(filenameEddsa, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+			check(err, "Failed to open file")
+			defer fed.Close()
+			_, err = io.Copy(fed, cmpDecEddsa)
+			check(err, "Failed to write to file")
 
-		// success
-		fmt.Printf("Decrypted eddsa keyshare written to %s\n", filenameEddsa)
+			// success
+			fmt.Printf("Decrypted eddsa keyshare written to %s\n", filenameEddsa)
+		}
 	}
 }

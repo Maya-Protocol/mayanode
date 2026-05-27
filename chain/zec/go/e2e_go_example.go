@@ -14,6 +14,7 @@ import (
 
 	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/btcec/v2/ecdsa"
+
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 )
 
@@ -523,7 +524,7 @@ func runSaplingFlow(rpc *ZcashRPC, acct *zec.ZecAccount, utxo ZcashUTXO, current
 		n.Rseed,
 		n.Zip212,
 		blocks,
-		zec.BranchIdNu5,
+		zec.BranchIdNu61,
 		nil, // let Rust verify/compute the anchor
 	)
 	if err != nil {
@@ -684,7 +685,7 @@ func runOrchardFlow(rpc *ZcashRPC, acct *zec.ZecAccount, utxo ZcashUTXO, current
 		n.Rho,
 		n.Cmx,
 		blocks,
-		zec.BranchIdNu5,
+		zec.BranchIdNu61,
 		nil,
 	)
 	if err != nil {
