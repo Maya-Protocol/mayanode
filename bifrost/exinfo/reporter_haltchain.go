@@ -101,10 +101,10 @@ func (r haltChainReporter) Collect(from triggeredFrom) (allExInfo ExInfoBatch, e
 
 func (r haltChainReporter) ShouldReport(from triggeredFrom, _ int64) bool {
 	if from == fromRunner {
-		// report from runner only if TC block scanner is halted and it's not admin halt (1)
-		haltHeight, err := r.mayachainBridge.GetMimir("HaltTHORChain")
+		// report from runner only if THOR trading was auto-halted and it's not admin halt (1)
+		haltHeight, err := r.mayachainBridge.GetMimir("HaltTHORTrading")
 		if err != nil {
-			r.logger.Err(err).Msg("fail to get mimir 'HaltTHORChain'")
+			r.logger.Err(err).Msg("fail to get mimir 'HaltTHORTrading'")
 			return false
 		}
 		return haltHeight > 1
@@ -179,10 +179,10 @@ func (r haltChainReporter) getChainsToCheck() []common.Chain {
 }
 
 // Observed THORChain mimirs:
-//	HaltChainGlobal, HaltTrading, HaltTHORChain:
-// 			if mimir > 0 then set maya.HaltTHORChain to maya.height (halt TC on maya)
+//	HaltChainGlobal, HaltTHORChain:
+// 			if mimir > 0 then set maya.HaltTHORTrading to maya.height (halt TC trading on maya)
 //  NodePauseChainGlobal:
-// 			if mimir >= tc.height then set maya.HaltTHORChain to maya.height (halt TC on maya)
+// 			if mimir >= tc.height then set maya.HaltTHORTrading to maya.height (halt TC trading on maya)
 //         	- NOTE: if NodePauseChainGlobal is X, and the THORChain block height is X-1, then the NodePauseChainGlobal halts
 //  Halt<chain>Chain, Halt<chain>Trading, SolvencyHalt<chain>Chain:
 // 			if mimir > 0 then set maya.HALT<chain>CHAINAGG to maya.height
@@ -203,7 +203,7 @@ func (r haltChainReporter) checkChainForHalt(chain common.Chain, tcHeight int64)
 		}
 
 		mayaMimirChainHalt = "HALTTHORTRADING" // check HaltTHORTrading mimir on maya for THORChain
-		tcMimirsToCheck = []string{"HaltChainGlobal", "HaltTrading", "HaltTHORChain"}
+		tcMimirsToCheck = []string{"HaltChainGlobal", "HaltTHORChain"}
 		// if NodePauseChainGlobal is X, and the THORChain block height is X-1, then the NodePauseChainGlobal halts
 		halt = r.getTCMimir("NodePauseChainGlobal") > 0 && r.getTCMimir("NodePauseChainGlobal") > tcHeight
 	} else {

@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"strings"
 	"sync"
+	"testing"
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -25,6 +26,8 @@ import (
 type HaltChainSuite struct{}
 
 var _ = Suite(&HaltChainSuite{})
+
+func TestPackage(t *testing.T) { TestingT(t) }
 
 // mockChainClient is a mock that satisfies the chainclients.ChainClient interface
 type mockChainClient struct {
@@ -225,7 +228,7 @@ func (b *mayaMockBridgeWithHandler) handleMsgs(c *C) []ctypes.MsgExInfo {
 		c.Assert(json.Unmarshal([]byte(msg.Data), &haltExInfo), IsNil)
 		var mimirHaltKey string
 		if msg.Chain.Equals(common.THORChain) {
-			mimirHaltKey = "HaltTHORChain"
+			mimirHaltKey = "HaltTHORTrading"
 		} else {
 			mimirHaltKey = fmt.Sprintf("Halt%sChainAgg", msg.Chain)
 		}
@@ -247,11 +250,12 @@ func (b *mayaMockBridgeWithHandler) handleMsgs(c *C) []ctypes.MsgExInfo {
 
 func resetMimir(maya *mayaMockBridgeWithHandler, tc *mockTCChainClient) {
 	maya.mimir.clear()
-	maya.mimir.set("HaltTHORChain", 0)
+	maya.mimir.set("HaltTHORTrading", 0)
 	tc.mimir.clear()
 }
 
 func (s *HaltChainSuite) SetUpSuite(c *C) {
+	config.Init()
 	ctypes.SetupConfigForTest()
 }
 
@@ -278,20 +282,20 @@ func (s *HaltChainSuite) TestHalChain(c *C) {
 		expectedMayaMimir  map[string]int64
 	}{
 		{
-			name:              "1. TC HaltChainGlobal = 50 -> should halt -> MC HaltTHORChain = 69",
+			name:              "1. TC HaltChainGlobal = 50 -> should halt -> MC HaltTHORTrading = 69",
 			tcMimir:           map[string]int64{"HaltChainGlobal": 50}, // halted in the past
 			expectReport:      true,
 			expectedHaltValue: halt,
 			expectedChain:     common.THORChain,
-			expectedMayaMimir: map[string]int64{"HaltTHORChain": 69},
+			expectedMayaMimir: map[string]int64{"HaltTHORTrading": 69},
 		},
 		{
-			name:              "2. TC HaltChainGlobal = 0, MC HaltTHORChain = 50 -> should un-halt -> MC HaltTHORChain = 0",
-			mayaMimir:         map[string]int64{"HaltTHORChain": 50},
+			name:              "2. TC HaltChainGlobal = 0, MC HaltTHORTrading = 50 -> should un-halt -> MC HaltTHORTrading = 0",
+			mayaMimir:         map[string]int64{"HaltTHORTrading": 50},
 			expectReport:      true,
 			expectedHaltValue: unhalt,
 			expectedChain:     common.THORChain,
-			expectedMayaMimir: map[string]int64{"HaltTHORChain": 0},
+			expectedMayaMimir: map[string]int64{"HaltTHORTrading": 0},
 		},
 		{
 			name:         "3. TC NodePauseChainGlobal = 50 - in the past -> should not send exinfo",
@@ -299,36 +303,33 @@ func (s *HaltChainSuite) TestHalChain(c *C) {
 			expectReport: false,
 		},
 		{
-			name:              "4. TC NodePauseChainGlobal = 100 - in the future -> should halt -> MC HaltTHORChain = 69",
+			name:              "4. TC NodePauseChainGlobal = 100 - in the future -> should halt -> MC HaltTHORTrading = 69",
 			tcMimir:           map[string]int64{"NodePauseChainGlobal": 100}, // halt in the future
 			expectReport:      true,
 			expectedHaltValue: halt,
 			expectedChain:     common.THORChain,
-			expectedMayaMimir: map[string]int64{"HaltTHORChain": 69},
+			expectedMayaMimir: map[string]int64{"HaltTHORTrading": 69},
 		},
 		{
-			name:              "5. TC HaltChainGlobal -> should halt -> MC HaltTHORChain = 69",
+			name:              "5. TC HaltChainGlobal -> should halt -> MC HaltTHORTrading = 69",
 			tcMimir:           map[string]int64{"HaltChainGlobal": 1},
 			expectReport:      true,
 			expectedHaltValue: halt,
 			expectedChain:     common.THORChain,
-			expectedMayaMimir: map[string]int64{"HaltTHORChain": 69},
+			expectedMayaMimir: map[string]int64{"HaltTHORTrading": 69},
 		},
 		{
-			name:              "6. TC HaltTrading -> should halt -> MC HaltTHORChain = 69",
-			tcMimir:           map[string]int64{"HaltTrading": 1},
-			expectReport:      true,
-			expectedHaltValue: halt,
-			expectedChain:     common.THORChain,
-			expectedMayaMimir: map[string]int64{"HaltTHORChain": 69},
+			name:         "6. TC HaltTrading -> should not send exinfo",
+			tcMimir:      map[string]int64{"HaltTrading": 1},
+			expectReport: false,
 		},
 		{
-			name:              "7. TC HaltTHORChain -> should halt -> MC HaltTHORChain = 69",
+			name:              "7. TC HaltTHORChain -> should halt -> MC HaltTHORTrading = 69",
 			tcMimir:           map[string]int64{"HaltTHORChain": 1},
 			expectReport:      true,
 			expectedHaltValue: halt,
 			expectedChain:     common.THORChain,
-			expectedMayaMimir: map[string]int64{"HaltTHORChain": 69},
+			expectedMayaMimir: map[string]int64{"HaltTHORTrading": 69},
 		},
 		{
 			name:              "8. TC HaltAvaxChain -> should set -> HaltAvaxChainAgg = 69", // Halt<chain>Chain, Halt<chain>Trading, SolvencyHalt<chain>Chain
@@ -339,7 +340,7 @@ func (s *HaltChainSuite) TestHalChain(c *C) {
 			expectedMayaMimir: map[string]int64{"HaltAvaxChainAgg": 69},
 		},
 		{
-			name:              "9. TC HaltBCHTrading -> should set -> HaltAvaxChainAgg = 69", // Halt<chain>Chain, Halt<chain>Trading, SolvencyHalt<chain>Chain
+			name:              "9. TC HaltBCHTrading -> should set -> HaltBCHChainAgg = 69", // Halt<chain>Chain, Halt<chain>Trading, SolvencyHalt<chain>Chain
 			tcMimir:           map[string]int64{"HaltBCHTrading": 1},
 			expectReport:      true,
 			expectedHaltValue: halt,
@@ -347,7 +348,7 @@ func (s *HaltChainSuite) TestHalChain(c *C) {
 			expectedMayaMimir: map[string]int64{"HaltBCHChainAgg": 69},
 		},
 		{
-			name:              "10. TC SolvencyHaltBSCChain -> should set -> HaltAvaxChainAgg = 69", // Halt<chain>Chain, Halt<chain>Trading, SolvencyHalt<chain>Chain
+			name:              "10. TC SolvencyHaltBSCChain -> should set -> HaltBSCChainAgg = 69", // Halt<chain>Chain, Halt<chain>Trading, SolvencyHalt<chain>Chain
 			tcMimir:           map[string]int64{"SolvencyHaltBSCChain": 1},
 			expectReport:      true,
 			expectedHaltValue: halt,
@@ -355,30 +356,30 @@ func (s *HaltChainSuite) TestHalChain(c *C) {
 			expectedMayaMimir: map[string]int64{"HaltBSCChainAgg": 69},
 		},
 		{
-			name:              "11. TC multiple halts -> should halt -> HaltTHORChain = 69",
+			name:              "11. TC multiple halts -> should halt -> HaltTHORTrading = 69",
 			tcMimir:           map[string]int64{"HaltChainGlobal": 50, "HaltTrading": 51, "HaltTHORChain": 52, "NodePauseChainGlobal": 53},
 			expectReport:      true,
 			expectedHaltValue: halt,
 			expectedChain:     common.THORChain,
-			expectedMayaMimir: map[string]int64{"HaltTHORChain": 69},
+			expectedMayaMimir: map[string]int64{"HaltTHORTrading": 69},
 		},
 		{
-			name:         "12. TC multiple halts -> should do nothing -> HaltTHORChain = 69",
+			name:         "12. TC multiple halts -> should do nothing -> HaltTHORTrading = 69",
 			tcMimir:      map[string]int64{"HaltChainGlobal": 50, "HaltTrading": 0, "HaltTHORChain": 0, "NodePauseChainGlobal": 53},
-			mayaMimir:    map[string]int64{"HaltTHORChain": 69},
+			mayaMimir:    map[string]int64{"HaltTHORTrading": 69},
 			expectReport: false,
 		},
 		{
-			name:              "13. TC multiple halts -> should un-halt -> HaltTHORChain = 69",
+			name:              "13. TC multiple halts -> should un-halt -> HaltTHORTrading = 0",
 			tcMimir:           map[string]int64{"HaltChainGlobal": 0, "HaltTrading": 0, "HaltTHORChain": 0, "NodePauseChainGlobal": 53},
-			mayaMimir:         map[string]int64{"HaltTHORChain": 69},
+			mayaMimir:         map[string]int64{"HaltTHORTrading": 69},
 			expectReport:      true,
 			expectedHaltValue: unhalt,
 			expectedChain:     common.THORChain,
-			expectedMayaMimir: map[string]int64{"HaltTHORChain": 0},
+			expectedMayaMimir: map[string]int64{"HaltTHORTrading": 0},
 		},
 		{
-			name:              "14. TC multiple AVAX halts -> should halt AVAX -> HaltTHORChain = 69",
+			name:              "14. TC multiple AVAX halts -> should halt AVAX -> HaltAvaxChainAgg = 69",
 			tcMimir:           map[string]int64{"HaltAvaxChain": 50, "HaltAvaxTrading": 51, "SolvencyHaltAvaxChain": 52},
 			expectReport:      true,
 			expectedHaltValue: halt,
@@ -386,13 +387,13 @@ func (s *HaltChainSuite) TestHalChain(c *C) {
 			expectedMayaMimir: map[string]int64{"HaltAvaxChainAgg": 69},
 		},
 		{
-			name:         "15. TC multiple AVAX halts -> should halt AVAX -> HaltTHORChain = 69",
+			name:         "15. TC multiple AVAX halts -> should do nothing -> HaltAvaxChainAgg = 69",
 			tcMimir:      map[string]int64{"HaltAvaxChain": 0, "HaltAvaxTrading": 0, "SolvencyHaltAvaxChain": 52},
 			mayaMimir:    map[string]int64{"HaltAvaxChainAgg": 69},
 			expectReport: false,
 		},
 		{
-			name:              "16. TC multiple AVAX halts -> should halt AVAX -> HaltTHORChain = 69",
+			name:              "16. TC multiple AVAX halts cleared -> should unhalt AVAX -> HaltAvaxChainAgg = 0",
 			tcMimir:           map[string]int64{"HaltAvaxChain": 0, "HaltAvaxTrading": 0, "SolvencyHaltAvaxChain": 0},
 			mayaMimir:         map[string]int64{"HaltAvaxChainAgg": 69},
 			expectReport:      true,
@@ -495,7 +496,7 @@ func (s *HaltChainSuite) TestHalChain(c *C) {
 
 			// now trigger exinfo checks
 			// if TC is halted on Maya, runner will trigger exinfo, otherwise we simulate triggering from block scanner
-			if mockBridge.mimir.get("HaltTHORChain") <= 0 {
+			if mockBridge.mimir.get("HaltTHORTrading") <= 0 {
 				dispatcher.Process(client.chain, 0) // 0 - let the dispatcher fetch the blockscanner height
 				// bockscanner sends fetch height
 				tc.expectedHeight = client.blockScannerHeight
@@ -514,7 +515,7 @@ func (s *HaltChainSuite) TestHalChain(c *C) {
 				// runner should unhalt
 				tc.expectReport = true
 				tc.expectedHaltValue = unhalt
-				tc.expectedMayaMimir = map[string]int64{"HaltTHORChain": 0}
+				tc.expectedMayaMimir = map[string]int64{"HaltTHORTrading": 0}
 				tc.expectedHeight = client.chainHeight
 				verifyResults(tc.expectReport)
 			}
