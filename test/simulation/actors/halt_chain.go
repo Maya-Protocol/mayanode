@@ -30,7 +30,7 @@ type HaltChainActor struct {
 const defaultThorSignerSeedPhrase = "cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat crawl"
 
 // Observed THORChain mimirs:
-//	HaltChainGlobal, HaltTrading, HaltTHORChain:
+//	HaltChainGlobal, HaltTHORChain:
 // 			if mimir > 0 then set maya.HaltTHORTrading to maya.height (halt TC on maya)
 //  NodePauseChainGlobal:
 // 			if mimir >= tc.height then set maya.HaltTHORTrading to maya.height (halt TC on maya)
@@ -62,7 +62,7 @@ func NewHaltChainActor(chain common.Chain) *Actor {
 	}
 
 	// add operations for all tested tc mimirs
-	for _, tcMimir := range []string{"HaltChainGlobal", "HaltTrading", "HaltTHORChain", "NodePauseChainGlobal", "HaltAVAXChain", "HaltAVAXTrading", "SolvencyHaltAVAXChain"} {
+	for _, tcMimir := range []string{"HaltChainGlobal", "HaltTHORChain", "NodePauseChainGlobal", "HaltAVAXChain", "HaltAVAXTrading", "SolvencyHaltAVAXChain"} {
 		// show start log
 		a.Ops = append(
 			a.Ops,

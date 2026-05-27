@@ -201,6 +201,6 @@ func (h ExInfoHandler) handleHaltChainExInfo(ctx cosmos.Context, msg MsgExInfo) 
 	if err := h.mgr.EventMgr().EmitEvent(ctx, mimirEvent); err != nil {
 		ctx.Logger().Error("fail to emit set_mimir event", "error", err)
 	}
-	ctx.Logger().Info("Mimir value set upon thornode mimir change (HaltTrading, HaltChainGlobal, HaltTrading, HaltTHORChain, Halt<chain>Chain, Halt<Chain>Trading, SolvencyHalt<chain>Chain, Halt<chain>Trading)", "mimir", mimirHaltKey, "set to", newMimirValue)
+	ctx.Logger().Info("Mimir value set upon thornode mimir change (HaltChainGlobal, HaltTHORChain, Halt<chain>Chain, Halt<Chain>Trading, SolvencyHalt<chain>Chain, Halt<chain>Trading)", "mimir", mimirHaltKey, "set to", newMimirValue)
 	return &cosmos.Result{}, nil
 }
