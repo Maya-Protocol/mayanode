@@ -15,6 +15,7 @@ import (
 
 	"github.com/btcsuite/btcd/btcec"
 	"github.com/btcsuite/btcd/btcjson"
+	"github.com/btcsuite/btcutil"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
@@ -375,6 +376,63 @@ func (s *BitcoinSignerSuite) TestSignTxWithAddressPubkey(c *C) {
 	buf, _, _, err := s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, IsNil)
+}
+
+func (s *BitcoinSignerSuite) TestSignTxUppercaseBech32RoundTrips(c *C) {
+	// Regression test: SegWit bech32 addresses are case-insensitive per BIP173,
+	// so an uppercase destination must still sign. With the previous
+	// case-sensitive (!=) roundtrip check this outbound was wrongly blocked,
+	// stranding the funds; strings.EqualFold fixes it.
+	addr, err := types2.GetRandomPubKey().GetAddress(common.BTCChain)
+	c.Assert(err, IsNil)
+	// Sanity: the derived address must be bech32 (SegWit) for the
+	// case-insensitivity to be meaningful; uppercasing a base58 address would
+	// break its checksum instead. Decode against the signer's own chain config
+	// so this holds regardless of the build's network (bc1/tb1/bcrt1 HRP).
+	decoded, err := btcutil.DecodeAddress(addr.String(), s.client.getChainCfg())
+	c.Assert(err, IsNil)
+	_, isWitness := decoded.(*btcutil.AddressWitnessPubKeyHash)
+	c.Assert(isWitness, Equals, true)
+	upperAddr := common.Address(strings.ToUpper(addr.String()))
+	c.Assert(upperAddr.String(), Not(Equals), addr.String())
+
+	inHash := mayachain.GetRandomTxHash()
+	memo := "OUT:" + inHash.String()
+	txOutItem := stypes.TxOutItem{
+		Chain:       common.BTCChain,
+		ToAddress:   upperAddr,
+		VaultPubKey: "tmayapub1addwnpepqw2k68efthm08f0f5akhjs6fk5j2pze4wkwt4fmnymf9yd463puru38eqd3",
+		Coins: common.Coins{
+			common.NewCoin(common.BTCAsset, cosmos.NewUint(10)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.BTCAsset, cosmos.NewUint(1000)),
+		},
+		InHash:  inHash,
+		OutHash: "",
+		Memo:    memo,
+	}
+	txHash := "256222fb25a9950479bb26049a2c00e75b89abbb7f0cf646c623b93e942c4c34"
+	blockMeta := utxo.NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
+		100,
+		"0000000000000068f0710c510e94bd29aa624745da43e32a1de887387306bfda")
+	blockMeta.AddCustomerTransaction(txHash)
+	c.Assert(s.client.temporalStorage.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
+	priKeyBuf, err := hex.DecodeString("b404c5ec58116b5f0fe13464a92e46626fc5db130e418cbce98df86ffe9317c5")
+	c.Assert(err, IsNil)
+	pkey, _ := btcec.PrivKeyFromBytes(btcec.S256(), priKeyBuf)
+	c.Assert(pkey, NotNil)
+	ksw, err := NewKeySignWrapper(pkey, s.client.ksWrapper.tssKeyManager)
+	c.Assert(err, IsNil)
+	s.client.privateKey = pkey
+	s.client.ksWrapper = ksw
+	vaultPubKey, err := GetBech32AccountPubKey(pkey)
+	c.Assert(err, IsNil)
+	txOutItem.VaultPubKey = vaultPubKey
+	// The uppercase bech32 destination must roundtrip and produce a signed tx.
+	buf, _, _, err := s.client.SignTx(txOutItem, 1)
+	c.Assert(err, IsNil)
+	c.Assert(buf, NotNil)
 }
 
 func (s *BitcoinSignerSuite) TestToAddressCanNotRoundTripShouldBlock(c *C) {
